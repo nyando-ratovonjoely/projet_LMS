@@ -1,13 +1,13 @@
 <template>
   <!-- Backdrop pour mobile -->
-  <div 
-    v-if="isMobileMenuOpen" 
-    @click="$emit('close-mobile-menu')" 
+  <div
+    v-if="isMobileMenuOpen"
+    @click="$emit('close-mobile-menu')"
     class="fixed inset-0 bg-[#252A29]/80 backdrop-blur-xs z-30 lg:hidden transition-opacity duration-300"
   ></div>
 
   <!-- Sidebar Container -->
-  <aside 
+  <aside
     :class="[
       isCollapsed ? 'lg:w-20' : 'lg:w-64',
       isMobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
@@ -27,8 +27,8 @@
           </div>
         </div>
 
-        <button 
-          @click="$emit('toggle-collapse')" 
+        <button
+          @click="$emit('toggle-collapse')"
           class="hidden lg:flex items-center justify-center w-7 h-7 rounded-md bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer"
           :title="isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'"
         >
@@ -40,34 +40,36 @@
 
       <!-- Liens de Navigation -->
       <nav class="mt-4 px-3 space-y-1 pb-4">
-        
+
         <!-- Dashboard -->
-        <button
-          @click="$emit('navigate', 'dashboard')"
-          :class="currentView === 'dashboard' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white'"
+        <RouterLink
+          to="/dashboard"
+          @click="$emit('close-mobile-menu')"
+          :class="route.path === '/dashboard' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white'"
           class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
         >
-          <svg class="w-5 h-5 flex-shrink-0" :class="currentView === 'dashboard' ? 'text-[#D6A33A]' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/dashboard' ? 'text-[#D6A33A]' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
           </svg>
           <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate">Dashboard</span>
-        </button>
+        </RouterLink>
 
         <!-- Entreprises (Companies) -->
-        <button
-          @click="$emit('navigate', 'company-list')"
-          :class="currentView === 'company-list' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white'"
+        <RouterLink
+          to="/companies"
+          @click="$emit('close-mobile-menu')"
+          :class="route.path === '/companies' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white'"
           class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
         >
-          <svg class="w-5 h-5 flex-shrink-0" :class="currentView === 'company-list' ? 'text-[#D6A33A]' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/companies' ? 'text-[#D6A33A]' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/>
           </svg>
           <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate">Companies</span>
-        </button>
+        </RouterLink>
 
         <!-- SECTION : Formations (Courses) -->
         <div class="space-y-1">
-          <button 
+          <button
             @click="isFormationSubmenuOpen = !isFormationSubmenuOpen"
             class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
           >
@@ -77,9 +79,9 @@
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate">Formations</span>
             </div>
-            <svg 
-              v-show="!isCollapsed || isMobileMenuOpen" 
-              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200" 
+            <svg
+              v-show="!isCollapsed || isMobileMenuOpen"
+              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200"
               :class="{ 'rotate-180': isFormationSubmenuOpen }"
               fill="none" stroke="currentColor" viewBox="0 0 24 24"
             >
@@ -89,28 +91,30 @@
 
           <!-- Sous-menu Formations -->
           <div v-show="(isFormationSubmenuOpen && !isCollapsed) || (isFormationSubmenuOpen && isMobileMenuOpen)" class="pl-9 space-y-1 pt-1">
-            <button 
-              @click="$emit('navigate', 'formation-list')"
-              :class="currentView === 'formation-list' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            <RouterLink
+              to="/formations"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/formations' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Catalogue
-            </button>
-            <button 
-              @click="$emit('navigate', 'formation-form')"
-              :class="currentView === 'formation-form' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            </RouterLink>
+            <RouterLink
+              to="/formations/new"
+              @click="$emit('close-mobile-menu')"
+              :class="isFormationCreateActive ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Créer Formation
-            </button>
+            </RouterLink>
           </div>
         </div>
 
         <!-- SECTION : Trainers -->
         <div class="space-y-1">
-          <button 
+          <button
             @click="isTrainerSubmenuOpen = !isTrainerSubmenuOpen"
             class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
           >
@@ -120,9 +124,9 @@
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate">Trainers</span>
             </div>
-            <svg 
-              v-show="!isCollapsed || isMobileMenuOpen" 
-              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200" 
+            <svg
+              v-show="!isCollapsed || isMobileMenuOpen"
+              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200"
               :class="{ 'rotate-180': isTrainerSubmenuOpen }"
               fill="none" stroke="currentColor" viewBox="0 0 24 24"
             >
@@ -132,28 +136,30 @@
 
           <!-- Sous-menu Trainers -->
           <div v-show="(isTrainerSubmenuOpen && !isCollapsed) || (isTrainerSubmenuOpen && isMobileMenuOpen)" class="pl-9 space-y-1 pt-1">
-            <button 
-              @click="$emit('navigate', 'directory')"
-              :class="currentView === 'directory' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            <RouterLink
+              to="/trainers"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/trainers' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Trainer List
-            </button>
-            <button 
-              @click="$emit('navigate', 'add-trainer')"
-              :class="currentView === 'add-trainer' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            </RouterLink>
+            <RouterLink
+              to="/trainers/new"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/trainers/new' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Register New
-            </button>
+            </RouterLink>
           </div>
         </div>
 
-        <!-- NOUVEAU : SECTION Sessions -->
+        <!-- SECTION Sessions -->
         <div class="space-y-1">
-          <button 
+          <button
             @click="isSessionSubmenuOpen = !isSessionSubmenuOpen"
             class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
           >
@@ -163,9 +169,9 @@
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate">Sessions</span>
             </div>
-            <svg 
-              v-show="!isCollapsed || isMobileMenuOpen" 
-              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200" 
+            <svg
+              v-show="!isCollapsed || isMobileMenuOpen"
+              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200"
               :class="{ 'rotate-180': isSessionSubmenuOpen }"
               fill="none" stroke="currentColor" viewBox="0 0 24 24"
             >
@@ -175,28 +181,30 @@
 
           <!-- Sous-menu Sessions -->
           <div v-show="(isSessionSubmenuOpen && !isCollapsed) || (isSessionSubmenuOpen && isMobileMenuOpen)" class="pl-9 space-y-1 pt-1">
-            <button 
-              @click="$emit('navigate', 'session-list')"
-              :class="currentView === 'session-list' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            <RouterLink
+              to="/sessions"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/sessions' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Session List
-            </button>
-            <button 
-              @click="$emit('navigate', 'session-form')"
-              :class="currentView === 'session-form' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            </RouterLink>
+            <RouterLink
+              to="/sessions/new"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/sessions/new' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Créer Session
-            </button>
+            </RouterLink>
           </div>
         </div>
 
-        <!-- NOUVEAU : SECTION Learning Path -->
+        <!-- SECTION Learning Path -->
         <div class="space-y-1">
-          <button 
+          <button
             @click="isLearningPathSubmenuOpen = !isLearningPathSubmenuOpen"
             class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
           >
@@ -206,9 +214,9 @@
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate">Learning Paths</span>
             </div>
-            <svg 
-              v-show="!isCollapsed || isMobileMenuOpen" 
-              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200" 
+            <svg
+              v-show="!isCollapsed || isMobileMenuOpen"
+              class="w-3.5 h-3.5 text-white/50 transition-transform duration-200"
               :class="{ 'rotate-180': isLearningPathSubmenuOpen }"
               fill="none" stroke="currentColor" viewBox="0 0 24 24"
             >
@@ -218,22 +226,24 @@
 
           <!-- Sous-menu Learning Path -->
           <div v-show="(isLearningPathSubmenuOpen && !isCollapsed) || (isLearningPathSubmenuOpen && isMobileMenuOpen)" class="pl-9 space-y-1 pt-1">
-            <button 
-              @click="$emit('navigate', 'learning-path-list')"
-              :class="currentView === 'learning-path-list' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            <RouterLink
+              to="/learning-paths"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/learning-paths' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Learning Path List
-            </button>
-            <button 
-              @click="$emit('navigate', 'learning-path-form')"
-              :class="currentView === 'learning-path-form' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            </RouterLink>
+            <RouterLink
+              to="/learning-paths/new"
+              @click="$emit('close-mobile-menu')"
+              :class="route.path === '/learning-paths/new' ? 'text-[#D6A33A] font-bold bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               Créer Learning Path
-            </button>
+            </RouterLink>
           </div>
         </div>
 
@@ -258,39 +268,38 @@
 </template>
 
 <script setup>
-// Dans <script setup> de Sidebar.vue :
 import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
-const props = defineProps({
+defineProps({
   isCollapsed: Boolean,
-  isMobileMenuOpen: Boolean,
-  currentView: String
+  isMobileMenuOpen: Boolean
 })
 
+defineEmits(['toggle-collapse', 'close-mobile-menu'])
+
+const route = useRoute()
+
+const isFormationSection = (path) => path.startsWith('/formations')
+const isTrainerSection = (path) => path.startsWith('/trainers')
+const isSessionSection = (path) => path.startsWith('/sessions')
+const isLearningPathSection = (path) => path.startsWith('/learning-paths')
+
+// "Créer Formation" reste actif aussi bien en création qu'en édition d'une formation existante
+const isFormationCreateActive = ref(route.path === '/formations/new' || route.name === 'formation-edit')
+
 // Ouvre automatiquement le sous-menu correspondant à la page active
-const isFormationSubmenuOpen = ref(
-  props.currentView === 'formation-list' || props.currentView === 'formation-form'
-)
-const isTrainerSubmenuOpen = ref(
-  props.currentView === 'directory' || props.currentView === 'add-trainer'
-)
-const isSessionSubmenuOpen = ref(
-  props.currentView === 'session-list' || props.currentView === 'session-form'
-)
-const isLearningPathSubmenuOpen = ref(
-  props.currentView === 'learning-path-list' || props.currentView === 'learning-path-form'
-)
+const isFormationSubmenuOpen = ref(isFormationSection(route.path))
+const isTrainerSubmenuOpen = ref(isTrainerSection(route.path))
+const isSessionSubmenuOpen = ref(isSessionSection(route.path))
+const isLearningPathSubmenuOpen = ref(isLearningPathSection(route.path))
 
 // Synchronisation réactive en cas de changement de navigation
-watch(() => props.currentView, (newView) => {
-  if (newView === 'formation-list' || newView === 'formation-form') {
-    isFormationSubmenuOpen.value = true
-  } else if (newView === 'directory' || newView === 'add-trainer') {
-    isTrainerSubmenuOpen.value = true
-  } else if (newView === 'session-list' || newView === 'session-form') {
-    isSessionSubmenuOpen.value = true
-  } else if (newView === 'learning-path-list' || newView === 'learning-path-form') {
-    isLearningPathSubmenuOpen.value = true
-  }
+watch(() => route.path, (path) => {
+  isFormationCreateActive.value = path === '/formations/new' || route.name === 'formation-edit'
+  if (isFormationSection(path)) isFormationSubmenuOpen.value = true
+  else if (isTrainerSection(path)) isTrainerSubmenuOpen.value = true
+  else if (isSessionSection(path)) isSessionSubmenuOpen.value = true
+  else if (isLearningPathSection(path)) isLearningPathSubmenuOpen.value = true
 })
 </script>

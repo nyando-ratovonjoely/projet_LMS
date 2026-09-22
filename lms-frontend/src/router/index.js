@@ -1,0 +1,36 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  { path: '/', redirect: '/trainers' },
+
+  { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
+
+  { path: '/trainers', name: 'trainer-list', component: () => import('../views/trainers/TrainerListView.vue') },
+  { path: '/trainers/new', name: 'trainer-create', component: () => import('../views/trainers/TrainerCreateView.vue') },
+
+  { path: '/companies', name: 'company-list', component: () => import('../views/companies/CompanyListView.vue') },
+
+  { path: '/formations', name: 'formation-list', component: () => import('../views/formations/FormationListView.vue') },
+  { path: '/formations/new', name: 'formation-create', component: () => import('../views/formations/FormationFormView.vue') },
+  { path: '/formations/:id/edit', name: 'formation-edit', component: () => import('../views/formations/FormationFormView.vue'), props: true },
+  { path: '/formations/:id/quiz-validation', name: 'formation-quiz-validation', component: () => import('../views/formations/QuizValidationView.vue'), props: true },
+  { path: '/formations/:id', name: 'formation-detail', component: () => import('../views/formations/FormationDetailView.vue'), props: true },
+
+  { path: '/sessions', name: 'session-list', component: () => import('../views/sessions/SessionListView.vue') },
+  { path: '/sessions/new', name: 'session-create', component: () => import('../views/sessions/SessionCreateView.vue') },
+
+  { path: '/learning-paths', name: 'learning-path-list', component: () => import('../views/learning-paths/LearningPathListView.vue') },
+  { path: '/learning-paths/new', name: 'learning-path-create', component: () => import('../views/learning-paths/LearningPathCreateView.vue') },
+
+  { path: '/:pathMatch(.*)*', redirect: '/trainers' }
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+  scrollBehavior() {
+    return { top: 0 }
+  }
+})
+
+export default router

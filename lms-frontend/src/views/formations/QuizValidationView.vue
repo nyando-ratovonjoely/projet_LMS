@@ -1,29 +1,21 @@
 <template>
-  <div class="flex h-screen bg-[#F8F6F0] font-sans text-[#252A29] antialiased overflow-hidden">
-
-    <!-- Sidebar -->
-    <Sidebar
-      :is-collapsed="isCollapsed"
-      :is-mobile-menu-open="isMobileMenuOpen"
-      :current-view="currentView"
-      @toggle-collapse="isCollapsed = !isCollapsed"
-      @close-mobile-menu="isMobileMenuOpen = false"
-      @navigate="$emit('navigate', $event)"
-    />
-
+  <MainLayout v-slot="{ openMobileMenu }">
     <div v-if="!formation" class="flex-1 flex items-center justify-center text-sm text-[#252A29]/50">
       Formation not found.
     </div>
 
-    <!-- Main Workspace -->
-    <div v-else class="flex-1 flex flex-col min-w-0 overflow-y-auto">
-
+    <template v-else>
       <!-- Top Bar -->
       <header class="bg-white border-b border-[#E7ECE8] px-6 sm:px-12 py-6 sticky top-0 z-10 shadow-xs">
-        <button @click="$emit('navigate-back')" class="text-[#252A29]/70 hover:text-[#073F3B] text-xs font-semibold flex items-center gap-2 mb-4 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-          Back to Formation
-        </button>
+        <div class="flex items-center gap-4 mb-4">
+          <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-[#252A29] hover:bg-[#F8F6F0]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <RouterLink :to="`/formations/${formation.id}`" class="text-[#252A29]/70 hover:text-[#073F3B] text-xs font-semibold flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Back to Formation
+          </RouterLink>
+        </div>
 
         <div>
           <p class="text-[11px] font-semibold text-[#252A29]/50">{{ formation.title }}</p>
@@ -142,26 +134,20 @@
         </div>
 
       </main>
-    </div>
-  </div>
+    </template>
+  </MainLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import Sidebar from '../components/Sidebar.vue'
+import { useRoute } from 'vue-router'
+import MainLayout from '../../layouts/MainLayout.vue'
+import { useFormationsStore } from '../../stores/formations'
 
-const props = defineProps({
-  currentView: { type: String, default: 'quiz-validation' },
-  formationId: { type: [Number, String], required: true },
-  formations: { type: Array, required: true }
-})
+const route = useRoute()
+const formationsStore = useFormationsStore()
 
-const emit = defineEmits(['navigate', 'navigate-back', 'save-quiz'])
-
-const isCollapsed = ref(false)
-const isMobileMenuOpen = ref(false)
-
-const formation = computed(() => props.formations.find(f => f.id === props.formationId) || null)
+const formation = computed(() => formationsStore.getFormationById(route.params.id) || null)
 
 // Nombre de questions / durée calculés depuis la durée de la formation
 const quizQuestionsCount = computed(() => Math.max(5, Math.round((formation.value?.numberOfDays || 1) * 5)))
@@ -241,7 +227,7 @@ const handleValidateQuiz = () => {
     durationMinutes: quizDurationMinutes.value,
     validatedAt: new Date().toISOString()
   }
-  emit('save-quiz', { formationId: formation.value.id, quiz })
+  formationsStore.saveQuiz({ formationId: formation.value.id, quiz })
   draftQuiz.value = null
   quizMode.value = 'validated'
 }

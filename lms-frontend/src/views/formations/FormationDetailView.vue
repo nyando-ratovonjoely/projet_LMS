@@ -1,29 +1,21 @@
 <template>
-  <div class="flex h-screen bg-[#F8F6F0] font-sans text-[#252A29] antialiased overflow-hidden">
-
-    <!-- Sidebar -->
-    <Sidebar
-      :is-collapsed="isCollapsed"
-      :is-mobile-menu-open="isMobileMenuOpen"
-      :current-view="currentView"
-      @toggle-collapse="isCollapsed = !isCollapsed"
-      @close-mobile-menu="isMobileMenuOpen = false"
-      @navigate="$emit('navigate', $event)"
-    />
-
+  <MainLayout v-slot="{ openMobileMenu }">
     <div v-if="!formation" class="flex-1 flex items-center justify-center text-sm text-[#252A29]/50">
       Formation not found.
     </div>
 
-    <!-- Main Workspace -->
-    <div v-else class="flex-1 flex flex-col min-w-0 overflow-y-auto">
-
+    <template v-else>
       <!-- Top Bar -->
       <header class="bg-white border-b border-[#E7ECE8] px-6 sm:px-12 py-6 sticky top-0 z-10 shadow-xs">
-        <button @click="$emit('navigate-back')" class="text-[#252A29]/70 hover:text-[#073F3B] text-xs font-semibold flex items-center gap-2 mb-4 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-          Back to Catalog
-        </button>
+        <div class="flex items-center gap-4 mb-4">
+          <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-[#252A29] hover:bg-[#F8F6F0]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <RouterLink to="/formations" class="text-[#252A29]/70 hover:text-[#073F3B] text-xs font-semibold flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Back to Catalog
+          </RouterLink>
+        </div>
 
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div class="min-w-0">
@@ -46,12 +38,12 @@
           </div>
 
           <div class="flex items-center gap-2 flex-shrink-0">
-            <button @click="$emit('edit-formation', formation)" class="text-[#252A29]/70 hover:text-[#073F3B] px-4 py-2.5 rounded-lg text-xs font-semibold border border-[#E7ECE8] hover:bg-[#F8F6F0] transition-all cursor-pointer">
+            <RouterLink :to="`/formations/${formation.id}/edit`" class="text-[#252A29]/70 hover:text-[#073F3B] px-4 py-2.5 rounded-lg text-xs font-semibold border border-[#E7ECE8] hover:bg-[#F8F6F0] transition-all cursor-pointer">
               Edit Course
-            </button>
+            </RouterLink>
             <button
               v-if="formation.status === 'DRAFT'"
-              @click="handlePublish"
+              @click="formationsStore.publishFormation(formation.id)"
               class="bg-[#073F3B] hover:bg-[#16756F] text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               Publish
@@ -148,9 +140,9 @@
         <div v-else-if="activeTab === 'modules'" class="space-y-4">
           <div v-if="!formation.modules || formation.modules.length === 0" class="bg-white p-10 rounded-xl border border-[#E7ECE8] text-center">
             <p class="text-sm text-[#252A29]/50">No modules have been added to this formation yet.</p>
-            <button @click="$emit('edit-formation', formation)" class="mt-3 text-xs font-bold text-[#16756F] hover:underline cursor-pointer">
+            <RouterLink :to="`/formations/${formation.id}/edit`" class="mt-3 inline-block text-xs font-bold text-[#16756F] hover:underline cursor-pointer">
               Add modules in the edit form →
-            </button>
+            </RouterLink>
           </div>
 
           <div v-for="(mod, mi) in formation.modules" :key="mod.id" class="bg-white rounded-xl border border-[#E7ECE8] shadow-xs overflow-hidden">
@@ -392,42 +384,37 @@
               The number of questions and the time allowed are calculated automatically from this formation's duration
               ({{ formation.numberOfDays }} day(s)). The AI proposes the questions — the admin reviews and validates before saving.
             </p>
-            <button @click="$emit('navigate', 'quiz-validation')" class="bg-[#16756F] hover:bg-[#073F3B] text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
+            <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-[#16756F] hover:bg-[#073F3B] text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
               Generate Quiz with AI
-            </button>
+            </RouterLink>
           </div>
 
           <div v-else class="bg-white rounded-xl border border-[#E7ECE8] shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-[#16756F]">✅ Quiz validated</p>
             <p class="text-xs text-[#252A29]/60">{{ formation.quiz.questions.length }} questions · {{ formation.quiz.durationMinutes }} min</p>
-            <button @click="$emit('navigate', 'quiz-validation')" class="bg-[#16756F] hover:bg-[#073F3B] text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
+            <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-[#16756F] hover:bg-[#073F3B] text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
               View / Edit Quiz
-            </button>
+            </RouterLink>
           </div>
         </div>
 
       </main>
-    </div>
-  </div>
+    </template>
+  </MainLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import Sidebar from '../components/Sidebar.vue'
+import { useRoute } from 'vue-router'
+import MainLayout from '../../layouts/MainLayout.vue'
+import { useFormationsStore } from '../../stores/formations'
+import { useTrainersStore } from '../../stores/trainers'
 
-const props = defineProps({
-  currentView: { type: String, default: 'formation-detail' },
-  formationId: { type: [Number, String], required: true },
-  formations: { type: Array, required: true },
-  trainers: { type: Array, required: true }
-})
+const route = useRoute()
+const formationsStore = useFormationsStore()
+const trainersStore = useTrainersStore()
 
-const emit = defineEmits(['navigate', 'navigate-back', 'edit-formation', 'publish-formation', 'assign-trainers', 'add-session'])
-
-const isCollapsed = ref(false)
-const isMobileMenuOpen = ref(false)
-
-const formation = computed(() => props.formations.find(f => f.id === props.formationId) || null)
+const formation = computed(() => formationsStore.getFormationById(route.params.id) || null)
 
 // Affichage lisible des valeurs de type FACE_TO_FACE -> "Face to face"
 const formatEnum = (value) => {
@@ -459,21 +446,17 @@ const tabs = computed(() => [
 
 const activeTab = ref('overview')
 
-const handlePublish = () => {
-  emit('publish-formation', formation.value.id)
-}
-
 // --- Trainers ---
 const assignedTrainers = computed(() => {
   if (!formation.value) return []
   const ids = formation.value.assignedTrainerIds || []
-  return props.trainers.filter(t => ids.includes(t.id))
+  return trainersStore.trainers.filter(t => ids.includes(t.id))
 })
 
 const availableTrainers = computed(() => {
   if (!formation.value) return []
   const ids = formation.value.assignedTrainerIds || []
-  return props.trainers.filter(t => t.isActive && !ids.includes(t.id))
+  return trainersStore.trainers.filter(t => t.isActive && !ids.includes(t.id))
 })
 
 const suggestedTrainers = computed(() => availableTrainers.value.slice(0, 3))
@@ -494,12 +477,12 @@ const filteredOtherTrainers = computed(() => {
 
 const addTrainer = (trainerId) => {
   const current = formation.value.assignedTrainerIds || []
-  emit('assign-trainers', { formationId: formation.value.id, trainerIds: [...current, trainerId] })
+  formationsStore.assignTrainers({ formationId: formation.value.id, trainerIds: [...current, trainerId] })
 }
 
 const removeTrainer = (trainerId) => {
   const current = formation.value.assignedTrainerIds || []
-  emit('assign-trainers', { formationId: formation.value.id, trainerIds: current.filter(id => id !== trainerId) })
+  formationsStore.assignTrainers({ formationId: formation.value.id, trainerIds: current.filter(id => id !== trainerId) })
 }
 
 // --- Modules : accordéon des leçons ---
@@ -525,7 +508,7 @@ const toggleSession = (sessionId) => {
 }
 const sessionTrainerNames = (session) => {
   const ids = session.assignedTrainerIds || []
-  return props.trainers.filter(t => ids.includes(t.id)).map(t => `${t.firstName} ${t.lastName}`)
+  return trainersStore.trainers.filter(t => ids.includes(t.id)).map(t => `${t.firstName} ${t.lastName}`)
 }
 
 // --- Sessions ---
@@ -551,7 +534,7 @@ const handleAddSession = () => {
     assignedTrainerIds: []
   }
 
-  emit('add-session', { formationId: formation.value.id, session: newSession })
+  formationsStore.addSession({ formationId: formation.value.id, session: newSession })
 
   sessionForm.value = { startDate: '', endDate: '', mode: 'FACE_TO_FACE', maxParticipants: '' }
   isAddSessionOpen.value = false
