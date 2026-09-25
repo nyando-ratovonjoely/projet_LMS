@@ -9,6 +9,8 @@ const routes = [
   { path: '/trainers/new', name: 'trainer-create', component: () => import('../views/trainers/TrainerCreateView.vue') },
 
   { path: '/companies', name: 'company-list', component: () => import('../views/companies/CompanyListView.vue') },
+  { path: '/companies/new', name: 'company-create', component: () => import('../views/companies/CompanyFormView.vue') },
+  { path: '/companies/:id/edit', name: 'company-edit', component: () => import('../views/companies/CompanyFormView.vue'), props: true },
 
   { path: '/formations', name: 'formation-list', component: () => import('../views/formations/FormationListView.vue') },
   { path: '/formations/new', name: 'formation-create', component: () => import('../views/formations/FormationFormView.vue') },

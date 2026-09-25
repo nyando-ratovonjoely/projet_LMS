@@ -1,4 +1,4 @@
-// Salles disponibles par pays pour les sessions en présentiel / hybrides
+// Available rooms per country for face-to-face / hybrid sessions
 export const sessionCountryOptions = ['Mauritius', 'Madagascar', 'France', 'Kenya', 'South Africa']
 
 export const roomsByCountry = {

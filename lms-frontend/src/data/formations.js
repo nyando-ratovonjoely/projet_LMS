@@ -82,7 +82,7 @@ export const initialFormations = [
     ],
     assignedTrainerIds: [3],
     sessions: [
-      { id: 1, label: 'Batch 2026-07-05', startDate: '2026-07-05', endDate: '2026-07-06', mode: 'HYBRID', maxParticipants: 15, status: 'Planifiée', assignedTrainerIds: [3] }
+      { id: 1, label: 'Batch 2026-07-05', startDate: '2026-07-05', endDate: '2026-07-06', mode: 'HYBRID', maxParticipants: 15, status: 'Planned', assignedTrainerIds: [3] }
     ]
   }
 ]

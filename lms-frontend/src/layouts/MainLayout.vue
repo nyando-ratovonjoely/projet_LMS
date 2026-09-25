@@ -1,5 +1,17 @@
+<script setup>
+import { ref } from 'vue'
+import Sidebar from '../components/layout/Sidebar.vue'
+
+const isCollapsed = ref(false)
+const isMobileMenuOpen = ref(false)
+
+const openMobileMenu = () => {
+  isMobileMenuOpen.value = true
+}
+</script>
+
 <template>
-  <div class="flex h-screen bg-[#F8F6F0] font-sans text-[#252A29] antialiased overflow-hidden">
+  <div class="flex h-screen bg-cream font-sans text-ink antialiased overflow-hidden">
     <Sidebar
       :is-collapsed="isCollapsed"
       :is-mobile-menu-open="isMobileMenuOpen"
@@ -12,15 +24,3 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { ref } from 'vue'
-import Sidebar from '../components/layout/Sidebar.vue'
-
-const isCollapsed = ref(false)
-const isMobileMenuOpen = ref(false)
-
-const openMobileMenu = () => {
-  isMobileMenuOpen.value = true
-}
-</script>

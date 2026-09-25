@@ -1,4 +1,4 @@
-// Référentiel pays partagé (entreprises, formateurs externes, sessions)
+// Shared country reference data (companies, external trainers, sessions)
 export const countrySuggestions = [
   'Mauritius', 'Madagascar', 'France', 'Kenya', 'South Africa', 'Réunion', 'India', 'United Arab Emirates'
 ]
@@ -36,7 +36,7 @@ export const phoneCodeForCountry = (country) => countryPhoneCodeMap[normalizeCou
 export const isMadagascar = (country) => normalizeCountry(country).includes('madagascar')
 export const isMauritius = (country) => ['mauritius', 'maurice'].some(k => normalizeCountry(country).includes(k))
 
-// Sous-ensemble utilisé pour le pays d'un formateur (droit d'exercice MU/MG uniquement)
+// Subset used for a trainer's country (right to practice limited to MU/MG)
 export const trainerCountryOptions = [
   { code: 'MU', name: 'Mauritius', phoneCode: '+230' },
   { code: 'MG', name: 'Madagascar', phoneCode: '+261' }

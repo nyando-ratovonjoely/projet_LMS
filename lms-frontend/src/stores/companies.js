@@ -5,7 +5,7 @@ import { initialCompanies } from '../data/companies'
 export const useCompaniesStore = defineStore('companies', () => {
   const companies = ref(initialCompanies.map(c => ({ ...c })))
 
-  const getCompanyById = (id) => companies.value.find(c => c.id === id)
+  const getCompanyById = (id) => companies.value.find(c => c.id === Number(id))
 
   const saveCompany = (companyData) => {
     const index = companies.value.findIndex(c => c.id === companyData.id)
