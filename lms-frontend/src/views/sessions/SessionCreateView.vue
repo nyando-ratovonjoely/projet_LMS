@@ -1,0 +1,365 @@
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import MainLayout from '../../layouts/MainLayout.vue'
+import { useFormationsStore } from '../../stores/formations'
+import { useTrainersStore } from '../../stores/trainers'
+import { sessionCountryOptions, roomsByCountry } from '../../data/venues'
+
+const router = useRouter()
+const formationsStore = useFormationsStore()
+const trainersStore = useTrainersStore()
+
+const formatEnum = (value) => {
+  if (!value) return ''
+  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ')
+}
+
+const publishedFormations = computed(() => formationsStore.formations.filter(f => f.status === 'PUBLISHED'))
+const selectedFormation = computed(() => formationsStore.getFormationById(form.value.formationId) || null)
+
+const form = ref({
+  formationId: null,
+  startDate: '',
+  endDate: '',
+  mode: 'FACE_TO_FACE',
+  maxParticipants: '',
+  meetingLink: '',
+  country: 'Mauritius',
+  room: '',
+  assignedTrainerIds: []
+})
+
+// --- Venue (only for Face-to-Face / Hybrid) ---
+const roomOptions = computed(() => roomsByCountry[form.value.country] || [])
+
+// Resets the venue when switching back to Virtual/E-Learning
+watch(() => form.value.mode, (mode) => {
+  if (mode !== 'FACE_TO_FACE' && mode !== 'HYBRID') {
+    form.value.room = ''
+  }
+})
+
+// Clears the room if it no longer matches the new country's list
+watch(() => form.value.country, () => {
+  form.value.room = ''
+})
+
+// --- Formation search (no dropdown: there can be hundreds of formations) ---
+const formationSearchQuery = ref('')
+
+const formationSearchResults = computed(() => {
+  const query = formationSearchQuery.value.toLowerCase().trim()
+  if (!query) return publishedFormations.value.slice(0, 10)
+  return publishedFormations.value.filter(f => f.title.toLowerCase().includes(query)).slice(0, 20)
+})
+
+const selectFormation = (formationId) => {
+  form.value.formationId = formationId
+  formationSearchQuery.value = ''
+}
+
+const clearFormation = () => {
+  form.value.formationId = null
+}
+
+// Pre-fills Mode / Max Participants / already-linked trainers, everything stays editable afterwards
+watch(() => form.value.formationId, (newId) => {
+  const f = formationsStore.getFormationById(newId)
+  if (f) {
+    form.value.mode = f.mode || 'FACE_TO_FACE'
+    form.value.maxParticipants = f.maxParticipants || ''
+    const linkedIds = f.assignedTrainerIds || []
+    form.value.assignedTrainerIds = trainersStore.trainers.filter(t => linkedIds.includes(t.id) && t.isActive).map(t => t.id)
+  }
+})
+
+const batchLabel = computed(() => form.value.startDate ? `Batch ${form.value.startDate}` : '')
+
+const canSubmit = computed(() => !!form.value.formationId && !!form.value.startDate && !!form.value.endDate && !!form.value.mode)
+
+// --- Trainers: same suggestions (trainers already linked to the formation first) + "Others" search ---
+const availableTrainers = computed(() => trainersStore.trainers.filter(t => t.isActive && !form.value.assignedTrainerIds.includes(t.id)))
+
+const suggestedTrainers = computed(() => {
+  if (!selectedFormation.value) return availableTrainers.value.slice(0, 3)
+  const linkedIds = selectedFormation.value.assignedTrainerIds || []
+  const linked = availableTrainers.value.filter(t => linkedIds.includes(t.id))
+  const others = availableTrainers.value.filter(t => !linkedIds.includes(t.id))
+  return [...linked, ...others].slice(0, 3)
+})
+
+const hasOtherTrainers = computed(() => availableTrainers.value.length > suggestedTrainers.value.length)
+
+const isOthersSearchOpen = ref(false)
+const othersSearchQuery = ref('')
+
+const filteredOtherTrainers = computed(() => {
+  const suggestedIds = suggestedTrainers.value.map(t => t.id)
+  const rest = availableTrainers.value.filter(t => !suggestedIds.includes(t.id))
+  const query = othersSearchQuery.value.toLowerCase().trim()
+  if (!query) return rest
+  return rest.filter(t =>
+    `${t.firstName} ${t.lastName}`.toLowerCase().includes(query) ||
+    (t.specialty && t.specialty.toLowerCase().includes(query))
+  )
+})
+
+const selectedTrainers = computed(() => trainersStore.trainers.filter(t => form.value.assignedTrainerIds.includes(t.id)))
+
+const addTrainer = (trainerId) => {
+  form.value.assignedTrainerIds.push(trainerId)
+}
+const removeTrainer = (trainerId) => {
+  form.value.assignedTrainerIds = form.value.assignedTrainerIds.filter(id => id !== trainerId)
+}
+
+const handleSubmit = () => {
+  if (!canSubmit.value) return
+
+  const session = {
+    id: Date.now(),
+    label: batchLabel.value,
+    startDate: form.value.startDate,
+    endDate: form.value.endDate,
+    mode: form.value.mode,
+    maxParticipants: form.value.maxParticipants,
+    meetingLink: form.value.meetingLink,
+    country: (form.value.mode === 'FACE_TO_FACE' || form.value.mode === 'HYBRID') ? form.value.country : '',
+    room: (form.value.mode === 'FACE_TO_FACE' || form.value.mode === 'HYBRID') ? form.value.room : '',
+    assignedTrainerIds: [...form.value.assignedTrainerIds]
+  }
+
+  formationsStore.addSession({ formationId: form.value.formationId, session })
+  router.push('/sessions')
+}
+</script>
+
+<template>
+  <MainLayout v-slot="{ openMobileMenu }">
+    <!-- Top Bar -->
+    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+      <div class="flex items-center gap-4">
+        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="space-y-0.5">
+          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
+            Create New Session
+          </h1>
+          <p class="hidden sm:block text-xs font-normal text-ink/60">
+            Schedule a batch for a published formation and optionally assign trainers
+          </p>
+        </div>
+      </div>
+
+      <RouterLink to="/sessions" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Back to Sessions
+      </RouterLink>
+    </header>
+
+    <!-- Form Content -->
+    <main class="p-6 sm:p-10 max-w-3xl w-full mx-auto space-y-6">
+
+      <!-- STEP 1 - FORMATION -->
+      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Formation</h2>
+          <p class="text-xs text-ink/50 mt-1">Only published formations can have scheduled sessions</p>
+        </div>
+
+        <div v-if="!selectedFormation">
+          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Search Formation *</label>
+          <input
+            v-model="formationSearchQuery"
+            type="text"
+            placeholder="Type a formation title to search..."
+            class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
+          />
+
+          <div v-if="formationSearchQuery.trim()" class="mt-2 border border-mist rounded-lg divide-y divide-mist max-h-56 overflow-y-auto">
+            <div v-if="formationSearchResults.length === 0" class="p-3 text-xs text-ink/40 italic">
+              No published formation matches "{{ formationSearchQuery }}".
+            </div>
+            <button
+              v-for="f in formationSearchResults"
+              :key="f.id"
+              type="button"
+              @click="selectFormation(f.id)"
+              class="w-full text-left p-3 text-xs hover:bg-cream transition-colors cursor-pointer"
+            >
+              <p class="font-semibold text-primary-dark">{{ f.title }}</p>
+              <p class="text-[10px] text-ink/50 mt-0.5">{{ f.category }} · {{ formatEnum(f.mode) }}</p>
+            </button>
+          </div>
+
+          <p v-if="publishedFormations.length === 0" class="text-xs text-coral mt-2">
+            No published formation available yet. Publish a formation first.
+          </p>
+        </div>
+
+        <div v-else class="flex items-center justify-between bg-cream border border-mist rounded-lg p-3">
+          <div>
+            <p class="text-xs font-bold text-primary-dark">{{ selectedFormation.title }}</p>
+            <p class="text-[10px] text-ink/50">{{ selectedFormation.category }}</p>
+          </div>
+          <button type="button" @click="clearFormation" class="text-xs font-bold text-primary hover:underline cursor-pointer">
+            Change
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2 - SESSION DETAILS -->
+      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Session Details</h2>
+          <p class="text-xs text-ink/50 mt-1">Batch name is generated automatically from the start date</p>
+        </div>
+
+        <div v-if="form.startDate" class="inline-flex items-center gap-1.5 bg-cream border border-mist text-primary-dark text-xs font-bold px-3 py-1.5 rounded-lg">
+          📅 {{ batchLabel }}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Start Date *</label>
+            <input v-model="form.startDate" type="date" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">End Date *</label>
+            <input v-model="form.endDate" type="date" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Mode *</label>
+            <select v-model="form.mode" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <option value="FACE_TO_FACE">Face-to-Face</option>
+              <option value="VIRTUAL">Virtual</option>
+              <option value="HYBRID">Hybrid</option>
+              <option value="ELEARNING">E-Learning</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Max Participants</label>
+            <input v-model="form.maxParticipants" type="number" min="1" placeholder="e.g. 20" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          </div>
+        </div>
+
+        <div v-if="form.mode === 'HYBRID'">
+          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Meeting Link</label>
+          <input v-model="form.meetingLink" type="url" placeholder="https://..." class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+        </div>
+
+        <div v-if="form.mode === 'FACE_TO_FACE' || form.mode === 'HYBRID'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-mist">
+          <div class="pt-4">
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Country *</label>
+            <select v-model="form.country" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <option v-for="country in sessionCountryOptions" :key="country" :value="country">{{ country }}</option>
+            </select>
+          </div>
+          <div class="pt-4">
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Room *</label>
+            <select v-if="roomOptions.length" v-model="form.room" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <option value="">-- Select a room --</option>
+              <option v-for="room in roomOptions" :key="room" :value="room">{{ room }}</option>
+            </select>
+            <input v-else v-model="form.room" type="text" placeholder="e.g. Main Conference Room" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 - TRAINERS -->
+      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">3. Assign Trainer(s)</h2>
+          <p class="text-xs text-ink/50 mt-1">Optional — can also be assigned later from the session list</p>
+        </div>
+
+        <div v-if="!form.formationId" class="text-xs text-ink/40 italic">
+          Select a formation first to see suggested trainers.
+        </div>
+
+        <template v-else>
+          <div v-if="selectedTrainers.length" class="flex flex-wrap gap-2">
+            <span v-for="trainer in selectedTrainers" :key="trainer.id" class="bg-primary-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-2">
+              {{ trainer.firstName }} {{ trainer.lastName }}
+              <button type="button" @click="removeTrainer(trainer.id)" class="text-white/60 hover:text-white cursor-pointer">&times;</button>
+            </span>
+          </div>
+
+          <div v-if="availableTrainers.length === 0" class="text-xs text-ink/40 italic">
+            All active trainers are already assigned to this session.
+          </div>
+
+          <div v-else class="flex flex-wrap gap-2 items-center">
+            <button
+              v-for="trainer in suggestedTrainers"
+              :key="trainer.id"
+              type="button"
+              @click="addTrainer(trainer.id)"
+              class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span>+</span> {{ trainer.firstName }} {{ trainer.lastName }}
+              <span class="text-[10px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
+            </button>
+
+            <button
+              v-if="hasOtherTrainers"
+              type="button"
+              @click="isOthersSearchOpen = !isOthersSearchOpen"
+              :class="isOthersSearchOpen ? 'bg-primary-dark text-white' : 'bg-white text-primary-dark border border-mist hover:bg-cream'"
+              class="text-xs font-bold px-2.5 py-1.5 rounded-lg transition-all cursor-pointer"
+            >
+              {{ isOthersSearchOpen ? '← Close' : 'Others' }}
+            </button>
+          </div>
+
+          <div v-if="isOthersSearchOpen" class="pt-2 border-t border-mist space-y-2">
+            <input
+              v-model="othersSearchQuery"
+              type="text"
+              placeholder="Search a trainer by name or specialty..."
+              class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+            />
+            <div v-if="filteredOtherTrainers.length === 0" class="text-xs text-ink/40 italic">
+              No trainer matches your search.
+            </div>
+            <div v-else class="flex flex-wrap gap-2">
+              <button
+                v-for="trainer in filteredOtherTrainers"
+                :key="trainer.id"
+                type="button"
+                @click="addTrainer(trainer.id)"
+                class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <span>+</span> {{ trainer.firstName }} {{ trainer.lastName }}
+                <span class="text-[10px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center justify-end gap-3 pt-2 pb-8">
+        <RouterLink to="/sessions" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">
+          Cancel
+        </RouterLink>
+        <button
+          type="button"
+          @click="handleSubmit"
+          :disabled="!canSubmit"
+          :class="canSubmit ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
+          class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
+        >
+          Create Session
+        </button>
+      </div>
+
+    </main>
+  </MainLayout>
+</template>
