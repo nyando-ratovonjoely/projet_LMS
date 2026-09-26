@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.util.ArrayList;
+import java.util.List;
+
 import org.hibernate.annotations.Immutable;
 
 @Getter
@@ -25,4 +29,9 @@ public class Country extends TimestampedEntity {
 
     @Column(name = "phone_code", nullable = false, length = 5)
     private String phoneCode;
+
+        // Les types d'identifiants fiscaux de ce pays (ex : NIF, STAT pour Madagascar)
+    @OneToMany(mappedBy = "country")
+    @OrderBy("id")
+    private List<TaxIdType> taxIdTypes = new ArrayList<>();
 }
