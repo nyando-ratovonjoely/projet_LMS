@@ -2,16 +2,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useCompaniesStore } from '../../stores/companies'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
+import { getCompany, createCompany, updateCompany } from '../../services/companyService'
+import { getCountries } from '../../services/referenceService'
 
 const route = useRoute()
 const router = useRouter()
-const companiesStore = useCompaniesStore()
 
+// Création ou modification ? (il y a un id dans l'adresse en modification)
 const isEditMode = computed(() => !!route.params.id)
 
-// Données du formulaire
+// ----- Données de la page -----
+const countries = ref([])
 const form = ref({
   name: '',
   email: '',
@@ -19,30 +21,27 @@ const form = ref({
   countryId: null,
   address: '',
   brief: '',
-  taxValues: {}   // valeur de chaque identifiant fiscal, par type : { 1: "3001234567", 2: "..." }
+  taxValues: {}   // valeur de chaque identifiant fiscal, par type : { 1: "3001234567" }
 })
+const errorMessage = ref('')
+const fieldErrors = ref({})
+const saving = ref(false)
 
-const errorMessage = ref('')  // message d'erreur général
-const fieldErrors = ref({})   // erreurs par champ, ex : { name: "Le nom est obligatoire" }
-const saving = ref(false)     // true pendant l'enregistrement
-
-// Pays sélectionné → son indicatif et ses identifiants fiscaux
-const selectedCountry = computed(() =>
-  companiesStore.countries.find(c => c.id === form.value.countryId)
-)
+// Pays choisi → son indicatif et ses identifiants fiscaux
+const selectedCountry = computed(() => countries.value.find(c => c.id === form.value.countryId))
 const currentPhoneCode = computed(() => selectedCountry.value?.phoneCode || '')
 const currentTaxIdTypes = computed(() => selectedCountry.value?.taxIdTypes || [])
 
-// Au chargement : pays, puis entreprise (en modification) ou Maurice par défaut (en création)
+// ----- Chargement -----
 onMounted(async () => {
   try {
-    await companiesStore.loadCountries()
+    countries.value = await getCountries()
     if (isEditMode.value) {
-      const company = await companiesStore.getCompany(route.params.id)
+      const company = await getCompany(route.params.id)
       fillForm(company)
     } else {
-      const mauritius = companiesStore.countries.find(c => c.abbreviation === 'MU')
-      form.value.countryId = mauritius ? mauritius.id : companiesStore.countries[0]?.id
+      const mauritius = countries.value.find(c => c.abbreviation === 'MU')
+      form.value.countryId = mauritius ? mauritius.id : countries.value[0]?.id
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -51,15 +50,15 @@ onMounted(async () => {
 
 // Remplit le formulaire avec une entreprise existante
 const fillForm = (company) => {
-  // Le téléphone est enregistré avec l'indicatif ("+261 34 00 000 00") : on retire l'indicatif
-  const country = companiesStore.countries.find(c => c.id === company.countryId)
+  // On retire l'indicatif du téléphone ("+261 34 00 000 00" → "34 00 000 00")
+  const country = countries.value.find(c => c.id === company.countryId)
   const code = country ? country.phoneCode : ''
   let phoneNumber = company.phone || ''
   if (code && phoneNumber.startsWith(code)) {
     phoneNumber = phoneNumber.slice(code.length).trim()
   }
 
-  // Identifiants fiscaux : liste → objet { typeId: valeur }
+  // Identifiants fiscaux : liste → { typeId: valeur }
   const taxValues = {}
   for (const taxId of company.taxIds) {
     taxValues[taxId.taxIdTypeId] = taxId.value
@@ -76,13 +75,15 @@ const fillForm = (company) => {
   }
 }
 
-// Prépare les données au format attendu par l'API (CompanyRequest)
+// ----- Enregistrement -----
+
+// Transforme le formulaire en données attendues par l'API
 const buildRequest = () => {
   const phone = form.value.phoneNumber
     ? `${currentPhoneCode.value} ${form.value.phoneNumber}`.trim()
     : null
 
-  // On n'envoie que les identifiants du pays choisi, et seulement ceux remplis
+  // Seulement les identifiants du pays choisi, et seulement ceux remplis
   const taxIds = []
   for (const type of currentTaxIdTypes.value) {
     const value = form.value.taxValues[type.id]
@@ -102,21 +103,18 @@ const buildRequest = () => {
   }
 }
 
-// Enregistrer : création ou modification
 const handleSubmit = async () => {
   errorMessage.value = ''
   fieldErrors.value = {}
   saving.value = true
   try {
-    const request = buildRequest()
     if (isEditMode.value) {
-      await companiesStore.updateCompany(route.params.id, request)
+      await updateCompany(route.params.id, buildRequest())
     } else {
-      await companiesStore.createCompany(request)
+      await createCompany(buildRequest())
     }
     router.push('/companies')
   } catch (error) {
-    // On reste sur la page et on affiche les erreurs renvoyées par le backend
     errorMessage.value = getErrorMessage(error)
     fieldErrors.value = getFieldErrors(error)
   } finally {

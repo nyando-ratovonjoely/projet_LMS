@@ -1,47 +1,59 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useCompaniesStore } from '../../stores/companies'
-import { countryFlagFor } from '../../data/countries'
-import { getErrorMessage } from '../../services/api'
 import HistoryTable from '../../components/history/HistoryTable.vue'
+import { getErrorMessage } from '../../services/api'
+import { getCompanies, activateCompany, deactivateCompany } from '../../services/companyService'
+import { getCountries } from '../../services/referenceService'
 
-const companiesStore = useCompaniesStore()
+// ----- Données de la page -----
+const companies = ref([])     // entreprises venant de l'API
+const countries = ref([])     // pays venant de l'API
+const loading = ref(true)
 const errorMessage = ref('')
 
-// Filtres
+// Au chargement de la page : on récupère les entreprises et les pays
+onMounted(async () => {
+  try {
+    companies.value = await getCompanies()
+    countries.value = await getCountries()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
+})
+
+// ----- Filtres -----
 const searchQuery = ref('')
 const selectedCountry = ref('ALL')
 const selectedStatus = ref('ACTIVE')
 
-// Au chargement de la page : on récupère les entreprises et les countries depuis l'API
-onMounted(async () => {
-  try {
-    await companiesStore.loadCompanies()
-    await companiesStore.loadCountries()
-  } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-  }
-})
+// Tous les pays de la base, pour le filtre
+const countryOptions = computed(() => countries.value.map(c => c.name))
 
-// Liste des pays présents dans les données
-const availableCountries = computed(() => {
-  const set = new Set(companiesStore.companies.map(c => c.countryName).filter(Boolean))
-  return Array.from(set).sort()
-})
+// Code du pays d'une entreprise (MG, MU…), pris dans les pays venant de la base
+const countryCode = (countryId) => {
+  const country = countries.value.find(c => c.id === countryId)
+  return country ? country.abbreviation : ''
+}
 
-// Tous les pays de la base, pour le filtre (même ceux sans entreprise)
-const countryOptions = computed(() => companiesStore.countries.map(c => c.name))
+// Pays qui ont au moins une entreprise, pour le KPI
+const representedCountries = computed(() => {
+  const set = new Set(companies.value.map(c => c.countryName))
+  return Array.from(set)
+})
 
 // KPI : total selon le statut choisi
 const topTotalCount = computed(() => {
-  if (selectedStatus.value === 'ALL') return companiesStore.companies.length
+  if (selectedStatus.value === 'ALL') return companies.value.length
   const wantActive = selectedStatus.value === 'ACTIVE'
-  return companiesStore.companies.filter(c => c.active === wantActive).length
+  return companies.value.filter(c => c.active === wantActive).length
 })
 
+// Entreprises affichées après les filtres
 const filteredCompanies = computed(() => {
-  return companiesStore.companies.filter(c => {
+  return companies.value.filter(c => {
     const query = searchQuery.value.toLowerCase().trim()
     const matchesSearch = !query ||
       c.name.toLowerCase().includes(query) ||
@@ -63,20 +75,23 @@ const resetFilters = () => {
   selectedStatus.value = 'ACTIVE'
 }
 
-// Activer / désactiver une entreprise
+// ----- Activer / désactiver -----
 const toggleStatus = async (company) => {
   errorMessage.value = ''
   try {
-    await companiesStore.toggleActive(company)
+    if (company.active) {
+      await deactivateCompany(company.id)
+    } else {
+      await activateCompany(company.id)
+    }
+    companies.value = await getCompanies()   // on recharge la liste
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
 }
 
 // ----- Historique (fenêtre modale) -----
-
-// Entreprise dont on affiche l'historique (null = fenêtre fermée)
-const historyCompany = ref(null)
+const historyCompany = ref(null)   // null = fenêtre fermée
 
 const openHistory = (company) => {
   historyCompany.value = company
@@ -86,7 +101,7 @@ const closeHistory = () => {
   historyCompany.value = null
 }
 
-// Noms lisibles des champs enregistrés par le backend
+// Noms lisibles des champs de l'historique
 const historyLabels = computed(() => {
   const labels = {
     name: 'Company Name',
@@ -97,19 +112,18 @@ const historyLabels = computed(() => {
     brief: 'Company Brief',
     active: 'Status'
   }
-  // Identifiants fiscaux : taxId_1 → "NIF", taxId_2 → "STAT"…
-  for (const country of companiesStore.countries) {
+  for (const country of countries.value) {
     for (const type of country.taxIdTypes) {
-      labels['taxId_' + type.id] = type.code
+      labels['taxId_' + type.id] = type.code   // taxId_1 → "NIF"
     }
   }
   return labels
 })
 
-// Valeurs lisibles : id du pays → nom du pays, true/false → Active/Inactive
+// Valeurs lisibles : id du pays → nom, true/false → Active/Inactive
 const formatHistoryValue = (field, value) => {
   if (field === 'countryId') {
-    const country = companiesStore.countries.find(c => c.id === Number(value))
+    const country = countries.value.find(c => c.id === Number(value))
     return country ? country.name : value
   }
   if (field === 'active') {
@@ -170,7 +184,7 @@ const formatHistoryValue = (field, value) => {
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Countries Represented</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">{{ availableCountries.length }}</p>
+            <p class="text-2xl font-extrabold text-primary mt-1">{{ representedCountries.length }}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">🌍</div>
         </div>
@@ -243,7 +257,8 @@ const formatHistoryValue = (field, value) => {
 
                 <td class="py-4 px-6">
                   <span class="inline-flex items-center gap-1.5 bg-cream text-primary-dark border border-mist px-2.5 py-1 rounded-md text-xs font-semibold">
-                    {{ countryFlagFor(company.countryName) }} {{ company.countryName }}                  </span>
+                  <span class="font-bold text-ink/50">{{ countryCode(company.countryId) }}</span> {{ company.countryName }}
+                  </span>
                 </td>
 
                 <td class="py-4 px-6 text-xs text-ink/70">{{ company.email }}</td>
@@ -266,7 +281,7 @@ const formatHistoryValue = (field, value) => {
           </table>
         </div>
 
-        <div v-if="companiesStore.loading" class="p-12 text-center text-ink/40 text-sm">
+        <div v-if="loading" class="p-12 text-center text-ink/40 text-sm">
           Loading...
         </div>
         <div v-else-if="filteredCompanies.length === 0" class="p-12 text-center text-ink/40 text-sm">

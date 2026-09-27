@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import api, { getErrorMessage } from '../../services/api'
+import { getErrorMessage } from '../../services/api'
+import { getHistory } from '../../services/historyService'
 
 // Paramètres reçus de la page qui utilise le composant
 const props = defineProps({
@@ -17,8 +18,7 @@ const errorMessage = ref('')
 // Au chargement : on récupère l'historique depuis l'API
 onMounted(async () => {
   try {
-    const response = await api.get(`/history/${props.entity}/${props.entityId}`)
-    rows.value = response.data
+    rows.value = await getHistory(props.entity, props.entityId)
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
