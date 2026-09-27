@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -51,5 +52,17 @@ public class CompanyController {
     public CompanyDetailDto update(@PathVariable Long id,
                                    @Valid @RequestBody CompanyRequest request) {
         return companyService.update(id, request);
+    }
+
+    // PATCH /api/companies/5/deactivate → désactiver l'entreprise 5
+    @PatchMapping("/{id}/deactivate")
+    public CompanyDetailDto deactivate(@PathVariable Long id) {
+        return companyService.setActive(id, false);
+    }
+
+    // PATCH /api/companies/5/activate → réactiver l'entreprise 5
+    @PatchMapping("/{id}/activate")
+    public CompanyDetailDto activate(@PathVariable Long id) {
+        return companyService.setActive(id, true);
     }
 }

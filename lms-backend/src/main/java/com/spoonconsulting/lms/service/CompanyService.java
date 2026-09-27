@@ -97,6 +97,22 @@ public class CompanyService {
         return CompanyDetailDto.from(company);
     }
 
+    // Active ou désactive une entreprise, avec historique
+    @Transactional
+    public CompanyDetailDto setActive(Long id, boolean active) {
+        Company company = companyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
+
+        Map<String, String> before = snapshot(company);
+        company.setActive(active);
+        companyRepository.save(company);
+        Map<String, String> after = snapshot(company);
+
+        auditService.logUpdate(AuditedEntity.COMPANY, company.getId(), before, after);
+
+        return CompanyDetailDto.from(company);
+    }
+
     // Recopie les champs simples du formulaire dans l'entreprise
     private void copyFields(Company company, CompanyRequest request) {
         company.setName(request.name().trim());
