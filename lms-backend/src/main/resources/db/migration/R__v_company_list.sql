@@ -10,6 +10,7 @@ SELECT
     co.name AS country_name,
     c.is_active,
     (SELECT COUNT(*) FROM trainer t WHERE t.company_id = c.id) AS trainer_count,
-    c.created_at
+    c.created_at,
+    c.address
 FROM company c
 JOIN country co ON co.id = c.country_id;

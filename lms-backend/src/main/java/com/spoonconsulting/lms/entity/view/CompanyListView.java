@@ -39,4 +39,6 @@ public class CompanyListView {
 
     @Column(name = "created_at")
     private Instant createdAt;
+
+    private String address;
 }

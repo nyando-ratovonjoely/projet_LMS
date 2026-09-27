@@ -14,11 +14,13 @@ public record CompanyListDto(
         String countryName,
         Boolean active,
         Long trainerCount,
-        Instant createdAt
+        Instant createdAt,
+        String address
 ) {
     public static CompanyListDto from(CompanyListView view) {
         return new CompanyListDto(view.getId(), view.getName(), view.getEmail(),
                 view.getPhone(), view.getCountryId(), view.getCountryName(),
-                view.getActive(), view.getTrainerCount(), view.getCreatedAt());
+                view.getActive(), view.getTrainerCount(), view.getCreatedAt(),
+                view.getAddress());
     }
 }
