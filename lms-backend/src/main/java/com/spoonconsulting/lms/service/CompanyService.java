@@ -61,7 +61,7 @@ public class CompanyService {
         // 2. Remplir la nouvelle entreprise
         Company company = new Company();
         copyFields(company, request);
-        updateTaxIds(company, request.taxIds());
+        replaceTaxIds(company, request.taxIds());
 
         // 3. Enregistrer (les identifiants fiscaux sont enregistrés avec, grâce à la cascade)
         Company saved = companyRepository.save(company);
@@ -87,7 +87,7 @@ public class CompanyService {
 
         // 4. Appliquer les modifications
         copyFields(company, request);
-        updateTaxIds(company, request.taxIds());
+        replaceTaxIds(company, request.taxIds());
         companyRepository.save(company);
 
         // 5. Photo après + historique (seulement les champs modifiés)
@@ -160,28 +160,16 @@ public class CompanyService {
         }
         return values;
     }
-        
-    // Met à jour les identifiants fiscaux : modifie, ajoute ou supprime (sans tout recréer)
-    private void updateTaxIds(Company company, List<CompanyTaxIdDto> requested) {
-        if (requested == null) {
-            requested = new ArrayList<>();
-        }
 
-        // 1. Supprimer ceux qui ne sont plus dans le formulaire
-        List<CompanyTaxId> toRemove = new ArrayList<>();
-        for (CompanyTaxId existing : company.getTaxIds()) {
-            if (findRequested(requested, existing.getTaxIdTypeId()) == null) {
-                toRemove.add(existing);
-            }
-        }
-        company.getTaxIds().removeAll(toRemove);
+    // Remplace les identifiants fiscaux de l'entreprise par ceux du formulaire
+    private void replaceTaxIds(Company company, List<CompanyTaxIdDto> requested) {
+        // 1. Supprimer les anciens, et exécuter la suppression tout de suite en base
+        company.getTaxIds().clear();
+        companyRepository.flush();
 
-        // 2. Modifier ceux qui existent déjà, ajouter les nouveaux
-        for (CompanyTaxIdDto dto : requested) {
-            CompanyTaxId existing = findExisting(company, dto.taxIdTypeId());
-            if (existing != null) {
-                existing.setValue(dto.value().trim());
-            } else {
+        // 2. Ajouter ceux du formulaire
+        if (requested != null) {
+            for (CompanyTaxIdDto dto : requested) {
                 CompanyTaxId taxId = new CompanyTaxId();
                 taxId.setCompany(company);
                 taxId.setTaxIdTypeId(dto.taxIdTypeId());
@@ -189,25 +177,5 @@ public class CompanyService {
                 company.getTaxIds().add(taxId);
             }
         }
-    }
-
-    // Cherche un identifiant dans le formulaire, par type (null si absent)
-    private CompanyTaxIdDto findRequested(List<CompanyTaxIdDto> requested, Long taxIdTypeId) {
-        for (CompanyTaxIdDto dto : requested) {
-            if (dto.taxIdTypeId().equals(taxIdTypeId)) {
-                return dto;
-            }
-        }
-        return null;
-    }
-
-    // Cherche un identifiant existant de l'entreprise, par type (null si absent)
-    private CompanyTaxId findExisting(Company company, Long taxIdTypeId) {
-        for (CompanyTaxId taxId : company.getTaxIds()) {
-            if (taxId.getTaxIdTypeId().equals(taxIdTypeId)) {
-                return taxId;
-            }
-        }
-        return null;
     }
 }

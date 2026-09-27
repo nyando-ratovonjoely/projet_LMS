@@ -41,3 +41,81 @@ GET http://localhost:8080/api/companies
 
 ### 5. Historique de l'entreprise (remplace 1 par l'id reçu au test 1)
 GET http://localhost:8080/api/history/COMPANY/3
+
+### 6. Modifier l'email, le téléphone et le NIF (doit réussir : 200)
+PUT http://localhost:8080/api/companies/3
+Content-Type: application/json
+
+{
+  "name": "Tech Madagascar SARL",
+  "email": "direction@techmada.mg",
+  "phone": "+261 34 11 111 11",
+  "address": "Antananarivo",
+  "countryId": 1,
+  "brief": "Partenaire de formation technique",
+  "taxIds": [
+    { "taxIdTypeId": 1, "value": "3009999999" },
+    { "taxIdTypeId": 2, "value": "12345678901234" }
+  ]
+}
+
+### 7. Renvoyer exactement les mêmes données (aucune nouvelle ligne d'historique)
+PUT http://localhost:8080/api/companies/3
+Content-Type: application/json
+
+{
+  "name": "Tech Madagascar SARL",
+  "email": "direction@techmada.mg",
+  "phone": "+261 34 11 111 11",
+  "address": "Antananarivo",
+  "countryId": 1,
+  "brief": "Partenaire de formation technique",
+  "taxIds": [
+    { "taxIdTypeId": 1, "value": "3009999999" },
+    { "taxIdTypeId": 2, "value": "12345678901234" }
+  ]
+}
+
+### 8. Supprimer le STAT (on n'envoie plus que le NIF)
+PUT http://localhost:8080/api/companies/3
+Content-Type: application/json
+
+{
+  "name": "Tech Madagascar SARL",
+  "email": "direction@techmada.mg",
+  "phone": "+261 34 11 111 11",
+  "address": "Antananarivo",
+  "countryId": 1,
+  "brief": "Partenaire de formation technique",
+  "taxIds": [
+    { "taxIdTypeId": 1, "value": "3009999999" }
+  ]
+}
+
+### 9. Entreprise inexistante (doit échouer : 404)
+PUT http://localhost:8080/api/companies/999
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "email": "test@test.mg",
+  "countryId": 1
+}
+
+### 10. Historique complet
+GET http://localhost:8080/api/history/COMPANY/3
+
+### 11. Désactiver l'entreprise (doit réussir : "active": false)
+PATCH http://localhost:8080/api/companies/3/deactivate
+
+### 12. Vérifier dans la liste ("active": false)
+GET http://localhost:8080/api/companies
+
+### 13. Réactiver l'entreprise (doit réussir : "active": true)
+PATCH http://localhost:8080/api/companies/3/activate
+
+### 14. Entreprise inexistante (doit échouer : 404)
+PATCH http://localhost:8080/api/companies/999/deactivate
+
+### 15. Historique
+GET http://localhost:8080/api/history/COMPANY/3
