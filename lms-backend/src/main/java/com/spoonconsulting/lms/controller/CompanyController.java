@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -43,5 +44,12 @@ public class CompanyController {
     @ResponseStatus(HttpStatus.CREATED)
     public CompanyDetailDto create(@Valid @RequestBody CompanyRequest request) {
         return companyService.create(request);
+    }
+
+    // PUT /api/companies/5 → modifier l'entreprise 5
+    @PutMapping("/{id}")
+    public CompanyDetailDto update(@PathVariable Long id,
+                                   @Valid @RequestBody CompanyRequest request) {
+        return companyService.update(id, request);
     }
 }

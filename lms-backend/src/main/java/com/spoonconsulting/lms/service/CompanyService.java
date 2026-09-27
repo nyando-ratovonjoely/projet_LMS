@@ -61,15 +61,7 @@ public class CompanyService {
         // 2. Remplir la nouvelle entreprise
         Company company = new Company();
         copyFields(company, request);
-        if (request.taxIds() != null) {
-            for (CompanyTaxIdDto dto : request.taxIds()) {
-                CompanyTaxId taxId = new CompanyTaxId();
-                taxId.setCompany(company);
-                taxId.setTaxIdTypeId(dto.taxIdTypeId());
-                taxId.setValue(dto.value().trim());
-                company.getTaxIds().add(taxId);
-            }
-        }
+        updateTaxIds(company, request.taxIds());
 
         // 3. Enregistrer (les identifiants fiscaux sont enregistrés avec, grâce à la cascade)
         Company saved = companyRepository.save(company);
@@ -78,6 +70,31 @@ public class CompanyService {
         auditService.logCreate(AuditedEntity.COMPANY, saved.getId(), snapshot(saved));
 
         return CompanyDetailDto.from(saved);
+    }
+
+    // Modification d'une entreprise, avec historique des champs modifiés
+    @Transactional
+    public CompanyDetailDto update(Long id, CompanyRequest request) {
+        // 1. Trouver l'entreprise
+        Company company = companyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
+
+        // 2. Règles métier
+        checkCountryAndTaxIds(request);
+
+        // 3. Photo avant
+        Map<String, String> before = snapshot(company);
+
+        // 4. Appliquer les modifications
+        copyFields(company, request);
+        updateTaxIds(company, request.taxIds());
+        companyRepository.save(company);
+
+        // 5. Photo après + historique (seulement les champs modifiés)
+        Map<String, String> after = snapshot(company);
+        auditService.logUpdate(AuditedEntity.COMPANY, company.getId(), before, after);
+
+        return CompanyDetailDto.from(company);
     }
 
     // Recopie les champs simples du formulaire dans l'entreprise
@@ -126,5 +143,55 @@ public class CompanyService {
             values.put("taxId_" + taxId.getTaxIdTypeId(), taxId.getValue());
         }
         return values;
+    }
+        
+    // Met à jour les identifiants fiscaux : modifie, ajoute ou supprime (sans tout recréer)
+    private void updateTaxIds(Company company, List<CompanyTaxIdDto> requested) {
+        if (requested == null) {
+            requested = new ArrayList<>();
+        }
+
+        // 1. Supprimer ceux qui ne sont plus dans le formulaire
+        List<CompanyTaxId> toRemove = new ArrayList<>();
+        for (CompanyTaxId existing : company.getTaxIds()) {
+            if (findRequested(requested, existing.getTaxIdTypeId()) == null) {
+                toRemove.add(existing);
+            }
+        }
+        company.getTaxIds().removeAll(toRemove);
+
+        // 2. Modifier ceux qui existent déjà, ajouter les nouveaux
+        for (CompanyTaxIdDto dto : requested) {
+            CompanyTaxId existing = findExisting(company, dto.taxIdTypeId());
+            if (existing != null) {
+                existing.setValue(dto.value().trim());
+            } else {
+                CompanyTaxId taxId = new CompanyTaxId();
+                taxId.setCompany(company);
+                taxId.setTaxIdTypeId(dto.taxIdTypeId());
+                taxId.setValue(dto.value().trim());
+                company.getTaxIds().add(taxId);
+            }
+        }
+    }
+
+    // Cherche un identifiant dans le formulaire, par type (null si absent)
+    private CompanyTaxIdDto findRequested(List<CompanyTaxIdDto> requested, Long taxIdTypeId) {
+        for (CompanyTaxIdDto dto : requested) {
+            if (dto.taxIdTypeId().equals(taxIdTypeId)) {
+                return dto;
+            }
+        }
+        return null;
+    }
+
+    // Cherche un identifiant existant de l'entreprise, par type (null si absent)
+    private CompanyTaxId findExisting(Company company, Long taxIdTypeId) {
+        for (CompanyTaxId taxId : company.getTaxIds()) {
+            if (taxId.getTaxIdTypeId().equals(taxIdTypeId)) {
+                return taxId;
+            }
+        }
+        return null;
     }
 }
