@@ -1,0 +1,69 @@
+### 1. Créer un formateur externe (201)
+POST http://localhost:8080/api/trainers/external
+Content-Type: application/json
+
+{
+  "firstName": "Lova",
+  "lastName": "Randria",
+  "email": "lova.randria@techmada.mg",
+  "phone": "+261 34 55 666 77",
+  "countryId": 1,
+  "companyId": 3,
+  "specialty": "Data Engineering"
+}
+
+### 2. Même email (400 : email déjà utilisé)
+POST http://localhost:8080/api/trainers/external
+Content-Type: application/json
+
+{
+  "firstName": "Autre",
+  "lastName": "Personne",
+  "email": "lova.randria@techmada.mg",
+  "countryId": 1,
+  "companyId": 3,
+  "specialty": "Test"
+}
+
+### 3. Sans entreprise (400 : entreprise obligatoire)
+POST http://localhost:8080/api/trainers/external
+Content-Type: application/json
+
+{
+  "firstName": "Sans",
+  "lastName": "Entreprise",
+  "email": "sans.entreprise@test.mg",
+  "countryId": 1,
+  "specialty": "Test"
+}
+
+### 4. Modifier la spécialité (remplace 3 par l'id reçu au test 1)
+PUT http://localhost:8080/api/trainers/external/3
+Content-Type: application/json
+
+{
+  "firstName": "Lova",
+  "lastName": "Randria",
+  "email": "lova.randria@techmada.mg",
+  "phone": "+261 34 55 666 77",
+  "countryId": 1,
+  "companyId": 3,
+  "specialty": "Data Engineering & AI"
+}
+
+### 5. Modifier le formateur INTERNE Aina Rakoto (400 : pas un externe)
+# Remplace 1 par l'id d'Aina Rakoto (voir /api/trainers)
+PUT http://localhost:8080/api/trainers/external/1
+Content-Type: application/json
+
+{
+  "firstName": "Aina",
+  "lastName": "Rakoto",
+  "email": "aina.rakoto@spoon.mu",
+  "countryId": 2,
+  "companyId": 3,
+  "specialty": "Test"
+}
+
+### 6. Historique du formateur créé (remplace 3 par son id)
+GET http://localhost:8080/api/history/TRAINER/3
