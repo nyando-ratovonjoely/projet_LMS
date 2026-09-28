@@ -1,41 +1,69 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useCompaniesStore } from '../../stores/companies'
-import { countryFlagFor } from '../../data/countries'
+import HistoryTable from '../../components/history/HistoryTable.vue'
+import { getErrorMessage } from '../../services/api'
+import { getCompanies, activateCompany, deactivateCompany } from '../../services/companyService'
+import { getCountries } from '../../services/referenceService'
 
-const companiesStore = useCompaniesStore()
+// ----- Données de la page -----
+const companies = ref([])     // entreprises venant de l'API
+const countries = ref([])     // pays venant de l'API
+const loading = ref(true)
+const errorMessage = ref('')
 
-// Filters
+// Au chargement de la page : on récupère les entreprises et les pays
+onMounted(async () => {
+  try {
+    companies.value = await getCompanies()
+    countries.value = await getCountries()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
+})
+
+// ----- Filtres -----
 const searchQuery = ref('')
 const selectedCountry = ref('ALL')
 const selectedStatus = ref('ACTIVE')
 
-// Country list generated dynamically from existing data — never hardcoded
-const availableCountries = computed(() => {
-  const set = new Set(companiesStore.companies.map(c => c.country).filter(Boolean))
-  return Array.from(set).sort()
+// Tous les pays de la base, pour le filtre
+const countryOptions = computed(() => countries.value.map(c => c.name))
+
+// Code du pays d'une entreprise (MG, MU…), pris dans les pays venant de la base
+const countryCode = (countryId) => {
+  const country = countries.value.find(c => c.id === countryId)
+  return country ? country.abbreviation : ''
+}
+
+// Pays qui ont au moins une entreprise, pour le KPI
+const representedCountries = computed(() => {
+  const set = new Set(companies.value.map(c => c.countryName))
+  return Array.from(set)
 })
 
-// KPI total: active-only total by default, total of all when "All" is selected
+// KPI : total selon le statut choisi
 const topTotalCount = computed(() => {
-  if (selectedStatus.value === 'ALL') return companiesStore.companies.length
+  if (selectedStatus.value === 'ALL') return companies.value.length
   const wantActive = selectedStatus.value === 'ACTIVE'
-  return companiesStore.companies.filter(c => c.isActive === wantActive).length
+  return companies.value.filter(c => c.active === wantActive).length
 })
 
+// Entreprises affichées après les filtres
 const filteredCompanies = computed(() => {
-  return companiesStore.companies.filter(c => {
+  return companies.value.filter(c => {
     const query = searchQuery.value.toLowerCase().trim()
     const matchesSearch = !query ||
       c.name.toLowerCase().includes(query) ||
       c.email.toLowerCase().includes(query)
 
-    const matchesCountry = selectedCountry.value === 'ALL' || c.country === selectedCountry.value
+    const matchesCountry = selectedCountry.value === 'ALL' || c.countryName === selectedCountry.value
 
     const matchesStatus = selectedStatus.value === 'ALL' ||
-      (selectedStatus.value === 'ACTIVE' && c.isActive) ||
-      (selectedStatus.value === 'INACTIVE' && !c.isActive)
+      (selectedStatus.value === 'ACTIVE' && c.active) ||
+      (selectedStatus.value === 'INACTIVE' && !c.active)
 
     return matchesSearch && matchesCountry && matchesStatus
   })
@@ -47,14 +75,61 @@ const resetFilters = () => {
   selectedStatus.value = 'ACTIVE'
 }
 
-const toggleStatus = (company) => {
-  companiesStore.saveCompany({ ...company, isActive: !company.isActive })
+// ----- Activer / désactiver -----
+const toggleStatus = async (company) => {
+  errorMessage.value = ''
+  try {
+    if (company.active) {
+      await deactivateCompany(company.id)
+    } else {
+      await activateCompany(company.id)
+    }
+    companies.value = await getCompanies()   // on recharge la liste
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
 }
 
-const deleteCompany = (company) => {
-  if (confirm(`Delete "${company.name}"? This cannot be undone.`)) {
-    companiesStore.deleteCompany(company.id)
+// ----- Historique (fenêtre modale) -----
+const historyCompany = ref(null)   // null = fenêtre fermée
+
+const openHistory = (company) => {
+  historyCompany.value = company
+}
+
+const closeHistory = () => {
+  historyCompany.value = null
+}
+
+// Noms lisibles des champs de l'historique
+const historyLabels = computed(() => {
+  const labels = {
+    name: 'Company Name',
+    email: 'Contact Email',
+    phone: 'Phone',
+    address: 'Address',
+    countryId: 'Country',
+    brief: 'Company Brief',
+    active: 'Status'
   }
+  for (const country of countries.value) {
+    for (const type of country.taxIdTypes) {
+      labels['taxId_' + type.id] = type.code   // taxId_1 → "NIF"
+    }
+  }
+  return labels
+})
+
+// Valeurs lisibles : id du pays → nom, true/false → Active/Inactive
+const formatHistoryValue = (field, value) => {
+  if (field === 'countryId') {
+    const country = countries.value.find(c => c.id === Number(value))
+    return country ? country.name : value
+  }
+  if (field === 'active') {
+    return value === 'true' ? 'Active' : 'Inactive'
+  }
+  return value
 }
 </script>
 
@@ -89,6 +164,11 @@ const deleteCompany = (company) => {
     <!-- Main Body -->
     <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
 
+      <!-- Message d'erreur -->
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage }}
+      </div>
+
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
@@ -104,7 +184,7 @@ const deleteCompany = (company) => {
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Countries Represented</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">{{ availableCountries.length }}</p>
+            <p class="text-2xl font-extrabold text-primary mt-1">{{ representedCountries.length }}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">🌍</div>
         </div>
@@ -129,7 +209,7 @@ const deleteCompany = (company) => {
           <!-- Dynamic country filter: generated from data, never hardcoded -->
           <select v-model="selectedCountry" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
             <option value="ALL">All Countries</option>
-            <option v-for="country in availableCountries" :key="country" :value="country">{{ country }}</option>
+              <option v-for="country in countryOptions" :key="country" :value="country">{{ country }}</option>
           </select>
 
           <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
@@ -177,7 +257,7 @@ const deleteCompany = (company) => {
 
                 <td class="py-4 px-6">
                   <span class="inline-flex items-center gap-1.5 bg-cream text-primary-dark border border-mist px-2.5 py-1 rounded-md text-xs font-semibold">
-                    {{ countryFlagFor(company.country) }} {{ company.country }}
+                  <span class="font-bold text-ink/50">{{ countryCode(company.countryId) }}</span> {{ company.countryName }}
                   </span>
                 </td>
 
@@ -189,11 +269,11 @@ const deleteCompany = (company) => {
                   <RouterLink :to="`/companies/${company.id}/edit`" class="text-primary font-semibold text-xs hover:underline cursor-pointer">
                     Edit
                   </RouterLink>
-                  <button @click="toggleStatus(company)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer">
-                    {{ company.isActive ? 'Disable' : 'Enable' }}
+                  <button @click="openHistory(company)" class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer">
+                    History
                   </button>
-                  <button @click="deleteCompany(company)" class="text-coral/70 hover:text-coral text-xs font-semibold transition-colors cursor-pointer">
-                    Delete
+                  <button @click="toggleStatus(company)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer">
+                    {{ company.active ? 'Disable' : 'Enable' }}
                   </button>
                 </td>
               </tr>
@@ -201,11 +281,33 @@ const deleteCompany = (company) => {
           </table>
         </div>
 
-        <div v-if="filteredCompanies.length === 0" class="p-12 text-center text-ink/40 text-sm">
+        <div v-if="loading" class="p-12 text-center text-ink/40 text-sm">
+          Loading...
+        </div>
+        <div v-else-if="filteredCompanies.length === 0" class="p-12 text-center text-ink/40 text-sm">
           No company matches your filtering criteria.
         </div>
-      </div>
 
+      </div>
+      <!-- Fenêtre de l'historique -->
+      <div v-if="historyCompany"
+           class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
+           @click.self="closeHistory">
+        <div class="bg-cream rounded-xl w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+            <h2 class="text-sm font-bold text-primary-dark">History — {{ historyCompany.name }}</h2>
+            <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+          </div>
+          <div class="p-4">
+            <HistoryTable
+              entity="COMPANY"
+              :entity-id="historyCompany.id"
+              :labels="historyLabels"
+              :format-value="formatHistoryValue"
+            />
+          </div>
+        </div>
+      </div>
     </main>
   </MainLayout>
 </template>

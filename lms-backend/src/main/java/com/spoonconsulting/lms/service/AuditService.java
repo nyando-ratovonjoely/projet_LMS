@@ -50,6 +50,12 @@ public class AuditService {
                 history.addFieldChange(field, oldValue, newValue);
             }
         }
+        // Champs qui existaient avant mais plus après (ex : identifiant fiscal supprimé)
+        for (String field : oldValues.keySet()) {
+            if (!newValues.containsKey(field)) {
+                history.addFieldChange(field, oldValues.get(field), null);
+            }
+        }
         // Si rien n'a changé, on n'enregistre rien
         if (!history.getFieldChanges().isEmpty()) {
             historyRepository.save(history);
