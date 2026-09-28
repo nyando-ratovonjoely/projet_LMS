@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.PatchMapping;
 
 import java.util.List;
 
@@ -49,5 +50,17 @@ public class TrainerController {
     public TrainerDetailDto updateExternal(@PathVariable Long id,
                                            @Valid @RequestBody ExternalTrainerRequest request) {
         return trainerService.updateExternal(id, request);
+    }
+
+    // PATCH /api/trainers/5/deactivate → désactiver le formateur 5
+    @PatchMapping("/{id}/deactivate")
+    public TrainerDetailDto deactivate(@PathVariable Long id) {
+        return trainerService.setActive(id, false);
+    }
+
+    // PATCH /api/trainers/5/activate → réactiver le formateur 5
+    @PatchMapping("/{id}/activate")
+    public TrainerDetailDto activate(@PathVariable Long id) {
+        return trainerService.setActive(id, true);
     }
 }

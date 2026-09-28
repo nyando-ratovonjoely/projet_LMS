@@ -6,6 +6,7 @@ import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainer, createExternalTrainer, updateExternalTrainer } from '../../services/trainerService'
 import { getCompanies } from '../../services/companyService'
 import { getCountries } from '../../services/referenceService'
+import { internalEmployeeDirectory } from '../../data/internalEmployees'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,6 +33,21 @@ const form = ref({
 const errorMessage = ref('')
 const fieldErrors = ref({})
 const saving = ref(false)
+
+// ----- Formateur interne (maquette : annuaire Salesforce simulé) -----
+const selectedEmployeeId = ref(null)
+
+// Quand on choisit un employé : on remplit prénom, nom, email, et le pays Maurice
+const handleEmployeeSelect = () => {
+  const employee = internalEmployeeDirectory.find(e => e.id === selectedEmployeeId.value)
+  if (employee) {
+    form.value.firstName = employee.firstName
+    form.value.lastName = employee.lastName
+    form.value.email = employee.email
+    const mauritius = countries.value.find(c => c.abbreviation === 'MU')
+    form.value.countryId = mauritius ? mauritius.id : null
+  }
+}
 
 // Pays choisi → son indicatif téléphonique
 const selectedCountry = computed(() => countries.value.find(c => c.id === form.value.countryId))
@@ -196,10 +212,47 @@ const handleSubmit = async () => {
           </div>
         </div>
 
-        <!-- Interne : pas encore disponible -->
-        <div v-if="trainerType === 'INTERNAL' && !isEditMode" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs">
-          <p class="text-xs text-ink/60">
-            Internal trainers will be imported from the Salesforce employee directory (coming soon).
+        <!-- ÉTAPE 2 : profil du formateur interne (annuaire Spoon) -->
+        <div v-if="trainerType === 'INTERNAL' && !isEditMode" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-6">
+          <div>
+            <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Profile Information (Internal Employee)</h2>
+            <p class="text-xs text-ink/50 mt-1">Provide instructor contact and professional expertise details</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">
+              Select Employee (Auto-complete) *
+            </label>
+            <select
+              v-model="selectedEmployeeId"
+              @change="handleEmployeeSelect"
+              class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none"
+            >
+              <option :value="null">-- Choose Employee from Spoon Directory --</option>
+              <option v-for="emp in internalEmployeeDirectory" :key="emp.id" :value="emp.id">
+                {{ emp.firstName }} {{ emp.lastName }} ({{ emp.email }})
+              </option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-ink/40 uppercase tracking-wider mb-1">First Name</label>
+              <input :value="form.firstName" disabled readonly class="w-full border border-mist bg-cream rounded-lg p-3 text-xs text-ink/60 cursor-not-allowed"/>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink/40 uppercase tracking-wider mb-1">Last Name</label>
+              <input :value="form.lastName" disabled readonly class="w-full border border-mist bg-cream rounded-lg p-3 text-xs text-ink/60 cursor-not-allowed"/>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Core Specialty Domain *</label>
+            <input v-model="form.specialty" type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          </div>
+
+          <p class="text-[11px] text-ink/50 italic">
+            Registration of internal trainers will be available with the Salesforce integration.
           </p>
         </div>
 

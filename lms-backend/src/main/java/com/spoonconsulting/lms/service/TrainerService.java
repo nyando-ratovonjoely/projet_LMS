@@ -102,6 +102,21 @@ public class TrainerService {
         return TrainerDetailDto.from(trainer);
     }
 
+    // Active ou désactive un formateur (interne ou externe), avec historique
+    @Transactional
+    public TrainerDetailDto setActive(Long id, boolean active) {
+        Trainer trainer = findTrainer(id);
+
+        Map<String, String> before = snapshot(trainer);
+        trainer.setActive(active);
+        trainerRepository.save(trainer);
+        Map<String, String> after = snapshot(trainer);
+
+        auditService.logUpdate(AuditedEntity.TRAINER, trainer.getId(), before, after);
+
+        return TrainerDetailDto.from(trainer);
+    }
+
     // ---------- MÉTHODES UTILITAIRES ----------
 
     // Trouve un formateur ou lance une erreur 404
