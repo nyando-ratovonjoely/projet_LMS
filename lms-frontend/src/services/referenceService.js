@@ -5,3 +5,9 @@ export async function getCountries() {
   const response = await api.get('/countries')
   return response.data
 }
+
+// Toutes les listes de référence (types de formateur, catégories, niveaux…)
+export async function getReferences() {
+  const response = await api.get('/references')
+  return response.data
+}
