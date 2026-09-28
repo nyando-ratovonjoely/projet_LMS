@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTrainers } from '../../services/trainerService'
+import { getTrainers, activateTrainer, deactivateTrainer } from '../../services/trainerService'
 import { getCountries, getReferences } from '../../services/referenceService'
 import { getCompanies } from '../../services/companyService'
 
@@ -66,6 +66,21 @@ const resetFilters = () => {
   selectedTypeCode.value = 'ALL'
   selectedCountryCode.value = 'ALL'
   selectedStatus.value = 'ACTIVE'
+}
+
+// ----- Activer / désactiver -----
+const toggleStatus = async (trainer) => {
+  errorMessage.value = ''
+  try {
+    if (trainer.active) {
+      await deactivateTrainer(trainer.id)
+    } else {
+      await activateTrainer(trainer.id)
+    }
+    trainers.value = await getTrainers()   // on recharge la liste
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
 }
 
 // ----- Historique (fenêtre modale) -----
@@ -301,6 +316,9 @@ const formatHistoryValue = (field, value) => {
                   >
                     Edit
                   </RouterLink>
+                  <button @click="toggleStatus(trainer)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer ml-3">
+                    {{ trainer.active ? 'Disable' : 'Enable' }}
+                  </button>
                 </td>
               </tr>
             </tbody>

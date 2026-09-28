@@ -21,3 +21,11 @@ export async function updateExternalTrainer(id, data) {
   const response = await api.put(`/trainers/external/${id}`, data)
   return response.data
 }
+
+export async function activateTrainer(id) {
+  await api.patch(`/trainers/${id}/activate`)
+}
+
+export async function deactivateTrainer(id) {
+  await api.patch(`/trainers/${id}/deactivate`)
+}
