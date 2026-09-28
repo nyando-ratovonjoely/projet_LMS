@@ -1,0 +1,296 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import MainLayout from '../../layouts/MainLayout.vue'
+import { getErrorMessage, getFieldErrors } from '../../services/api'
+import { getTrainer, createExternalTrainer, updateExternalTrainer } from '../../services/trainerService'
+import { getCompanies } from '../../services/companyService'
+import { getCountries } from '../../services/referenceService'
+
+const route = useRoute()
+const router = useRouter()
+
+// Création ou modification ? (il y a un id dans l'adresse en modification)
+const isEditMode = computed(() => !!route.params.id)
+
+// ----- Données de la page -----
+const trainerType = ref('EXTERNAL')   // type choisi à l'étape 1 (création seulement)
+const countries = ref([])
+const companies = ref([])
+const currentCompanyId = ref(null)    // entreprise actuelle du formateur (modification)
+
+const form = ref({
+  firstName: '',
+  lastName: '',
+  email: '',
+  phoneNumber: '',
+  countryId: null,
+  companyId: null,
+  specialty: ''
+})
+
+const errorMessage = ref('')
+const fieldErrors = ref({})
+const saving = ref(false)
+
+// Pays choisi → son indicatif téléphonique
+const selectedCountry = computed(() => countries.value.find(c => c.id === form.value.countryId))
+const currentPhoneCode = computed(() => selectedCountry.value?.phoneCode || '')
+
+// Entreprises proposées : les actives, + l'entreprise actuelle du formateur (même désactivée)
+const companyOptions = computed(() =>
+  companies.value.filter(c => c.active || c.id === currentCompanyId.value)
+)
+
+// ----- Chargement -----
+onMounted(async () => {
+  try {
+    countries.value = await getCountries()
+    companies.value = await getCompanies()
+    if (isEditMode.value) {
+      const trainer = await getTrainer(route.params.id)
+      fillForm(trainer)
+    } else {
+      const mauritius = countries.value.find(c => c.abbreviation === 'MU')
+      form.value.countryId = mauritius ? mauritius.id : countries.value[0]?.id
+    }
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+})
+
+// Remplit le formulaire avec un formateur existant
+const fillForm = (trainer) => {
+  // On retire l'indicatif du téléphone ("+261 34 12 345 67" → "34 12 345 67")
+  const country = countries.value.find(c => c.id === trainer.countryId)
+  const code = country ? country.phoneCode : ''
+  let phoneNumber = trainer.phone || ''
+  if (code && phoneNumber.startsWith(code)) {
+    phoneNumber = phoneNumber.slice(code.length).trim()
+  }
+
+  form.value = {
+    firstName: trainer.firstName,
+    lastName: trainer.lastName,
+    email: trainer.email,
+    phoneNumber,
+    countryId: trainer.countryId,
+    companyId: trainer.companyId,
+    specialty: trainer.specialty
+  }
+  currentCompanyId.value = trainer.companyId
+}
+
+// ----- Enregistrement -----
+
+// Transforme le formulaire en données attendues par l'API (ExternalTrainerRequest)
+const buildRequest = () => {
+  const phone = form.value.phoneNumber
+    ? `${currentPhoneCode.value} ${form.value.phoneNumber}`.trim()
+    : null
+
+  return {
+    firstName: form.value.firstName,
+    lastName: form.value.lastName,
+    email: form.value.email,
+    phone,
+    countryId: form.value.countryId,
+    companyId: form.value.companyId,
+    specialty: form.value.specialty
+  }
+}
+
+const handleSubmit = async () => {
+  errorMessage.value = ''
+  fieldErrors.value = {}
+  saving.value = true
+  try {
+    if (isEditMode.value) {
+      await updateExternalTrainer(route.params.id, buildRequest())
+    } else {
+      await createExternalTrainer(buildRequest())
+    }
+    router.push('/trainers')
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    fieldErrors.value = getFieldErrors(error)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <MainLayout v-slot="{ openMobileMenu }">
+    <!-- Top Bar -->
+    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+      <div class="flex items-center gap-4">
+        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="space-y-0.5">
+          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
+            {{ isEditMode ? 'Edit External Instructor' : 'Register New Instructor' }}
+          </h1>
+          <p class="hidden sm:block text-xs font-normal text-ink/60">
+            {{ isEditMode ? 'Update this external instructor\'s profile' : 'Add internal employee faculty or onboard external consultant experts' }}
+          </p>
+        </div>
+      </div>
+
+      <RouterLink
+        to="/trainers"
+        class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Back to Directory
+      </RouterLink>
+    </header>
+
+    <!-- Form Content -->
+    <main class="p-6 sm:p-10 max-w-4xl w-full mx-auto space-y-6">
+
+      <!-- Message d'erreur -->
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage }}
+      </div>
+
+      <form @submit.prevent="handleSubmit" class="space-y-6">
+
+        <!-- ÉTAPE 1 : type de formateur (création seulement) -->
+        <div v-if="!isEditMode" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+          <div>
+            <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Select Classification</h2>
+            <p class="text-xs text-ink/50 mt-1">Choose instructor affiliation to configure system attributes</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <label
+              :class="trainerType === 'INTERNAL' ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-mist bg-white'"
+              class="relative border rounded-xl p-5 flex items-start gap-4 cursor-pointer transition-all"
+            >
+              <input type="radio" value="INTERNAL" v-model="trainerType" class="mt-1 text-primary focus:ring-primary"/>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-primary-dark">Internal Staff</span>
+                  <span class="bg-primary/10 text-primary px-2 py-0.5 rounded text-[10px] font-bold">Spoon Employee</span>
+                </div>
+                <p class="text-xs text-ink/60 mt-1 leading-relaxed">Select an active internal Spoon Consulting employee from company directory.</p>
+              </div>
+            </label>
+
+            <label
+              :class="trainerType === 'EXTERNAL' ? 'border-gold bg-gold/5 ring-2 ring-gold/20' : 'border-mist bg-white'"
+              class="relative border rounded-xl p-5 flex items-start gap-4 cursor-pointer transition-all"
+            >
+              <input type="radio" value="EXTERNAL" v-model="trainerType" class="mt-1 text-gold focus:ring-gold"/>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-primary-dark">External Vendor</span>
+                  <span class="bg-gold/20 text-gold-dark px-2 py-0.5 rounded text-[10px] font-bold">Consultant</span>
+                </div>
+                <p class="text-xs text-ink/60 mt-1 leading-relaxed">Onboard a third-party instructor, freelance expert or partner provider.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Interne : pas encore disponible -->
+        <div v-if="trainerType === 'INTERNAL' && !isEditMode" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs">
+          <p class="text-xs text-ink/60">
+            Internal trainers will be imported from the Salesforce employee directory (coming soon).
+          </p>
+        </div>
+
+        <!-- ÉTAPE 2 : profil du formateur externe -->
+        <div v-else class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-6">
+          <div>
+            <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">
+              {{ isEditMode ? 'Profile Information (External Partner)' : '2. Profile Information (External Partner)' }}
+            </h2>
+            <p class="text-xs text-ink/50 mt-1">Provide instructor contact and professional expertise details</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">First Name *</label>
+              <input v-model="form.firstName" required type="text" placeholder="e.g. John" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <p v-if="fieldErrors.firstName" class="text-[11px] text-coral mt-1">{{ fieldErrors.firstName }}</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Last Name *</label>
+              <input v-model="form.lastName" required type="text" placeholder="e.g. Smith" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <p v-if="fieldErrors.lastName" class="text-[11px] text-coral mt-1">{{ fieldErrors.lastName }}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Pays : venant de la base -->
+            <div>
+              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Instructor Location / Country *</label>
+              <select v-model="form.countryId" required class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.name }} ({{ c.phoneCode }})</option>
+              </select>
+              <p v-if="fieldErrors.countryId" class="text-[11px] text-coral mt-1">{{ fieldErrors.countryId }}</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Instructor Personal Email *</label>
+              <input v-model="form.email" required type="email" placeholder="e.g. j.smith@external-firm.com" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <p v-if="fieldErrors.email" class="text-[11px] text-coral mt-1">{{ fieldErrors.email }}</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Instructor Direct Phone Number</label>
+            <div class="flex gap-2">
+              <span class="inline-flex items-center px-3.5 rounded-lg border border-mist bg-cream text-xs font-bold text-primary-dark min-w-[70px] justify-center">
+                {{ currentPhoneCode }}
+              </span>
+              <input v-model="form.phoneNumber" type="tel" placeholder="e.g. 34 12 345 67" class="flex-1 border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            </div>
+          </div>
+
+          <!-- Entreprise : entreprises actives venant de la base -->
+          <div class="pt-4 border-t border-mist space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider">Affiliated Company *</label>
+              <RouterLink to="/companies/new" class="text-xs font-bold text-primary hover:underline">
+                + Register New Company
+              </RouterLink>
+            </div>
+            <select v-model="form.companyId" required class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <option :value="null">-- Select Company from Directory --</option>
+              <option v-for="comp in companyOptions" :key="comp.id" :value="comp.id">
+                {{ comp.name }} ({{ comp.countryName }}){{ comp.active ? '' : ' - inactive' }}
+              </option>
+            </select>
+            <p v-if="fieldErrors.companyId" class="text-[11px] text-coral mt-1">{{ fieldErrors.companyId }}</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Core Specialty Domain *</label>
+            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.specialty" class="text-[11px] text-coral mt-1">{{ fieldErrors.specialty }}</p>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <RouterLink to="/trainers" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg transition-colors cursor-pointer">
+            Cancel
+          </RouterLink>
+          <button
+            type="submit"
+            :disabled="saving || (trainerType === 'INTERNAL' && !isEditMode)"
+            class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ saving ? 'Saving...' : (isEditMode ? 'Update Trainer' : 'Save & Register Trainer') }}
+          </button>
+        </div>
+
+      </form>
+    </main>
+  </MainLayout>
+</template>

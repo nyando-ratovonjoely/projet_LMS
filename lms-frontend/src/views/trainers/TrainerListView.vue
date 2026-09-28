@@ -5,6 +5,7 @@ import HistoryTable from '../../components/history/HistoryTable.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTrainers } from '../../services/trainerService'
 import { getCountries, getReferences } from '../../services/referenceService'
+import { getCompanies } from '../../services/companyService'
 
 // ----- Données de la page -----
 const trainers = ref([])       // formateurs venant de l'API
@@ -12,12 +13,14 @@ const countries = ref([])      // pays venant de l'API
 const trainerTypes = ref([])   // types de formateur venant de l'API (Internal, External)
 const loading = ref(true)
 const errorMessage = ref('')
+const companies = ref([])      // entreprises venant de l'API (pour l'historique)
 
 // Au chargement : formateurs, pays et types de formateur
 onMounted(async () => {
   try {
     trainers.value = await getTrainers()
     countries.value = await getCountries()
+    companies.value = await getCompanies()
     const references = await getReferences()
     trainerTypes.value = references.trainerTypes
   } catch (error) {
@@ -90,6 +93,10 @@ const historyLabels = {
 
 // Valeurs lisibles : id du pays → nom, true/false → Active/Inactive
 const formatHistoryValue = (field, value) => {
+  if (field === 'companyId') {
+    const company = companies.value.find(c => c.id === Number(value))
+    return company ? company.name : value
+  }
   if (field === 'countryId') {
     const country = countries.value.find(c => c.id === Number(value))
     return country ? country.name : value
@@ -287,6 +294,13 @@ const formatHistoryValue = (field, value) => {
                   <button @click="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
+                  <RouterLink
+                    v-if="trainer.trainerTypeCode === 'EXTERNAL'"
+                    :to="`/trainers/${trainer.id}/edit`"
+                    class="text-primary font-semibold text-xs hover:underline cursor-pointer ml-3"
+                  >
+                    Edit
+                  </RouterLink>
                 </td>
               </tr>
             </tbody>
