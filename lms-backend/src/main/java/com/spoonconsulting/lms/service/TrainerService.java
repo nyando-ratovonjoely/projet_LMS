@@ -11,7 +11,6 @@ import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 import com.spoonconsulting.lms.repository.CompanyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
-import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
 import com.spoonconsulting.lms.repository.TrainerListViewRepository;
 import com.spoonconsulting.lms.repository.TrainerRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +30,7 @@ public class TrainerService {
     private final TrainerRepository trainerRepository;
     private final CountryRepository countryRepository;
     private final CompanyRepository companyRepository;
-    private final ReferenceDataViewRepository referenceDataViewRepository;
-    private final AuditService auditService;
+  private final ReferenceDataService referenceDataService;    private final AuditService auditService;
 
     // ---------- LECTURE ----------
 
@@ -126,11 +124,9 @@ public class TrainerService {
     }
 
     // Id du type EXTERNAL, lu dans la base (jamais écrit en dur)
-    private Short externalTypeId() {
-        return referenceDataViewRepository.findByRefTypeAndCode("trainerTypes", "EXTERNAL")
-                .orElseThrow(() -> new IllegalStateException("Type de formateur EXTERNAL manquant"))
-                .getRefId();
-    }
+      private Short externalTypeId() {
+          return referenceDataService.getId("trainerTypes", "EXTERNAL");
+      }
 
     // Recopie les champs du formulaire dans le formateur
     private void copyFields(Trainer trainer, ExternalTrainerRequest request) {
