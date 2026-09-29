@@ -11,3 +11,9 @@ export async function getReferences() {
   const response = await api.get('/references')
   return response.data
 }
+
+// Liste des compétences
+export async function getCompetences() {
+  const response = await api.get('/competences')
+  return response.data
+}

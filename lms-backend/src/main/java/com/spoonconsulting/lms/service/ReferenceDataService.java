@@ -1,9 +1,12 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.reference.CompetenceDto;
 import com.spoonconsulting.lms.dto.reference.CountryDto;
 import com.spoonconsulting.lms.dto.reference.ReferenceDto;
+import com.spoonconsulting.lms.entity.Competence;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.view.ReferenceDataView;
+import com.spoonconsulting.lms.repository.CompetenceRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ public class ReferenceDataService {
 
     private final ReferenceDataViewRepository referenceDataViewRepository;
     private final CountryRepository countryRepository;
+    private final CompetenceRepository competenceRepository;
 
     // Renvoie toutes les listes : { "trainingCategories": [...], "deliveryModes": [...], ... }
     public Map<String, List<ReferenceDto>> getAllReferences() {
@@ -45,6 +49,15 @@ public class ReferenceDataService {
         List<CountryDto> result = new ArrayList<>();
         for (Country country : countryRepository.findAll(Sort.by("name"))) {
             result.add(CountryDto.from(country));
+        }
+        return result;
+    }
+
+    // Toutes les compétences, triées par nom
+    public List<CompetenceDto> getCompetences() {
+        List<CompetenceDto> result = new ArrayList<>();
+        for (Competence competence : competenceRepository.findAll(Sort.by("name"))) {
+            result.add(CompetenceDto.from(competence));
         }
         return result;
     }
