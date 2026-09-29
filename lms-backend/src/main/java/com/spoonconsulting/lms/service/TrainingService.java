@@ -12,7 +12,6 @@ import com.spoonconsulting.lms.entity.TrainingCompetency;
 import com.spoonconsulting.lms.entity.TrainingModule;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
 import com.spoonconsulting.lms.exception.BusinessException;
-import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,23 +30,22 @@ import java.util.Set;
 public class TrainingService {
 
     private final TrainingRepository trainingRepository;
-    private final ReferenceDataViewRepository referenceDataViewRepository;
+    private final ReferenceDataService referenceDataService;
     private final AuditService auditService;
 
     // Création d'une formation complète (au statut DRAFT), avec historique
     @Transactional
     public Long create(TrainingRequest request) {
-        // 1. Règles métier
+        // 1. Règle métier
         checkCompetencies(request.competencies());
-        checkAttachments(request.modules());
 
-        // 2. Remplir la formation
+        // 2. Remplir la formation et toute sa structure
         Training training = new Training();
-        training.setTrainingStatusId(referenceId("trainingStatuses", "DRAFT"));
+        training.setTrainingStatusId(referenceDataService.getId("trainingStatuses", "DRAFT"));
         copyFields(training, request);
         addModules(training, request.modules());
 
-        // 3. Enregistrer (modules, leçons et pièces jointes sont enregistrés avec, grâce à la cascade)
+        // 3. Enregistrer (modules, leçons et pièces jointes suivent grâce à la cascade)
         Training saved = trainingRepository.save(training);
 
         // 4. Historique
@@ -58,7 +56,7 @@ public class TrainingService {
 
     // ---------- REMPLISSAGE ----------
 
-    // Recopie les informations générales, le public cible et les compétences
+    // Informations générales, public cible et compétences
     private void copyFields(Training training, TrainingRequest request) {
         training.setTitle(request.title().trim());
         training.setDescription(request.description());
@@ -84,49 +82,66 @@ public class TrainingService {
         }
     }
 
-    // Crée les modules, leur leçons et leurs pièces jointes, avec leur position (1, 2, 3…)
+    // Modules, dans l'ordre du formulaire (position 1, 2, 3…)
     private void addModules(Training training, List<ModuleRequest> modules) {
         if (modules == null) {
             return;
         }
-        int modulePosition = 1;
-        for (ModuleRequest moduleRequest : modules) {
+        Short linkTypeId = referenceDataService.getId("attachmentTypes", "LINK");
+        int position = 1;
+        for (ModuleRequest m : modules) {
             TrainingModule module = new TrainingModule();
             module.setTraining(training);
-            module.setTitle(moduleRequest.title().trim());
-            module.setPosition(modulePosition++);
-
-            if (moduleRequest.lessons() != null) {
-                int lessonPosition = 1;
-                for (LessonRequest lessonRequest : moduleRequest.lessons()) {
-                    Lesson lesson = new Lesson();
-                    lesson.setModule(module);
-                    lesson.setTitle(lessonRequest.title().trim());
-                    lesson.setPosition(lessonPosition++);
-                    lesson.setLessonTypeId(lessonRequest.lessonTypeId());
-                    lesson.setDurationMinutes(lessonRequest.durationMinutes());
-
-                    if (lessonRequest.attachments() != null) {
-                        int attachmentPosition = 1;
-                        for (AttachmentRequest a : lessonRequest.attachments()) {
-                            LessonAttachment attachment = new LessonAttachment();
-                            attachment.setLesson(lesson);
-                            attachment.setAttachmentTypeId(a.attachmentTypeId());
-                            attachment.setName(a.name().trim());
-                            attachment.setFileExtension(a.fileExtension());
-                            attachment.setExternalLink(a.externalLink());
-                            attachment.setPosition(attachmentPosition++);
-                            lesson.getAttachments().add(attachment);
-                        }
-                    }
-                    module.getLessons().add(lesson);
-                }
-            }
+            module.setTitle(m.title().trim());
+            module.setPosition(position++);
+            addLessons(module, m.lessons(), linkTypeId);
             training.getModules().add(module);
         }
     }
 
-    // ---------- RÈGLES MÉTIER ----------
+    // Leçons d'un module, dans l'ordre
+    private void addLessons(TrainingModule module, List<LessonRequest> lessons, Short linkTypeId) {
+        if (lessons == null) {
+            return;
+        }
+        int position = 1;
+        for (LessonRequest l : lessons) {
+            Lesson lesson = new Lesson();
+            lesson.setModule(module);
+            lesson.setTitle(l.title().trim());
+            lesson.setPosition(position++);
+            lesson.setLessonTypeId(l.lessonTypeId());
+            lesson.setDurationMinutes(l.durationMinutes());
+            addAttachments(lesson, l.attachments(), linkTypeId);
+            module.getLessons().add(lesson);
+        }
+    }
+
+    // Pièces jointes d'une leçon, dans l'ordre
+    private void addAttachments(Lesson lesson, List<AttachmentRequest> attachments, Short linkTypeId) {
+        if (attachments == null) {
+            return;
+        }
+        int position = 1;
+        for (AttachmentRequest a : attachments) {
+            // Règle : une pièce jointe de type lien doit avoir une adresse
+            boolean isLink = a.attachmentTypeId().equals(linkTypeId);
+            if (isLink && (a.externalLink() == null || a.externalLink().isBlank())) {
+                throw new BusinessException("Le lien est obligatoire pour une pièce jointe de type lien");
+            }
+
+            LessonAttachment attachment = new LessonAttachment();
+            attachment.setLesson(lesson);
+            attachment.setAttachmentTypeId(a.attachmentTypeId());
+            attachment.setName(a.name().trim());
+            attachment.setFileExtension(a.fileExtension());
+            attachment.setExternalLink(a.externalLink());
+            attachment.setPosition(position++);
+            lesson.getAttachments().add(attachment);
+        }
+    }
+
+    // ---------- RÈGLE MÉTIER ----------
 
     // Une compétence ne peut être ajoutée qu'une seule fois
     private void checkCompetencies(List<CompetencyRequest> competencies) {
@@ -141,34 +156,7 @@ public class TrainingService {
         }
     }
 
-    // Une pièce jointe de type lien doit avoir une adresse
-    private void checkAttachments(List<ModuleRequest> modules) {
-        if (modules == null) {
-            return;
-        }
-        Short linkTypeId = referenceId("attachmentTypes", "LINK");
-        for (ModuleRequest m : modules) {
-            if (m.lessons() == null) continue;
-            for (LessonRequest l : m.lessons()) {
-                if (l.attachments() == null) continue;
-                for (AttachmentRequest a : l.attachments()) {
-                    boolean isLink = a.attachmentTypeId().equals(linkTypeId);
-                    if (isLink && (a.externalLink() == null || a.externalLink().isBlank())) {
-                        throw new BusinessException("Le lien est obligatoire pour une pièce jointe de type lien");
-                    }
-                }
-            }
-        }
-    }
-
-    // ---------- UTILITAIRES ----------
-
-    // Id d'une valeur de référence à partir de son code (ex : DRAFT), jamais écrit en dur
-    private Short referenceId(String refType, String code) {
-        return referenceDataViewRepository.findByRefTypeAndCode(refType, code)
-                .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + code))
-                .getRefId();
-    }
+    // ---------- HISTORIQUE ----------
 
     // "Photo" de la formation pour l'historique
     private Map<String, String> snapshot(Training training) {

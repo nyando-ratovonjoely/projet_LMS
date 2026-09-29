@@ -61,4 +61,11 @@ public class ReferenceDataService {
         }
         return result;
     }
+
+    // Id d'une valeur de référence à partir de son code, ex : getId("trainingStatuses", "DRAFT")
+    public Short getId(String refType, String code) {
+        return referenceDataViewRepository.findByRefTypeAndCode(refType, code)
+                .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + code))
+                .getRefId();
+    }
 }
