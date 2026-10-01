@@ -10,7 +10,6 @@ import com.spoonconsulting.lms.repository.CompetenceRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +46,7 @@ public class ReferenceDataService {
     // Renvoie les pays triés par nom, avec leurs identifiants fiscaux
     public List<CountryDto> getCountries() {
         List<CountryDto> result = new ArrayList<>();
-        for (Country country : countryRepository.findAll(Sort.by("name"))) {
+        for (Country country : countryRepository.findAllByOrderByNameAsc()) {
             result.add(CountryDto.from(country));
         }
         return result;
@@ -56,7 +55,7 @@ public class ReferenceDataService {
     // Toutes les compétences, triées par nom
     public List<CompetenceDto> getCompetences() {
         List<CompetenceDto> result = new ArrayList<>();
-        for (Competence competence : competenceRepository.findAll(Sort.by("name"))) {
+        for (Competence competence : competenceRepository.findAllByOrderByNameAsc()) {
             result.add(CompetenceDto.from(competence));
         }
         return result;
