@@ -20,3 +20,12 @@ export async function duplicateTraining(id) {
   const response = await api.post(`/trainings/${id}/duplicate`)
   return response.data   // id de la copie
 }
+
+export async function getTraining(id) {
+  const response = await api.get(`/trainings/${id}`)
+  return response.data
+}
+
+export async function updateTraining(id, data) {
+  await api.put(`/trainings/${id}`, data)
+}

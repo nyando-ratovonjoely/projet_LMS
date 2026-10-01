@@ -1,5 +1,6 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.training.TrainingDetailDto;
 import com.spoonconsulting.lms.dto.training.TrainingListDto;
 import com.spoonconsulting.lms.dto.training.TrainingRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.AttachmentRequest;
@@ -57,6 +58,38 @@ public class TrainingService {
         auditService.logCreate(AuditedEntity.TRAINING, saved.getId(), snapshot(saved));
 
         return saved.getId();
+    }
+
+        // ---------- DÉTAIL ET MODIFICATION ----------
+
+    // Détail complet d'une formation (erreur 404 si elle n'existe pas)
+    @Transactional(readOnly = true)
+    public TrainingDetailDto getById(Long id) {
+        return TrainingDetailDto.from(findTraining(id));
+    }
+
+    // Modification d'une formation existante (même id, même date de création), avec historique
+    @Transactional
+    public void update(Long id, TrainingRequest request) {
+        // 1. Trouver la formation + règle métier
+        Training training = findTraining(id);
+        checkCompetencies(request.competencies());
+
+        // 2. Photo avant
+        Map<String, String> before = snapshot(training);
+
+        // 3. Informations générales, public cible, compétences
+        copyFields(training, request);
+
+        // 4. Structure : on supprime l'ancienne (exécuté tout de suite avec flush),
+        //    puis on recrée celle du formulaire
+        training.getModules().clear();
+        trainingRepository.flush();
+        addModules(training, request.modules());
+        trainingRepository.save(training);
+
+        // 5. Photo après + historique (seulement ce qui a changé)
+        auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
     }
 
         // ---------- CATALOGUE ----------
@@ -230,7 +263,7 @@ public class TrainingService {
         }
     }
 
-        // ---------- UTILITAIRES ----------
+    // ---------- UTILITAIRES ----------
 
     // Trouve une formation ou lance une erreur 404
     private Training findTraining(Long id) {
@@ -292,6 +325,19 @@ public class TrainingService {
         return attachment;
     }
 
+    // Structure en texte pour l'historique, ex : "Introduction (Overview 30min, Setup 45min) | Advanced (Case study 60min)"
+    private String structureText(Training training) {
+        List<String> modules = new ArrayList<>();
+        for (TrainingModule module : training.getModules()) {
+            List<String> lessons = new ArrayList<>();
+            for (Lesson lesson : module.getLessons()) {
+                lessons.add(lesson.getTitle() + " " + lesson.getDurationMinutes() + "min");
+            }
+            modules.add(module.getTitle() + " (" + String.join(", ", lessons) + ")");
+        }
+        return String.join(" | ", modules);
+    }
+
     // ---------- HISTORIQUE ----------
 
     // "Photo" de la formation pour l'historique
@@ -328,6 +374,7 @@ public class TrainingService {
         // Structure : nombre de modules et de leçons
         values.put("moduleCount", String.valueOf(training.getModules().size()));
         values.put("lessonCount", String.valueOf(countLessons(training)));
+        values.put("structure", structureText(training));
 
         return values;
     }

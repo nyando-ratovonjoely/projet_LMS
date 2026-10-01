@@ -1,9 +1,16 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getReferences, getCompetences } from '../../services/referenceService'
-import { createTraining } from '../../services/trainingService'
+import { getTraining, createTraining, updateTraining } from '../../services/trainingService'
+
+const route = useRoute()
+const router = useRouter()
+
+// Création ou modification ? (il y a un id dans l'adresse en modification)
+const isEditMode = computed(() => !!route.params.id)
 
 // ----- Sections ouvertes / fermées -----
 const step1Open = ref(true)
@@ -12,7 +19,7 @@ const step3Open = ref(true)
 
 // ----- Listes venant de la base -----
 const refs = ref({
-  trainingCategories: [], deliveryModes: [], trainingLevels: [], trainerTypes: [],
+  trainingCategories: [], deliveryModes: [], trainingLevels: [], trainerTypes: [], trainingStatuses: [],
   targetRoles: [], competencyLevels: [], lessonTypes: [], attachmentTypes: []
 })
 const competences = ref([])
@@ -37,25 +44,100 @@ const emptyForm = () => ({
 const form = ref(emptyForm())
 const errorMessage = ref('')
 const fieldErrors = ref({})
-const successMessage = ref('')
 const saving = ref(false)
 
-// Clé unique pour chaque module / leçon ajouté (sert à Vue pour les listes)
+// Informations de la formation modifiée, affichées en haut (statut, dates)
+const trainingInfo = ref(null)   // { statusId, createdAt, updatedAt }
+
+// Clé unique pour chaque module / leçon (sert à Vue pour les listes)
 let nextKey = 1
 
 // Id d'une valeur de référence à partir de son code (ex : 'THEORY')
 const idOf = (list, code) => list.find(item => item.code === code)?.id ?? null
 
-// Au chargement : toutes les listes, puis les valeurs par défaut
+// ----- Chargement -----
 onMounted(async () => {
   try {
     refs.value = await getReferences()
     competences.value = await getCompetences()
-    form.value.providerTypeId = idOf(refs.value.trainerTypes, 'INTERNAL')
+    if (isEditMode.value) {
+      const training = await getTraining(route.params.id)
+      fillForm(training)
+    } else {
+      form.value.providerTypeId = idOf(refs.value.trainerTypes, 'INTERNAL')
+    }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
 })
+
+// Remplit le formulaire avec une formation existante (API → formulaire)
+const fillForm = (training) => {
+  const competencies = []
+  for (const c of training.competencies) {
+    competencies.push({ competencyId: c.competencyId, competencyLevelId: c.competencyLevelId })
+  }
+
+  const modules = []
+  for (const m of training.modules) {
+    const lessons = []
+    for (const l of m.lessons) {
+      const attachments = []
+      for (const a of l.attachments) {
+        attachments.push({
+          attachmentTypeId: a.attachmentTypeId,
+          name: a.name,
+          fileExtension: a.fileExtension,
+          externalLink: a.externalLink
+        })
+      }
+      lessons.push({
+        key: nextKey++,
+        title: l.title,
+        lessonTypeId: l.lessonTypeId,
+        durationMinutes: l.durationMinutes,
+        expanded: false,
+        newExternalLink: '',
+        attachments
+      })
+    }
+    modules.push({ key: nextKey++, title: m.title, lessons })
+  }
+
+  form.value = {
+    title: training.title,
+    categoryId: training.categoryId,
+    numberOfDays: training.numberOfDays,
+    deliveryModeId: training.deliveryModeId,
+    levelId: training.levelId,
+    providerTypeId: training.providerTypeId,
+    maxParticipants: training.maxParticipants ?? '',
+    targetRoleIds: [...training.targetRoleIds],
+    description: training.description || '',
+    outline: training.outline || '',
+    outcomes: training.outcomes || '',
+    competencies,
+    modules
+  }
+
+  trainingInfo.value = {
+    statusId: training.statusId,
+    createdAt: training.createdAt,
+    updatedAt: training.updatedAt
+  }
+}
+
+// ----- Affichage en haut : statut et dates -----
+
+// Code du statut (DRAFT par défaut en création)
+const statusCode = computed(() => {
+  if (!trainingInfo.value) return 'DRAFT'
+  const status = refs.value.trainingStatuses.find(s => s.id === trainingInfo.value.statusId)
+  return status ? status.code : ''
+})
+
+// Date lisible, dans le fuseau de l'utilisateur
+const formatDate = (date) => new Date(date).toLocaleString()
 
 // ----- Public cible (glisser-déposer ou clic) -----
 const selectedRoles = computed(() =>
@@ -117,7 +199,7 @@ const handleFileSelect = (event, lesson) => {
       fileExtension: file.name.split('.').pop().toUpperCase(),
       externalLink: null
     })
-    event.target.value = ''   // permet de rechoisir le même fichier
+    event.target.value = ''
   }
 }
 
@@ -175,22 +257,24 @@ const buildRequest = () => {
   }
 }
 
+// Création ou modification, puis retour au catalogue
 const handleSubmit = async () => {
   errorMessage.value = ''
   fieldErrors.value = {}
-  successMessage.value = ''
   saving.value = true
   try {
-    const id = await createTraining(buildRequest())
-    successMessage.value = `Training created as DRAFT (id ${id}).`
-    form.value = emptyForm()
-    form.value.providerTypeId = idOf(refs.value.trainerTypes, 'INTERNAL')
+    if (isEditMode.value) {
+      await updateTraining(route.params.id, buildRequest())
+    } else {
+      await createTraining(buildRequest())
+    }
+    router.push('/formations')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
     fieldErrors.value = getFieldErrors(error)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   } finally {
     saving.value = false
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 }
 </script>
@@ -226,9 +310,6 @@ const handleSubmit = async () => {
     <main class="p-6 sm:p-10 max-w-5xl w-full mx-auto space-y-6">
 
       <!-- Messages -->
-      <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
-        {{ successMessage }}
-      </div>
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
         <p>{{ errorMessage }}</p>
         <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
@@ -499,7 +580,7 @@ const handleSubmit = async () => {
         <RouterLink to="/formations" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">Cancel</RouterLink>
         <button type="button" @click="handleSubmit" :disabled="saving"
           class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50">
-          {{ saving ? 'Saving...' : 'Create Training' }}
+          {{ saving ? 'Saving...' : (isEditMode ? 'Update Training' : 'Create Training') }}
         </button>
       </div>
 

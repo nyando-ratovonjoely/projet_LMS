@@ -1,5 +1,6 @@
 package com.spoonconsulting.lms.controller;
 
+import com.spoonconsulting.lms.dto.training.TrainingDetailDto;
 import com.spoonconsulting.lms.dto.training.TrainingListDto;
 import com.spoonconsulting.lms.dto.training.TrainingRequest;
 import com.spoonconsulting.lms.service.TrainingService;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -48,5 +50,17 @@ public class TrainingController {
     @ResponseStatus(HttpStatus.CREATED)
     public Long duplicate(@PathVariable Long id) {
         return trainingService.duplicate(id);
+    }
+
+    // GET /api/trainings/5 → détail complet de la formation 5
+    @GetMapping("/{id}")
+    public TrainingDetailDto getById(@PathVariable Long id) {
+        return trainingService.getById(id);
+    }
+
+    // PUT /api/trainings/5 → modifier la formation 5
+    @PutMapping("/{id}")
+    public void update(@PathVariable Long id, @Valid @RequestBody TrainingRequest request) {
+        trainingService.update(id, request);
     }
 }

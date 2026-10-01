@@ -55,6 +55,9 @@ const draftCount = computed(() => formations.value.filter(f => f.statusCode === 
 // Rôles cibles : la vue les renvoie en un seul texte "A|B|C" → liste ["A", "B", "C"]
 const targetRoleList = (formation) => (formation.targetRoles ? formation.targetRoles.split('|') : [])
 
+// Date lisible (ex : 01/10/2026)
+const formatDate = (date) => new Date(date).toLocaleDateString()
+
 // ----- Actions -----
 
 // Publier une formation, puis recharger le catalogue
@@ -201,6 +204,7 @@ const duplicate = async (formation) => {
             <div>
               <h3 class="font-bold text-sm text-primary-dark leading-snug line-clamp-2">{{ formation.title }}</h3>
               <p class="text-[11px] font-semibold text-primary mt-1">Category: {{ formation.categoryLabel }}</p>
+              <p class="text-[10px] text-ink/40 mt-0.5">Created {{ formatDate(formation.createdAt) }}</p>
             </div>
 
             <!-- Description -->
