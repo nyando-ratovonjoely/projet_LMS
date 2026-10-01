@@ -45,3 +45,15 @@ Content-Type: application/json
 
 ### 3. Historique de la formation créée (remplace 1 par l'id renvoyé)
 GET http://localhost:8080/api/history/TRAINING/1
+
+### 4. Catalogue
+GET http://localhost:8080/api/trainings
+
+### 5. Publier une formation (200)
+PATCH http://localhost:8080/api/trainings/1/publish
+
+### 6. Publier à nouveau (400 : déjà publiée)
+PATCH http://localhost:8080/api/trainings/1/publish
+
+### 7. Dupliquer (201 → id de la copie, en DRAFT)
+POST http://localhost:8080/api/trainings/1/duplicate

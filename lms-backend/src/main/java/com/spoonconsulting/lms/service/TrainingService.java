@@ -1,5 +1,6 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.training.TrainingListDto;
 import com.spoonconsulting.lms.dto.training.TrainingRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.AttachmentRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.CompetencyRequest;
@@ -11,7 +12,10 @@ import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.TrainingCompetency;
 import com.spoonconsulting.lms.entity.TrainingModule;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.entity.view.TrainingListView;
 import com.spoonconsulting.lms.exception.BusinessException;
+import com.spoonconsulting.lms.exception.ResourceNotFoundException;
+import com.spoonconsulting.lms.repository.TrainingListViewRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +36,7 @@ public class TrainingService {
     private final TrainingRepository trainingRepository;
     private final ReferenceDataService referenceDataService;
     private final AuditService auditService;
+    private final TrainingListViewRepository trainingListViewRepository;
 
     // Création d'une formation complète (au statut DRAFT), avec historique
     @Transactional
@@ -51,6 +56,75 @@ public class TrainingService {
         // 4. Historique
         auditService.logCreate(AuditedEntity.TRAINING, saved.getId(), snapshot(saved));
 
+        return saved.getId();
+    }
+
+        // ---------- CATALOGUE ----------
+
+    // Liste de toutes les formations (via la vue v_training_list)
+    @Transactional(readOnly = true)
+    public List<TrainingListDto> getAll() {
+        List<TrainingListDto> result = new ArrayList<>();
+        for (TrainingListView view : trainingListViewRepository.findAllByOrderByUpdatedAtDesc()) {
+            result.add(TrainingListDto.from(view));
+        }
+        return result;
+    }
+
+    // ---------- PUBLICATION ----------
+
+    // Publie une formation : DRAFT → PUBLISHED, avec historique
+    @Transactional
+    public void publish(Long id) {
+        Training training = findTraining(id);
+
+        // Règle 1 : seule une formation en brouillon peut être publiée
+        Short draftId = referenceDataService.getId("trainingStatuses", "DRAFT");
+        if (!training.getTrainingStatusId().equals(draftId)) {
+            throw new BusinessException("Seule une formation en brouillon (DRAFT) peut être publiée");
+        }
+
+        // Règle 2 : une formation sans leçon ne peut pas être publiée
+        if (countLessons(training) == 0) {
+            throw new BusinessException("Impossible de publier une formation sans aucune leçon");
+        }
+
+        Map<String, String> before = snapshot(training);
+        training.setTrainingStatusId(referenceDataService.getId("trainingStatuses", "PUBLISHED"));
+        trainingRepository.save(training);
+        auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
+    }
+
+    // ---------- DUPLICATION ----------
+
+    // Copie complète d'une formation, au statut DRAFT, avec historique
+    @Transactional
+    public Long duplicate(Long id) {
+        Training source = findTraining(id);
+
+        Training copy = new Training();
+        copy.setTitle(copyTitle(source.getTitle()));
+        copy.setDescription(source.getDescription());
+        copy.setCategoryId(source.getCategoryId());
+        copy.setNumberOfDays(source.getNumberOfDays());
+        copy.setDeliveryModeId(source.getDeliveryModeId());
+        copy.setLevelId(source.getLevelId());
+        copy.setProviderTypeId(source.getProviderTypeId());
+        copy.setMaxParticipants(source.getMaxParticipants());
+        copy.setOutline(source.getOutline());
+        copy.setOutcomes(source.getOutcomes());
+        copy.setTrainingStatusId(referenceDataService.getId("trainingStatuses", "DRAFT"));
+
+        copy.getTargetRoleIds().addAll(source.getTargetRoleIds());
+        for (TrainingCompetency c : source.getCompetencies()) {
+            copy.getCompetencies().add(new TrainingCompetency(c.getCompetencyId(), c.getCompetencyLevelId()));
+        }
+        for (TrainingModule module : source.getModules()) {
+            copy.getModules().add(copyModule(module, copy));
+        }
+
+        Training saved = trainingRepository.save(copy);
+        auditService.logCreate(AuditedEntity.TRAINING, saved.getId(), snapshot(saved));
         return saved.getId();
     }
 
@@ -156,6 +230,68 @@ public class TrainingService {
         }
     }
 
+        // ---------- UTILITAIRES ----------
+
+    // Trouve une formation ou lance une erreur 404
+    private Training findTraining(Long id) {
+        return trainingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Formation", id));
+    }
+
+    // Nombre total de leçons d'une formation
+    private int countLessons(Training training) {
+        int count = 0;
+        for (TrainingModule module : training.getModules()) {
+            count += module.getLessons().size();
+        }
+        return count;
+    }
+
+    // Titre de la copie : "Titre (Copy)", sans dépasser 200 caractères
+    private String copyTitle(String title) {
+        String result = title + " (Copy)";
+        return result.length() > 200 ? result.substring(0, 200) : result;
+    }
+
+    // Copie d'un module, avec ses leçons
+    private TrainingModule copyModule(TrainingModule source, Training training) {
+        TrainingModule module = new TrainingModule();
+        module.setTraining(training);
+        module.setTitle(source.getTitle());
+        module.setPosition(source.getPosition());
+        for (Lesson lesson : source.getLessons()) {
+            module.getLessons().add(copyLesson(lesson, module));
+        }
+        return module;
+    }
+
+    // Copie d'une leçon, avec ses pièces jointes
+    private Lesson copyLesson(Lesson source, TrainingModule module) {
+        Lesson lesson = new Lesson();
+        lesson.setModule(module);
+        lesson.setTitle(source.getTitle());
+        lesson.setPosition(source.getPosition());
+        lesson.setLessonTypeId(source.getLessonTypeId());
+        lesson.setDurationMinutes(source.getDurationMinutes());
+        for (LessonAttachment attachment : source.getAttachments()) {
+            lesson.getAttachments().add(copyAttachment(attachment, lesson));
+        }
+        return lesson;
+    }
+
+    // Copie d'une pièce jointe
+    private LessonAttachment copyAttachment(LessonAttachment source, Lesson lesson) {
+        LessonAttachment attachment = new LessonAttachment();
+        attachment.setLesson(lesson);
+        attachment.setAttachmentTypeId(source.getAttachmentTypeId());
+        attachment.setName(source.getName());
+        attachment.setFileUrl(source.getFileUrl());
+        attachment.setFileExtension(source.getFileExtension());
+        attachment.setExternalLink(source.getExternalLink());
+        attachment.setPosition(source.getPosition());
+        return attachment;
+    }
+
     // ---------- HISTORIQUE ----------
 
     // "Photo" de la formation pour l'historique
@@ -190,12 +326,8 @@ public class TrainingService {
         values.put("competencies", String.join(",", competencies));
 
         // Structure : nombre de modules et de leçons
-        int lessonCount = 0;
-        for (TrainingModule module : training.getModules()) {
-            lessonCount += module.getLessons().size();
-        }
         values.put("moduleCount", String.valueOf(training.getModules().size()));
-        values.put("lessonCount", String.valueOf(lessonCount));
+        values.put("lessonCount", String.valueOf(countLessons(training)));
 
         return values;
     }
