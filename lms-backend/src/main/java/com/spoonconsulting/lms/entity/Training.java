@@ -65,6 +65,12 @@ public class Training extends TimestampedEntity {
     @CollectionTable(name = "training_competency", joinColumns = @JoinColumn(name = "training_id"))
     private List<TrainingCompetency> competencies = new ArrayList<>();
 
+    // Formateurs affectés à la formation : simples ids (table training_trainer)
+    @ElementCollection
+    @CollectionTable(name = "training_trainer", joinColumns = @JoinColumn(name = "training_id"))
+    @Column(name = "trainer_id")
+    private Set<Long> trainerIds = new LinkedHashSet<>();
+
     // Modules, dans l'ordre
     @OneToMany(mappedBy = "training", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")

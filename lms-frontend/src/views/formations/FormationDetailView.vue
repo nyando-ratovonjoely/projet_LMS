@@ -1,58 +1,114 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
-import { useTrainersStore } from '../../stores/trainers'
+import { getErrorMessage } from '../../services/api'
+import { getTraining, publishTraining, assignTrainer, unassignTrainer } from '../../services/trainingService'
+import { getTrainers } from '../../services/trainerService'
+import { getReferences, getCompetences } from '../../services/referenceService'
+import { getHistory } from '../../services/historyService'
 
 const route = useRoute()
-const formationsStore = useFormationsStore()
-const trainersStore = useTrainersStore()
 
-const formation = computed(() => formationsStore.getFormationById(route.params.id) || null)
+// ----- Données de la page -----
+const formation = ref(null)    // formation complète venant de l'API
+const refs = ref(null)         // listes de référence (libellés)
+const competences = ref([])    // compétences (noms)
+const trainers = ref([])       // tous les formateurs (onglet Trainers)
+const loading = ref(true)
+const errorMessage = ref('')
 
-// Readable display of enum values e.g. FACE_TO_FACE -> "Face to face"
-const formatEnum = (value) => {
-  if (!value) return ''
-  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ')
+// Recharge la formation depuis l'API
+const loadFormation = async () => {
+  formation.value = await getTraining(route.params.id)
 }
 
-// Makes attachments accessible: a real link for an external URL,
-// and an in-memory blob URL for a file actually uploaded via the form
-const objectUrlCache = new WeakMap()
-const getFileHref = (att) => {
-  if (att.type === 'URL') return att.name
-  if (att.type === 'FILE' && att.fileRef) {
-    if (!objectUrlCache.has(att)) {
-      objectUrlCache.set(att, URL.createObjectURL(att.fileRef))
-    }
-    return objectUrlCache.get(att)
+// Au chargement : listes de référence, compétences, formateurs, puis la formation
+onMounted(async () => {
+  try {
+    refs.value = await getReferences()
+    competences.value = await getCompetences()
+    trainers.value = await getTrainers()
+    await loadFormation()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
   }
-  return null
-}
+})
 
+// ----- Libellés (ids → textes lisibles) -----
+const labelOf = (list, id) => list.find(item => item.id === id)?.label ?? '—'
+const codeOf = (list, id) => list.find(item => item.id === id)?.code ?? ''
+
+const statusCode = computed(() => codeOf(refs.value.trainingStatuses, formation.value.statusId))
+const categoryLabel = computed(() => labelOf(refs.value.trainingCategories, formation.value.categoryId))
+const modeLabel = computed(() => labelOf(refs.value.deliveryModes, formation.value.deliveryModeId))
+const levelLabel = computed(() => labelOf(refs.value.trainingLevels, formation.value.levelId))
+const providerLabel = computed(() => labelOf(refs.value.trainerTypes, formation.value.providerTypeId))
+
+const targetRoleLabels = computed(() =>
+  formation.value.targetRoleIds.map(id => labelOf(refs.value.targetRoles, id))
+)
+
+// Compétences : { nom, niveau } pour le tableau
+const competencyRows = computed(() => {
+  const rows = []
+  for (const c of formation.value.competencies) {
+    const competence = competences.value.find(x => x.id === c.competencyId)
+    rows.push({
+      name: competence ? competence.name : '—',
+      level: labelOf(refs.value.competencyLevels, c.competencyLevelId)
+    })
+  }
+  return rows
+})
+
+const lessonTypeLabel = (id) => labelOf(refs.value.lessonTypes, id)
+const formatDate = (date) => new Date(date).toLocaleDateString()
+
+// ----- Onglets -----
 const tabs = computed(() => [
   { id: 'overview', label: 'Overview' },
-  { id: 'modules', label: 'Modules', count: formation.value?.modules?.length || 0 },
-  { id: 'sessions', label: 'Sessions', count: formation.value?.sessions?.length || 0 },
+  { id: 'modules', label: 'Modules', count: formation.value.modules.length },
+  { id: 'sessions', label: 'Sessions' },
   { id: 'trainers', label: 'Trainers', count: assignedTrainers.value.length },
-  { id: 'quiz', label: 'Quiz', count: formation.value?.quiz ? 1 : 0 }
+  { id: 'quiz', label: 'Quiz' }
 ])
 
 const activeTab = ref('overview')
 
-// --- Trainers ---
-const assignedTrainers = computed(() => {
-  if (!formation.value) return []
-  const ids = formation.value.assignedTrainerIds || []
-  return trainersStore.trainers.filter(t => ids.includes(t.id))
-})
+// ----- Publication -----
+const publish = async () => {
+  errorMessage.value = ''
+  try {
+    await publishTraining(formation.value.id)
+    await loadFormation()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
 
-const availableTrainers = computed(() => {
-  if (!formation.value) return []
-  const ids = formation.value.assignedTrainerIds || []
-  return trainersStore.trainers.filter(t => t.isActive && !ids.includes(t.id))
-})
+// ----- Modules : leçons dépliables -----
+const openLessonIds = ref([])
+const isLessonOpen = (lessonId) => openLessonIds.value.includes(lessonId)
+const toggleLesson = (lessonId) => {
+  if (isLessonOpen(lessonId)) {
+    openLessonIds.value = openLessonIds.value.filter(id => id !== lessonId)
+  } else {
+    openLessonIds.value.push(lessonId)
+  }
+}
+
+// ----- Formateurs -----
+const assignedTrainers = computed(() =>
+  trainers.value.filter(t => formation.value.trainerIds.includes(t.id))
+)
+
+// Formateurs actifs pas encore affectés
+const availableTrainers = computed(() =>
+  trainers.value.filter(t => t.active && !formation.value.trainerIds.includes(t.id))
+)
 
 const suggestedTrainers = computed(() => availableTrainers.value.slice(0, 3))
 const hasOtherTrainers = computed(() => availableTrainers.value.length > 3)
@@ -70,76 +126,95 @@ const filteredOtherTrainers = computed(() => {
   )
 })
 
-const addTrainer = (trainerId) => {
-  const current = formation.value.assignedTrainerIds || []
-  formationsStore.assignTrainers({ formationId: formation.value.id, trainerIds: [...current, trainerId] })
-}
-
-const removeTrainer = (trainerId) => {
-  const current = formation.value.assignedTrainerIds || []
-  formationsStore.assignTrainers({ formationId: formation.value.id, trainerIds: current.filter(id => id !== trainerId) })
-}
-
-// --- Modules: lesson accordion ---
-const openLessonKeys = ref(new Set())
-const lessonKey = (moduleId, lessonId) => `${moduleId}-${lessonId}`
-const isLessonOpen = (moduleId, lessonId) => openLessonKeys.value.has(lessonKey(moduleId, lessonId))
-const toggleLesson = (moduleId, lessonId) => {
-  const key = lessonKey(moduleId, lessonId)
-  const next = new Set(openLessonKeys.value)
-  if (next.has(key)) next.delete(key)
-  else next.add(key)
-  openLessonKeys.value = next
-}
-
-// --- Sessions: accordion + assigned trainer names ---
-const openSessionIds = ref(new Set())
-const isSessionOpen = (sessionId) => openSessionIds.value.has(sessionId)
-const toggleSession = (sessionId) => {
-  const next = new Set(openSessionIds.value)
-  if (next.has(sessionId)) next.delete(sessionId)
-  else next.add(sessionId)
-  openSessionIds.value = next
-}
-const sessionTrainerNames = (session) => {
-  const ids = session.assignedTrainerIds || []
-  return trainersStore.trainers.filter(t => ids.includes(t.id)).map(t => `${t.firstName} ${t.lastName}`)
-}
-
-// --- Sessions ---
-const isAddSessionOpen = ref(false)
-const sessionForm = ref({
-  startDate: '',
-  endDate: '',
-  mode: 'FACE_TO_FACE',
-  maxParticipants: ''
-})
-
-const handleAddSession = () => {
-  if (!sessionForm.value.startDate || !sessionForm.value.endDate) return
-
-  const newSession = {
-    id: Date.now(),
-    label: `Batch ${sessionForm.value.startDate}`,
-    startDate: sessionForm.value.startDate,
-    endDate: sessionForm.value.endDate,
-    mode: sessionForm.value.mode,
-    maxParticipants: sessionForm.value.maxParticipants,
-    status: 'Planned',
-    assignedTrainerIds: []
+// Affecter un formateur, puis recharger la formation
+const addTrainer = async (trainerId) => {
+  errorMessage.value = ''
+  try {
+    await assignTrainer(formation.value.id, trainerId)
+    await loadFormation()
+    if (showTrainerHistory.value) await loadTrainerHistory()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
   }
-
-  formationsStore.addSession({ formationId: formation.value.id, session: newSession })
-
-  sessionForm.value = { startDate: '', endDate: '', mode: 'FACE_TO_FACE', maxParticipants: '' }
-  isAddSessionOpen.value = false
 }
+
+// Retirer un formateur, puis recharger la formation
+const removeTrainer = async (trainerId) => {
+  errorMessage.value = ''
+  try {
+    await unassignTrainer(formation.value.id, trainerId)
+    await loadFormation()
+    if (showTrainerHistory.value) await loadTrainerHistory()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// ----- Historique des affectations de formateurs -----
+const trainerHistory = ref([])   // { date, action, trainerId, adminName }
+
+// Transforme "3,5" en liste d'ids [3, 5] (texte vide → liste vide)
+const toIdList = (text) => (text ? text.split(',').map(Number) : [])
+
+// Lit l'historique de la formation et garde seulement les changements de formateurs
+const loadTrainerHistory = async () => {
+  const rows = await getHistory('TRAINING', formation.value.id)
+  const events = []
+  for (const row of rows) {
+    if (row.fieldName !== 'trainerIds') continue
+
+    const oldIds = toIdList(row.oldValue)
+    const newIds = toIdList(row.newValue)
+
+    // Dans la nouvelle valeur mais pas dans l'ancienne → affecté
+    for (const id of newIds) {
+      if (!oldIds.includes(id)) {
+        events.push({ date: row.actionDate, action: 'ASSIGNED', trainerId: id, adminName: row.adminName })
+      }
+    }
+    // Dans l'ancienne valeur mais pas dans la nouvelle → retiré
+    for (const id of oldIds) {
+      if (!newIds.includes(id)) {
+        events.push({ date: row.actionDate, action: 'REMOVED', trainerId: id, adminName: row.adminName })
+      }
+    }
+  }
+  trainerHistory.value = events
+}
+
+// Historique affiché ou caché (caché par défaut)
+const showTrainerHistory = ref(false)
+
+// Bouton : affiche (et charge) ou cache l'historique
+const toggleTrainerHistory = async () => {
+  showTrainerHistory.value = !showTrainerHistory.value
+  if (showTrainerHistory.value) {
+    try {
+      await loadTrainerHistory()
+    } catch (error) {
+      errorMessage.value = getErrorMessage(error)
+    }
+  }
+}
+
+// Nom d'un formateur à partir de son id
+const trainerName = (id) => {
+  const trainer = trainers.value.find(t => t.id === id)
+  return trainer ? `${trainer.firstName} ${trainer.lastName}` : `Trainer #${id}`
+}
+
+const formatDateTime = (date) => new Date(date).toLocaleString()
+
 </script>
 
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
-    <div v-if="!formation" class="flex-1 flex items-center justify-center text-sm text-ink/50">
-      Formation not found.
+    <div v-if="loading" class="flex-1 flex items-center justify-center text-sm text-ink/50">
+      Loading...
+    </div>
+
+    <div v-else-if="!formation" class="flex-1 flex items-center justify-center text-sm text-ink/50">
+      {{ errorMessage || 'Formation not found.' }}
     </div>
 
     <template v-else>
@@ -160,16 +235,16 @@ const handleAddSession = () => {
             <div class="flex items-center gap-2 flex-wrap">
               <span
                 :class="{
-                  'bg-primary/10 text-primary border-primary/30': formation.status === 'PUBLISHED',
-                  'bg-gold/15 text-gold-dark border-gold/30': formation.status === 'DRAFT',
-                  'bg-coral/10 text-coral border-coral/30': formation.status === 'ARCHIVED'
+                  'bg-primary/10 text-primary border-primary/30': statusCode === 'PUBLISHED',
+                  'bg-gold/15 text-gold-dark border-gold/30': statusCode === 'DRAFT'
                 }"
                 class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider"
               >
-                {{ formation.status }}
+                {{ statusCode }}
               </span>
-              <span class="text-[11px] font-semibold text-ink/50">{{ formation.category }}</span>
+              <span class="text-[11px] font-semibold text-ink/50">{{ categoryLabel }}</span>
               <span class="text-[11px] font-semibold text-ink/50">· ⏱️ {{ formation.numberOfDays }} day(s)</span>
+              <span class="text-[11px] font-semibold text-ink/40">· Created {{ formatDate(formation.createdAt) }}</span>
             </div>
             <h1 class="text-lg font-bold text-primary-dark leading-snug mt-1">{{ formation.title }}</h1>
             <p class="text-xs text-ink/60 mt-1 max-w-2xl">{{ formation.description || 'No description provided for this course.' }}</p>
@@ -180,8 +255,8 @@ const handleAddSession = () => {
               Edit Course
             </RouterLink>
             <button
-              v-if="formation.status === 'DRAFT'"
-              @click="formationsStore.publishFormation(formation.id)"
+              v-if="statusCode === 'DRAFT'"
+              @click="publish"
               class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               Publish
@@ -195,9 +270,7 @@ const handleAddSession = () => {
             v-for="tab in tabs"
             :key="tab.id"
             @click="activeTab = tab.id"
-            :class="activeTab === tab.id
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink/50 hover:text-primary-dark'"
+            :class="activeTab === tab.id ? 'border-primary text-primary' : 'border-transparent text-ink/50 hover:text-primary-dark'"
             class="px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 whitespace-nowrap transition-colors cursor-pointer"
           >
             {{ tab.label }}
@@ -209,21 +282,26 @@ const handleAddSession = () => {
       <!-- Tab Content -->
       <main class="p-6 sm:p-10 max-w-5xl w-full mx-auto space-y-6">
 
+        <!-- Message d'erreur -->
+        <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+          {{ errorMessage }}
+        </div>
+
         <!-- ===================== OVERVIEW ===================== -->
         <div v-if="activeTab === 'overview'" class="space-y-4">
 
           <div class="bg-white rounded-xl border border-mist shadow-xs p-6 grid grid-cols-2 sm:grid-cols-4 gap-5">
             <div>
               <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Mode</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ formatEnum(formation.mode) || '—' }}</p>
+              <p class="text-xs font-semibold text-primary-dark">{{ modeLabel }}</p>
             </div>
             <div>
               <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Level</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ formatEnum(formation.level) || '—' }}</p>
+              <p class="text-xs font-semibold text-primary-dark">{{ levelLabel }}</p>
             </div>
             <div>
               <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Provider</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ formatEnum(formation.provider) || '—' }}</p>
+              <p class="text-xs font-semibold text-primary-dark">{{ providerLabel }}</p>
             </div>
             <div>
               <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Max Participants</p>
@@ -233,8 +311,8 @@ const handleAddSession = () => {
 
           <div class="bg-white rounded-xl border border-mist shadow-xs p-6">
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-2">Target Population</p>
-            <div v-if="(formation.targetPopulation || []).length" class="flex flex-wrap gap-1.5">
-              <span v-for="role in formation.targetPopulation" :key="role" class="bg-cream text-primary-dark text-[10px] px-2 py-1 rounded border border-mist">
+            <div v-if="targetRoleLabels.length" class="flex flex-wrap gap-1.5">
+              <span v-for="role in targetRoleLabels" :key="role" class="bg-cream text-primary-dark text-[10px] px-2 py-1 rounded border border-mist">
                 {{ role }}
               </span>
             </div>
@@ -256,7 +334,7 @@ const handleAddSession = () => {
 
           <div class="bg-white rounded-xl border border-mist shadow-xs p-6">
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-2">Linked Competencies</p>
-            <table v-if="(formation.competencies || []).filter(c => c.name).length" class="w-full text-left border-collapse">
+            <table v-if="competencyRows.length" class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-mist text-[10px] font-bold text-ink/50 uppercase tracking-wider">
                   <th class="py-2 pr-4">Competency</th>
@@ -264,9 +342,9 @@ const handleAddSession = () => {
                 </tr>
               </thead>
               <tbody class="divide-y divide-mist/60">
-                <tr v-for="(comp, ci) in formation.competencies.filter(c => c.name)" :key="ci">
+                <tr v-for="(comp, ci) in competencyRows" :key="ci">
                   <td class="py-2 pr-4 text-xs font-semibold text-primary-dark">{{ comp.name }}</td>
-                  <td class="py-2 text-xs text-ink/70">{{ formatEnum(comp.level) || '—' }}</td>
+                  <td class="py-2 text-xs text-ink/70">{{ comp.level }}</td>
                 </tr>
               </tbody>
             </table>
@@ -276,7 +354,7 @@ const handleAddSession = () => {
 
         <!-- ===================== MODULES ===================== -->
         <div v-else-if="activeTab === 'modules'" class="space-y-4">
-          <div v-if="!formation.modules || formation.modules.length === 0" class="bg-white p-10 rounded-xl border border-mist text-center">
+          <div v-if="formation.modules.length === 0" class="bg-white p-10 rounded-xl border border-mist text-center">
             <p class="text-sm text-ink/50">No modules have been added to this formation yet.</p>
             <RouterLink :to="`/formations/${formation.id}/edit`" class="mt-3 inline-block text-xs font-bold text-primary hover:underline cursor-pointer">
               Add modules in the edit form →
@@ -291,37 +369,40 @@ const handleAddSession = () => {
             <div v-for="(lesson, li) in mod.lessons" :key="lesson.id" class="border-t border-mist/60">
               <button
                 type="button"
-                @click="toggleLesson(mod.id, lesson.id)"
+                @click="toggleLesson(lesson.id)"
                 class="w-full flex items-center gap-3 px-6 py-3 text-left cursor-pointer hover:bg-cream/50 transition-colors"
               >
                 <span class="text-[10px] font-bold text-ink/40 w-10 flex-shrink-0">{{ mi + 1 }}.{{ li + 1 }}</span>
                 <div class="flex-1 min-w-0">
                   <p class="text-xs font-semibold text-ink truncate">{{ lesson.title }}</p>
-                  <p class="text-[10px] text-ink/50">{{ lesson.type }} · {{ lesson.duration }} min · {{ (lesson.attachments || []).length }} attachment(s)</p>
+                  <p class="text-[10px] text-ink/50">
+                    {{ lessonTypeLabel(lesson.lessonTypeId) }} · {{ lesson.durationMinutes }} min · {{ lesson.attachments.length }} attachment(s)
+                  </p>
                 </div>
-                <svg :class="isLessonOpen(mod.id, lesson.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg :class="isLessonOpen(lesson.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
               </button>
 
-              <div v-if="isLessonOpen(mod.id, lesson.id)" class="px-6 pb-4 pl-16 space-y-2 bg-cream/30">
-                <div v-if="!lesson.attachments || lesson.attachments.length === 0" class="text-xs text-ink/40 italic">
+              <div v-if="isLessonOpen(lesson.id)" class="px-6 pb-4 pl-16 space-y-2 bg-cream/30">
+                <div v-if="lesson.attachments.length === 0" class="text-xs text-ink/40 italic">
                   No document or external link attached to this lesson.
                 </div>
-                <div v-for="(att, ai) in lesson.attachments" :key="ai" class="flex items-center gap-2 bg-white border border-mist rounded-lg px-3 py-2">
-                  <span>{{ att.type === 'FILE' ? '📄' : '🔗' }}</span>
+                <div v-for="att in lesson.attachments" :key="att.id" class="flex items-center gap-2 bg-white border border-mist rounded-lg px-3 py-2">
+                  <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
+                  <!-- Lien : cliquable -->
                   <a
-                    v-if="getFileHref(att)"
-                    :href="getFileHref(att)"
+                    v-if="att.externalLink"
+                    :href="att.externalLink"
                     target="_blank"
                     rel="noopener"
-                    :download="att.type === 'FILE' ? att.name : null"
                     class="text-xs font-medium text-primary hover:underline break-all"
                   >
                     {{ att.name }}
                   </a>
-                  <span v-else class="text-xs font-medium text-ink/60 break-all" title="File preview unavailable for this demo record">
-                    {{ att.name }}
+                  <!-- Fichier : seulement le nom (pas encore téléversé) -->
+                  <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded yet">
+                    {{ att.name }} <span class="text-[9px] uppercase text-ink/40">({{ att.fileExtension }})</span>
                   </span>
                 </div>
               </div>
@@ -329,110 +410,15 @@ const handleAddSession = () => {
           </div>
         </div>
 
-        <!-- ===================== SESSIONS ===================== -->
-        <div v-else-if="activeTab === 'sessions'" class="space-y-4">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Training Session(s) ({{ (formation.sessions || []).length }})</p>
-            <button @click="isAddSessionOpen = !isAddSessionOpen" class="text-xs font-bold text-primary hover:underline cursor-pointer">
-              {{ isAddSessionOpen ? '← Cancel' : '+ Add Session' }}
-            </button>
-          </div>
-
-          <div v-if="isAddSessionOpen" class="bg-white p-5 rounded-xl border border-mist shadow-xs space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-[10px] font-bold text-primary-dark uppercase mb-1">Start Date *</label>
-                <input v-model="sessionForm.startDate" type="date" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-primary-dark uppercase mb-1">End Date *</label>
-                <input v-model="sessionForm.endDate" type="date" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-[10px] font-bold text-primary-dark uppercase mb-1">Mode *</label>
-                <select v-model="sessionForm.mode" class="w-full border border-mist rounded-lg p-2.5 text-xs bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                  <option value="FACE_TO_FACE">Face-to-Face</option>
-                  <option value="VIRTUAL">Virtual</option>
-                  <option value="HYBRID">Hybrid</option>
-                  <option value="ELEARNING">E-Learning</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-primary-dark uppercase mb-1">Max Participants</label>
-                <input v-model="sessionForm.maxParticipants" type="number" min="1" placeholder="e.g. 20" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-              </div>
-            </div>
-            <div class="flex justify-end">
-              <button @click="handleAddSession" class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">
-                Create Session
-              </button>
-            </div>
-          </div>
-
-          <div v-if="(formation.sessions || []).length === 0 && !isAddSessionOpen" class="bg-white p-10 rounded-xl border border-mist text-center">
-            <p class="text-sm text-ink/50">No sessions scheduled yet for this formation.</p>
-          </div>
-
-          <div v-for="session in formation.sessions" :key="session.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
-            <button
-              type="button"
-              @click="toggleSession(session.id)"
-              class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer hover:bg-cream/50 transition-colors"
-            >
-              <div>
-                <p class="text-sm font-bold text-primary-dark">{{ session.label }}</p>
-                <p class="text-xs text-ink/50 mt-0.5">{{ session.startDate }} → {{ session.endDate }} · {{ formatEnum(session.mode) }}</p>
-              </div>
-              <div class="flex items-center gap-3 flex-shrink-0">
-                <span class="text-[10px] font-bold text-ink/50 uppercase">
-                  {{ (session.assignedTrainerIds || []).length }} trainer(s)
-                </span>
-                <svg :class="isSessionOpen(session.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-              </div>
-            </button>
-
-            <div v-if="isSessionOpen(session.id)" class="px-5 pb-4 border-t border-mist/60 pt-3 space-y-3">
-              <div v-if="session.country || session.room" class="grid grid-cols-2 gap-4">
-                <div>
-                  <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Country</p>
-                  <p class="text-xs font-semibold text-primary-dark">{{ session.country || '—' }}</p>
-                </div>
-                <div>
-                  <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Room</p>
-                  <p class="text-xs font-semibold text-primary-dark">{{ session.room || '—' }}</p>
-                </div>
-              </div>
-
-              <div v-if="session.meetingLink">
-                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Meeting Link</p>
-                <a :href="session.meetingLink" target="_blank" rel="noopener" class="text-xs font-medium text-primary hover:underline break-all">
-                  {{ session.meetingLink }}
-                </a>
-              </div>
-
-              <div>
-                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Assigned Trainers</p>
-                <div v-if="sessionTrainerNames(session).length === 0" class="text-xs text-ink/40 italic">
-                  No trainer assigned to this session yet.
-                </div>
-                <div v-else class="flex flex-wrap gap-1.5 mt-1">
-                  <span v-for="name in sessionTrainerNames(session)" :key="name" class="bg-cream text-primary-dark text-[10px] px-2 py-1 rounded border border-mist">
-                    {{ name }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <!-- ===================== SESSIONS (pas encore branché) ===================== -->
+        <div v-else-if="activeTab === 'sessions'" class="bg-white p-10 rounded-xl border border-mist text-center">
+          <p class="text-sm text-ink/50">Session management will be available soon.</p>
         </div>
 
-        <!-- ===================== TRAINERS (ATTRIBUTION) ===================== -->
+        <!-- ===================== TRAINERS (AFFECTATION) ===================== -->
         <div v-else-if="activeTab === 'trainers'" class="space-y-4">
 
-          <div v-if="formation.status === 'DRAFT'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-xl">
+          <div v-if="statusCode === 'DRAFT'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-xl">
             Trainer assignment is only available once this formation is published.
           </div>
 
@@ -451,7 +437,7 @@ const handleAddSession = () => {
                   </div>
                   <div>
                     <p class="text-xs font-semibold text-primary-dark">{{ trainer.firstName }} {{ trainer.lastName }}</p>
-                    <p class="text-[10px] text-ink/50">{{ trainer.specialty }}</p>
+                    <p class="text-[10px] text-ink/50">{{ trainer.specialty }} · {{ trainer.trainerTypeLabel }}</p>
                   </div>
                 </div>
                 <button @click="removeTrainer(trainer.id)" class="text-coral text-xs font-semibold hover:underline cursor-pointer">
@@ -512,11 +498,38 @@ const handleAddSession = () => {
               </div>
             </div>
           </template>
-        </div>
 
-        <!-- ===================== QUIZ ===================== -->
+          <!-- Historique des affectations : affiché avec un bouton -->
+          <div class="text-right">
+            <button @click="toggleTrainerHistory" class="text-xs font-bold text-primary hover:underline cursor-pointer">
+              {{ showTrainerHistory ? 'Hide assignment history' : 'Show assignment history' }}
+            </button>
+          </div>
+
+          <div v-if="showTrainerHistory" class="bg-white rounded-xl border border-mist shadow-xs p-5 space-y-3">
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Assignment History</p>
+
+            <div v-if="trainerHistory.length === 0" class="text-xs text-ink/40 italic">
+              No trainer has been assigned or removed yet.
+            </div>
+
+            <div v-for="(event, index) in trainerHistory" :key="index"
+                 class="flex items-center gap-3 text-xs border-b border-mist/60 last:border-b-0 py-2">
+              <span class="text-ink/50 whitespace-nowrap">{{ formatDateTime(event.date) }}</span>
+              <span
+                :class="event.action === 'ASSIGNED' ? 'bg-primary/10 text-primary' : 'bg-coral/10 text-coral'"
+                class="px-2 py-0.5 rounded-md font-semibold"
+              >
+                {{ event.action === 'ASSIGNED' ? 'Assigned' : 'Removed' }}
+              </span>
+              <span class="font-semibold text-primary-dark">{{ trainerName(event.trainerId) }}</span>
+              <span v-if="event.adminName" class="text-ink/40">by {{ event.adminName }}</span>
+            </div>
+          </div>
+        </div>
+        <!-- ===================== QUIZ (génération IA : inchangée) ===================== -->
         <div v-else-if="activeTab === 'quiz'" class="space-y-4">
-          <div v-if="!formation.quiz" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
             <p class="text-xs text-ink/60 max-w-md mx-auto">
               The number of questions and the time allowed are calculated automatically from this formation's duration
@@ -524,14 +537,6 @@ const handleAddSession = () => {
             </p>
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
               Generate Quiz with AI
-            </RouterLink>
-          </div>
-
-          <div v-else class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
-            <p class="text-sm font-bold text-primary">✅ Quiz validated</p>
-            <p class="text-xs text-ink/60">{{ formation.quiz.questions.length }} questions · {{ formation.quiz.durationMinutes }} min</p>
-            <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
-              View / Edit Quiz
             </RouterLink>
           </div>
         </div>

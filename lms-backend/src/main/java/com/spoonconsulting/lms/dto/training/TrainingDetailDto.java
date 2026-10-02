@@ -29,7 +29,8 @@ public record TrainingDetailDto(
         List<CompetencyDto> competencies,
         List<ModuleDto> modules,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        List<Long> trainerIds
 ) {
 
     public record CompetencyDto(Long competencyId, Short competencyLevelId) {
@@ -73,6 +74,7 @@ public record TrainingDetailDto(
                 training.getLevelId(), training.getProviderTypeId(), training.getMaxParticipants(),
                 training.getOutline(), training.getOutcomes(), training.getTrainingStatusId(),
                 new ArrayList<>(training.getTargetRoleIds()), competencies, modules,
-                training.getCreatedAt(), training.getUpdatedAt());
+                training.getCreatedAt(), training.getUpdatedAt(),
+                new ArrayList<>(training.getTrainerIds()));
     }
 }

@@ -29,3 +29,11 @@ export async function getTraining(id) {
 export async function updateTraining(id, data) {
   await api.put(`/trainings/${id}`, data)
 }
+
+export async function assignTrainer(trainingId, trainerId) {
+  await api.post(`/trainings/${trainingId}/trainers/${trainerId}`)
+}
+
+export async function unassignTrainer(trainingId, trainerId) {
+  await api.delete(`/trainings/${trainingId}/trainers/${trainerId}`)
+}
