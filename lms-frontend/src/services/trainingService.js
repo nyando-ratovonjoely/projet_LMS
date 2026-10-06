@@ -37,3 +37,7 @@ export async function assignTrainer(trainingId, trainerId) {
 export async function unassignTrainer(trainingId, trainerId) {
   await api.delete(`/trainings/${trainingId}/trainers/${trainerId}`)
 }
+
+export async function archiveTraining(id) {
+  await api.patch(`/trainings/${id}/archive`)
+}

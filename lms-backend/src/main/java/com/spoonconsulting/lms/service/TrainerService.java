@@ -30,8 +30,9 @@ public class TrainerService {
     private final TrainerRepository trainerRepository;
     private final CountryRepository countryRepository;
     private final CompanyRepository companyRepository;
-  private final ReferenceDataService referenceDataService;    private final AuditService auditService;
-
+    private final ReferenceDataService referenceDataService;
+    private final AuditService auditService;
+    private final StatusHistoryService statusHistoryService;
     // ---------- LECTURE ----------
 
     // Liste de tous les formateurs (via la vue v_trainer_list)
@@ -47,7 +48,7 @@ public class TrainerService {
     // Détail d'un formateur (erreur 404 s'il n'existe pas)
     @Transactional(readOnly = true)
     public TrainerDetailDto getById(Long id) {
-        return TrainerDetailDto.from(findTrainer(id));
+                return TrainerDetailDto.from(findTrainer(id), statusHistoryService.isTrainerActive(id));
     }
 
     // ---------- FORMATEUR EXTERNE ----------
@@ -71,7 +72,10 @@ public class TrainerService {
         // 4. Historique : toutes les valeurs de départ
         auditService.logCreate(AuditedEntity.TRAINER, saved.getId(), snapshot(saved));
 
-        return TrainerDetailDto.from(saved);
+        // Statut de départ : ACTIVE (première ligne de l'historique des statuts)
+        statusHistoryService.changeTrainerStatus(saved.getId(), "ACTIVE");
+
+        return TrainerDetailDto.from(saved, true);
     }
 
     // Modification d'un formateur externe, avec historique des champs modifiés
@@ -97,22 +101,21 @@ public class TrainerService {
         // 4. Historique : seulement les champs modifiés
         auditService.logUpdate(AuditedEntity.TRAINER, trainer.getId(), before, after);
 
-        return TrainerDetailDto.from(trainer);
+        return TrainerDetailDto.from(trainer, statusHistoryService.isTrainerActive(id));
     }
 
-    // Active ou désactive un formateur (interne ou externe), avec historique
+    // Active ou désactive un formateur : ajoute une ligne dans l'historique des statuts
     @Transactional
     public TrainerDetailDto setActive(Long id, boolean active) {
         Trainer trainer = findTrainer(id);
 
-        Map<String, String> before = snapshot(trainer);
-        trainer.setActive(active);
-        trainerRepository.save(trainer);
-        Map<String, String> after = snapshot(trainer);
+        // Règle : pas de changement vers le statut actuel
+        if (statusHistoryService.isTrainerActive(id) == active) {
+            throw new BusinessException(active ? "Le formateur est déjà actif" : "Le formateur est déjà désactivé");
+        }
 
-        auditService.logUpdate(AuditedEntity.TRAINER, trainer.getId(), before, after);
-
-        return TrainerDetailDto.from(trainer);
+        statusHistoryService.changeTrainerStatus(id, active ? "ACTIVE" : "INACTIVE");
+        return TrainerDetailDto.from(trainer, active);
     }
 
     // ---------- MÉTHODES UTILITAIRES ----------
@@ -166,7 +169,7 @@ public class TrainerService {
                 .orElseThrow(() -> new BusinessException("L'entreprise choisie n'existe pas"));
 
         boolean isNewCompany = !companyId.equals(currentCompanyId);
-        if (isNewCompany && !company.getActive()) {
+        if (isNewCompany && !statusHistoryService.isCompanyActive(companyId)) {
             throw new BusinessException("L'entreprise " + company.getName()
                     + " est désactivée : impossible d'y rattacher un formateur");
         }
@@ -182,7 +185,6 @@ public class TrainerService {
         values.put("countryId", AuditService.str(trainer.getCountryId()));
         values.put("companyId", AuditService.str(trainer.getCompanyId()));
         values.put("specialty", trainer.getSpecialty());
-        values.put("active", AuditService.str(trainer.getActive()));
         return values;
     }
 }

@@ -21,14 +21,15 @@ public record CompanyDetailDto(
         Instant createdAt,
         Instant updatedAt
 ) {
-    public static CompanyDetailDto from(Company company) {
+    // Le statut actif/inactif vient de l'historique des statuts (passé en paramètre)
+    public static CompanyDetailDto from(Company company, boolean active) {
         List<CompanyTaxIdDto> taxIds = new ArrayList<>();
         for (CompanyTaxId taxId : company.getTaxIds()) {
             taxIds.add(CompanyTaxIdDto.from(taxId));
         }
         return new CompanyDetailDto(company.getId(), company.getName(), company.getEmail(),
                 company.getPhone(), company.getAddress(), company.getCountryId(),
-                company.getBrief(), company.getActive(), taxIds,
+                company.getBrief(), active, taxIds,
                 company.getCreatedAt(), company.getUpdatedAt());
     }
 }

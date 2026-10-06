@@ -20,11 +20,12 @@ public record TrainerDetailDto(
         Instant createdAt,
         Instant updatedAt
 ) {
-    public static TrainerDetailDto from(Trainer trainer) {
+    // Le statut actif/inactif vient de l'historique des statuts (passé en paramètre)
+    public static TrainerDetailDto from(Trainer trainer, boolean active) {
         return new TrainerDetailDto(trainer.getId(), trainer.getTrainerTypeId(),
                 trainer.getFirstName(), trainer.getLastName(), trainer.getEmail(),
                 trainer.getPhone(), trainer.getCountryId(), trainer.getCompanyId(),
-                trainer.getSpecialty(), trainer.getSalesforceEmployeeId(), trainer.getActive(),
+                trainer.getSpecialty(), trainer.getSalesforceEmployeeId(), active,
                 trainer.getCreatedAt(), trainer.getUpdatedAt());
     }
 }

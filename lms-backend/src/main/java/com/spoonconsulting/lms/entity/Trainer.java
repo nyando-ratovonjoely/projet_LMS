@@ -44,7 +44,4 @@ public class Trainer extends TimestampedEntity {
     // Rempli seulement pour un formateur interne
     @Column(name = "salesforce_employee_id", length = 100)
     private String salesforceEmployeeId;
-
-    @Column(name = "is_active", nullable = false)
-    private Boolean active = true;
 }

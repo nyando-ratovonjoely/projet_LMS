@@ -69,3 +69,27 @@ GET http://localhost:8080/api/trainings/1
 
 ### 13. Retirer le formateur (200)
 DELETE http://localhost:8080/api/trainings/1/trainers/3
+
+@trainingId = 1
+@trainerId = 3
+
+### S1. Détail : statusId actuel
+GET http://localhost:8080/api/trainings/{{trainingId}}
+
+### S2. Archiver (200)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+
+### S3. Archiver à nouveau (400 : déjà archivée)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+
+### S4. Affecter un formateur à une formation archivée (400 : seulement si publiée)
+POST http://localhost:8080/api/trainings/{{trainingId}}/trainers/{{trainerId}}
+
+### S5. Republier (200)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/publish
+
+### S6. Publier à nouveau (400 : déjà publiée)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/publish
+
+### S7. Archiver à nouveau (200), avant de tester la modification
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
