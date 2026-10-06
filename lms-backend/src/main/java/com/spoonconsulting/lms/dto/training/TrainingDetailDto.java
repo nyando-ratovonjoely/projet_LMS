@@ -48,7 +48,7 @@ public record TrainingDetailDto(
     }
 
     // Convertit la formation (et toute sa structure) en DTO
-    public static TrainingDetailDto from(Training training) {
+    public static TrainingDetailDto from(Training training, Short statusId) {        
         List<CompetencyDto> competencies = new ArrayList<>();
         for (TrainingCompetency c : training.getCompetencies()) {
             competencies.add(new CompetencyDto(c.getCompetencyId(), c.getCompetencyLevelId()));
@@ -72,7 +72,7 @@ public record TrainingDetailDto(
         return new TrainingDetailDto(training.getId(), training.getTitle(), training.getDescription(),
                 training.getCategoryId(), training.getNumberOfDays(), training.getDeliveryModeId(),
                 training.getLevelId(), training.getProviderTypeId(), training.getMaxParticipants(),
-                training.getOutline(), training.getOutcomes(), training.getTrainingStatusId(),
+                training.getOutline(), training.getOutcomes(), statusId,
                 new ArrayList<>(training.getTargetRoleIds()), competencies, modules,
                 training.getCreatedAt(), training.getUpdatedAt(),
                 new ArrayList<>(training.getTrainerIds()));

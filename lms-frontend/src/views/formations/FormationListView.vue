@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTrainings, publishTraining, duplicateTraining } from '../../services/trainingService'
+import { getTrainings, publishTraining, duplicateTraining, archiveTraining } from '../../services/trainingService'
 import { getReferences } from '../../services/referenceService'
 
 const router = useRouter()
@@ -42,7 +42,11 @@ const filteredFormations = computed(() => {
       (f.description && f.description.toLowerCase().includes(query))
 
     const matchesCategory = selectedCategory.value === 'ALL' || f.categoryId === selectedCategory.value
-    const matchesStatus = selectedStatus.value === 'ALL' || f.statusCode === selectedStatus.value
+
+    // "ALL" = toutes sauf les archivées (cachées par défaut) ; sinon le statut choisi
+    const matchesStatus = selectedStatus.value === 'ALL'
+      ? f.statusCode !== 'ARCHIVED'
+      : f.statusCode === selectedStatus.value
 
     return matchesSearch && matchesCategory && matchesStatus
   })
@@ -51,6 +55,7 @@ const filteredFormations = computed(() => {
 // KPI
 const publishedCount = computed(() => formations.value.filter(f => f.statusCode === 'PUBLISHED').length)
 const draftCount = computed(() => formations.value.filter(f => f.statusCode === 'DRAFT').length)
+const totalCount = computed(() => formations.value.filter(f => f.statusCode !== 'ARCHIVED').length)
 
 // Rôles cibles : la vue les renvoie en un seul texte "A|B|C" → liste ["A", "B", "C"]
 const targetRoleList = (formation) => (formation.targetRoles ? formation.targetRoles.split('|') : [])
@@ -76,6 +81,20 @@ const duplicate = async (formation) => {
   errorMessage.value = ''
   try {
     await duplicateTraining(formation.id)
+    formations.value = await getTrainings()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// Archiver une formation (après confirmation), puis recharger le catalogue
+const archive = async (formation) => {
+  if (!confirm(`Archive "${formation.title}"? It will be hidden from the catalog and can be republished later.`)) {
+    return
+  }
+  errorMessage.value = ''
+  try {
+    await archiveTraining(formation.id)
     formations.value = await getTrainings()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -124,7 +143,7 @@ const duplicate = async (formation) => {
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Formations</p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ formations.length }}</p>
+            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ totalCount}}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">📚</div>
         </div>
@@ -169,7 +188,7 @@ const duplicate = async (formation) => {
 
           <!-- Statuts : venant de la base -->
           <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
-            <option value="ALL">All Statuses</option>
+            <option value="ALL">All (except archived)</option>
             <option v-for="s in statuses" :key="s.id" :value="s.code">{{ s.label }} Only</option>
           </select>
         </div>
@@ -189,7 +208,9 @@ const duplicate = async (formation) => {
               <span
                 :class="{
                   'bg-primary/10 text-primary border-primary/30': formation.statusCode === 'PUBLISHED',
-                  'bg-gold/15 text-gold-dark border-gold/30': formation.statusCode === 'DRAFT'
+                  'bg-gold/15 text-gold-dark border-gold/30': formation.statusCode === 'DRAFT',
+                  'bg-coral/10 text-coral border-coral/30': formation.statusCode === 'ARCHIVED'
+
                 }"
                 class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider"
               >
@@ -237,12 +258,29 @@ const duplicate = async (formation) => {
             </button>
 
             <div class="flex items-center gap-2">
+              <!-- DRAFT → PUBLISHED -->
               <button
                 v-if="formation.statusCode === 'DRAFT'"
                 @click.stop="publish(formation)"
                 class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
               >
                 Publish
+              </button>
+              <!-- ARCHIVED → PUBLISHED -->
+              <button
+                v-if="formation.statusCode === 'ARCHIVED'"
+                @click.stop="publish(formation)"
+                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Republish
+              </button>
+              <!-- DRAFT ou PUBLISHED → ARCHIVED -->
+              <button
+                v-if="formation.statusCode !== 'ARCHIVED'"
+                @click.stop="archive(formation)"
+                class="text-coral/70 hover:text-coral text-xs font-semibold cursor-pointer"
+              >
+                Archive
               </button>
               <button
                 @click.stop="duplicate(formation)"

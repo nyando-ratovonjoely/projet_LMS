@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
-import { getReferences, getCompetences } from '../../services/referenceService'
+import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getTraining, createTraining, updateTraining } from '../../services/trainingService'
 
 const route = useRoute()
@@ -59,7 +59,7 @@ const idOf = (list, code) => list.find(item => item.code === code)?.id ?? null
 onMounted(async () => {
   try {
     refs.value = await getReferences()
-    competences.value = await getCompetences()
+    competences.value = await getCompetencies()
     if (isEditMode.value) {
       const training = await getTraining(route.params.id)
       fillForm(training)
@@ -282,23 +282,45 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
+        <!-- Top Bar -->
     <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none transition-colors">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">Create New Training</h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
+          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
+            {{ isEditMode ? 'Edit Training' : 'Create New Training' }}
+          </h1>
+          <!-- En modification : dates de création et de dernière modification -->
+          <p v-if="trainingInfo" class="hidden sm:block text-xs font-normal text-ink/60">
+            Created {{ formatDate(trainingInfo.createdAt) }} · Last updated {{ formatDate(trainingInfo.updatedAt) }}
+          </p>
+          <p v-else class="hidden sm:block text-xs font-normal text-ink/60">
             Define course metadata, attach lesson documents, type, duration and structure modules
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-3">
-        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold/15 border border-gold/30 text-gold-dark text-xs font-bold">
-          <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
-          Draft
+        <!-- Statut réel de la formation (DRAFT en création) -->
+        <span
+          :class="{
+            'bg-primary/10 border-primary/30 text-primary': statusCode === 'PUBLISHED',
+            'bg-gold/15 border-gold/30 text-gold-dark': statusCode === 'DRAFT',
+            'bg-coral/10 border-coral/30 text-coral': statusCode === 'ARCHIVED'
+          }"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold"
+        >
+          <span
+            :class="{
+              'bg-primary': statusCode === 'PUBLISHED',
+              'bg-gold': statusCode === 'DRAFT',
+              'bg-coral': statusCode === 'ARCHIVED'
+            }"
+            class="w-1.5 h-1.5 rounded-full"
+          ></span>
+          {{ statusCode }}
         </span>
         <RouterLink to="/formations" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -315,6 +337,11 @@ const handleSubmit = async () => {
         <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
           <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
         </ul>
+      </div>
+
+            <!-- Formation archivée : la modification la repassera en brouillon -->
+      <div v-if="statusCode === 'ARCHIVED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold rounded-lg p-4">
+        This training is archived. Saving your changes will move it back to DRAFT.
       </div>
 
       <!-- SECTION 1 — BASIC INFORMATION -->

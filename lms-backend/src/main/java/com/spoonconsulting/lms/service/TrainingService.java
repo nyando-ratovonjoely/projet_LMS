@@ -41,6 +41,7 @@ public class TrainingService {
     private final AuditService auditService;
     private final TrainingListViewRepository trainingListViewRepository;
     private final TrainerRepository trainerRepository;
+    private final StatusHistoryService statusHistoryService;
 
     // Création d'une formation complète (au statut DRAFT), avec historique
     @Transactional
@@ -50,12 +51,14 @@ public class TrainingService {
 
         // 2. Remplir la formation et toute sa structure
         Training training = new Training();
-        training.setTrainingStatusId(referenceDataService.getId("trainingStatuses", "DRAFT"));
         copyFields(training, request);
         addModules(training, request.modules());
 
         // 3. Enregistrer (modules, leçons et pièces jointes suivent grâce à la cascade)
         Training saved = trainingRepository.save(training);
+
+        // Statut de départ : DRAFT (première ligne de l'historique des statuts)
+        statusHistoryService.changeTrainingStatus(saved.getId(), "DRAFT");
 
         // 4. Historique
         auditService.logCreate(AuditedEntity.TRAINING, saved.getId(), snapshot(saved));
@@ -68,7 +71,7 @@ public class TrainingService {
     // Détail complet d'une formation (erreur 404 si elle n'existe pas)
     @Transactional(readOnly = true)
     public TrainingDetailDto getById(Long id) {
-        return TrainingDetailDto.from(findTraining(id));
+        return TrainingDetailDto.from(findTraining(id), statusHistoryService.getTrainingStatusId(id));
     }
 
     // Modification d'une formation existante (même id, même date de création), avec historique
@@ -76,6 +79,10 @@ public class TrainingService {
     public void update(Long id, TrainingRequest request) {
         // 1. Trouver la formation + règle métier
         Training training = findTraining(id);
+
+                // Statut avant la modification (pour la règle ARCHIVED → DRAFT)
+        String statusBefore = statusHistoryService.getTrainingStatusCode(id);
+
         checkCompetencies(request.competencies());
 
         // 2. Photo avant
@@ -93,6 +100,11 @@ public class TrainingService {
 
         // 5. Photo après + historique (seulement ce qui a changé)
         auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
+
+        // Règle : une formation archivée qui est modifiée repasse en brouillon
+        if (statusBefore.equals("ARCHIVED")) {
+            statusHistoryService.changeTrainingStatus(id, "DRAFT");
+        }
     }
 
         // ---------- CATALOGUE ----------
@@ -109,15 +121,14 @@ public class TrainingService {
 
     // ---------- PUBLICATION ----------
 
-    // Publie une formation : DRAFT → PUBLISHED, avec historique
+    // Publie une formation (DRAFT → PUBLISHED) ou la republie (ARCHIVED → PUBLISHED)
     @Transactional
     public void publish(Long id) {
         Training training = findTraining(id);
 
-        // Règle 1 : seule une formation en brouillon peut être publiée
-        Short draftId = referenceDataService.getId("trainingStatuses", "DRAFT");
-        if (!training.getTrainingStatusId().equals(draftId)) {
-            throw new BusinessException("Seule une formation en brouillon (DRAFT) peut être publiée");
+        // Règle 1 : elle ne doit pas être déjà publiée
+        if (statusHistoryService.getTrainingStatusCode(id).equals("PUBLISHED")) {
+            throw new BusinessException("Cette formation est déjà publiée");
         }
 
         // Règle 2 : une formation sans leçon ne peut pas être publiée
@@ -125,10 +136,20 @@ public class TrainingService {
             throw new BusinessException("Impossible de publier une formation sans aucune leçon");
         }
 
-        Map<String, String> before = snapshot(training);
-        training.setTrainingStatusId(referenceDataService.getId("trainingStatuses", "PUBLISHED"));
-        trainingRepository.save(training);
-        auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
+        statusHistoryService.changeTrainingStatus(id, "PUBLISHED");
+    }
+
+    // Archive une formation (retrait du catalogue), à tout moment ; elle pourra être republiée
+    @Transactional
+    public void archive(Long id) {
+        findTraining(id);   // erreur 404 si elle n'existe pas
+
+        // Règle : elle ne doit pas être déjà archivée
+        if (statusHistoryService.getTrainingStatusCode(id).equals("ARCHIVED")) {
+            throw new BusinessException("Cette formation est déjà archivée");
+        }
+
+        statusHistoryService.changeTrainingStatus(id, "ARCHIVED");
     }
 
     // ---------- DUPLICATION ----------
@@ -149,7 +170,6 @@ public class TrainingService {
         copy.setMaxParticipants(source.getMaxParticipants());
         copy.setOutline(source.getOutline());
         copy.setOutcomes(source.getOutcomes());
-        copy.setTrainingStatusId(referenceDataService.getId("trainingStatuses", "DRAFT"));
 
         copy.getTargetRoleIds().addAll(source.getTargetRoleIds());
         for (TrainingCompetency c : source.getCompetencies()) {
@@ -160,6 +180,10 @@ public class TrainingService {
         }
 
         Training saved = trainingRepository.save(copy);
+
+        // La copie commence toujours en DRAFT
+        statusHistoryService.changeTrainingStatus(saved.getId(), "DRAFT");
+
         auditService.logCreate(AuditedEntity.TRAINING, saved.getId(), snapshot(saved));
         return saved.getId();
     }
@@ -172,15 +196,14 @@ public class TrainingService {
         Training training = findTraining(id);
 
         // Règle 1 : seulement sur une formation publiée
-        Short publishedId = referenceDataService.getId("trainingStatuses", "PUBLISHED");
-        if (!training.getTrainingStatusId().equals(publishedId)) {
+        if (!statusHistoryService.getTrainingStatusCode(id).equals("PUBLISHED")) {
             throw new BusinessException("Les formateurs ne peuvent être affectés qu'à une formation publiée");
         }
 
         // Règle 2 : le formateur doit exister et être actif
         Trainer trainer = trainerRepository.findById(trainerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Formateur", trainerId));
-        if (!trainer.getActive()) {
+        if (!statusHistoryService.isTrainerActive(trainerId)) {
             throw new BusinessException("Ce formateur est désactivé : impossible de l'affecter");
         }
 
@@ -375,13 +398,25 @@ public class TrainingService {
         return attachment;
     }
 
-    // Structure en texte pour l'historique, ex : "Introduction (Overview 30min, Setup 45min) | Advanced (Case study 60min)"
+    // Structure en texte pour l'historique, ex :
+    // "Introduction (Overview [THEORY, 30min, Intro.pptx]) | Advanced (Case study [CASE_STUDY, 60min])"
     private String structureText(Training training) {
         List<String> modules = new ArrayList<>();
         for (TrainingModule module : training.getModules()) {
             List<String> lessons = new ArrayList<>();
             for (Lesson lesson : module.getLessons()) {
-                lessons.add(lesson.getTitle() + " " + lesson.getDurationMinutes() + "min");
+                // Pièces jointes : nom du fichier ou adresse du lien
+                List<String> attachments = new ArrayList<>();
+                for (LessonAttachment attachment : lesson.getAttachments()) {
+                    attachments.add(attachment.getName());
+                }
+
+                String details = referenceDataService.getCode("lessonTypes", lesson.getLessonTypeId())
+                        + ", " + lesson.getDurationMinutes() + "min";
+                if (!attachments.isEmpty()) {
+                    details += ", " + String.join(" + ", attachments);
+                }
+                lessons.add(lesson.getTitle() + " [" + details + "]");
             }
             modules.add(module.getTitle() + " (" + String.join(", ", lessons) + ")");
         }
@@ -403,7 +438,6 @@ public class TrainingService {
         values.put("maxParticipants", AuditService.str(training.getMaxParticipants()));
         values.put("outline", training.getOutline());
         values.put("outcomes", training.getOutcomes());
-        values.put("statusId", AuditService.str(training.getTrainingStatusId()));
 
         // Public cible, ex : "1,4,7" (trié pour pouvoir comparer)
         List<String> roleIds = new ArrayList<>();

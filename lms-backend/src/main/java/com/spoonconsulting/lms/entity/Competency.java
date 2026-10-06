@@ -10,8 +10,8 @@ import org.hibernate.annotations.Immutable;
 @Getter
 @Entity
 @Immutable
-@Table(name = "competence")
-public class Competence {
+@Table(name = "competency")
+public class Competency {
 
     @Id
     private Long id;

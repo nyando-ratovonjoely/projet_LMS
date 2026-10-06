@@ -51,9 +51,6 @@ public class Training extends TimestampedEntity {
     @Column(length = 255)
     private String outcomes;
 
-    @Column(name = "training_status_id", nullable = false)
-    private Short trainingStatusId;
-
     // Public cible : simples ids des rôles (table training_target_role)
     @ElementCollection
     @CollectionTable(name = "training_target_role", joinColumns = @JoinColumn(name = "training_id"))

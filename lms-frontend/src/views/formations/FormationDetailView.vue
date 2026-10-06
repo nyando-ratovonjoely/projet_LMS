@@ -3,9 +3,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTraining, publishTraining, assignTrainer, unassignTrainer } from '../../services/trainingService'
+import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
-import { getReferences, getCompetences } from '../../services/referenceService'
+import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getHistory } from '../../services/historyService'
 
 const route = useRoute()
@@ -27,7 +27,7 @@ const loadFormation = async () => {
 onMounted(async () => {
   try {
     refs.value = await getReferences()
-    competences.value = await getCompetences()
+    competences.value = await getCompetencies()
     trainers.value = await getTrainers()
     await loadFormation()
   } catch (error) {
@@ -83,6 +83,20 @@ const publish = async () => {
   errorMessage.value = ''
   try {
     await publishTraining(formation.value.id)
+    await loadFormation()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// Archiver la formation (après confirmation), puis la recharger
+const archive = async () => {
+  if (!confirm(`Archive "${formation.value.title}"? It will be hidden from the catalog and can be republished later.`)) {
+    return
+  }
+  errorMessage.value = ''
+  try {
+    await archiveTraining(formation.value.id)
     await loadFormation()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -236,7 +250,8 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
               <span
                 :class="{
                   'bg-primary/10 text-primary border-primary/30': statusCode === 'PUBLISHED',
-                  'bg-gold/15 text-gold-dark border-gold/30': statusCode === 'DRAFT'
+                  'bg-gold/15 text-gold-dark border-gold/30': statusCode === 'DRAFT',
+                  'bg-coral/10 text-coral border-coral/30': statusCode === 'ARCHIVED'
                 }"
                 class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider"
               >
@@ -260,6 +275,20 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
               class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               Publish
+            </button>
+            <button
+              v-if="statusCode === 'ARCHIVED'"
+              @click="publish"
+              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
+            >
+              Republish
+            </button>
+            <button
+              v-if="statusCode !== 'ARCHIVED'"
+              @click="archive"
+              class="text-coral/80 hover:text-coral px-4 py-2.5 rounded-lg text-xs font-semibold border border-coral/30 hover:bg-coral/5 transition-all cursor-pointer"
+            >
+              Archive
             </button>
           </div>
         </div>
@@ -418,8 +447,8 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
         <!-- ===================== TRAINERS (AFFECTATION) ===================== -->
         <div v-else-if="activeTab === 'trainers'" class="space-y-4">
 
-          <div v-if="statusCode === 'DRAFT'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-xl">
-            Trainer assignment is only available once this formation is published.
+          <div v-if="statusCode !== 'PUBLISHED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-xl">
+            Trainer assignment is only available while this formation is published.
           </div>
 
           <template v-else>

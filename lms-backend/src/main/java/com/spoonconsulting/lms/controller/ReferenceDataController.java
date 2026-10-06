@@ -1,6 +1,6 @@
 package com.spoonconsulting.lms.controller;
 
-import com.spoonconsulting.lms.dto.reference.CompetenceDto;
+import com.spoonconsulting.lms.dto.reference.CompetencyDto;
 import com.spoonconsulting.lms.dto.reference.CountryDto;
 import com.spoonconsulting.lms.dto.reference.ReferenceDto;
 import com.spoonconsulting.lms.service.ReferenceDataService;
@@ -29,8 +29,8 @@ public class ReferenceDataController {
         return referenceDataService.getCountries();
     }
 
-    @GetMapping("/competences")
-    public List<CompetenceDto> getCompetences() {
-        return referenceDataService.getCompetences();
+    @GetMapping("/competencies")
+    public List<CompetencyDto> getCompetencies() {
+        return referenceDataService.getCompetencies();
     }
 }

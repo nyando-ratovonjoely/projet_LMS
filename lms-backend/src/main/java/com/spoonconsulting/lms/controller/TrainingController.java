@@ -46,6 +46,12 @@ public class TrainingController {
         trainingService.publish(id);
     }
 
+    // PATCH /api/trainings/5/archive → archiver la formation 5
+    @PatchMapping("/{id}/archive")
+    public void archive(@PathVariable Long id) {
+        trainingService.archive(id);
+    }
+
     // POST /api/trainings/5/duplicate → dupliquer la formation 5 (renvoie l'id de la copie)
     @PostMapping("/{id}/duplicate")
     @ResponseStatus(HttpStatus.CREATED)

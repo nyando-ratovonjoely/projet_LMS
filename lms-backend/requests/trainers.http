@@ -67,3 +67,12 @@ Content-Type: application/json
 
 ### 6. Historique du formateur créé (remplace 3 par son id)
 GET http://localhost:8080/api/history/TRAINER/3
+
+### S1. Désactiver (200)
+PATCH http://localhost:8080/api/trainers/3/deactivate
+
+### S2. Désactiver à nouveau (400 : déjà désactivé)
+PATCH http://localhost:8080/api/trainers/3/deactivate
+
+### S3. Réactiver (200)
+PATCH http://localhost:8080/api/trainers/3/activate

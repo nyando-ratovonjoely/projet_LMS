@@ -1,12 +1,12 @@
 package com.spoonconsulting.lms.service;
 
-import com.spoonconsulting.lms.dto.reference.CompetenceDto;
+import com.spoonconsulting.lms.dto.reference.CompetencyDto;
 import com.spoonconsulting.lms.dto.reference.CountryDto;
 import com.spoonconsulting.lms.dto.reference.ReferenceDto;
-import com.spoonconsulting.lms.entity.Competence;
+import com.spoonconsulting.lms.entity.Competency;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.view.ReferenceDataView;
-import com.spoonconsulting.lms.repository.CompetenceRepository;
+import com.spoonconsulting.lms.repository.CompetencyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ public class ReferenceDataService {
 
     private final ReferenceDataViewRepository referenceDataViewRepository;
     private final CountryRepository countryRepository;
-    private final CompetenceRepository competenceRepository;
+    private final CompetencyRepository competenceRepository;
 
     // Renvoie toutes les listes : { "trainingCategories": [...], "deliveryModes": [...], ... }
     public Map<String, List<ReferenceDto>> getAllReferences() {
@@ -53,10 +53,10 @@ public class ReferenceDataService {
     }
 
     // Toutes les compétences, triées par nom
-    public List<CompetenceDto> getCompetences() {
-        List<CompetenceDto> result = new ArrayList<>();
-        for (Competence competence : competenceRepository.findAllByOrderByNameAsc()) {
-            result.add(CompetenceDto.from(competence));
+    public List<CompetencyDto> getCompetencies() {
+        List<CompetencyDto> result = new ArrayList<>();
+        for (Competency competence : competenceRepository.findAllByOrderByNameAsc()) {
+            result.add(CompetencyDto.from(competence));
         }
         return result;
     }
@@ -66,5 +66,12 @@ public class ReferenceDataService {
         return referenceDataViewRepository.findByRefTypeAndCode(refType, code)
                 .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + code))
                 .getRefId();
+    }
+
+    // Code d'une valeur de référence à partir de son id, ex : getCode("lessonTypes", 1) → "THEORY"
+    public String getCode(String refType, Short id) {
+        return referenceDataViewRepository.findByRefTypeAndRefId(refType, id)
+                .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + id))
+                .getCode();
     }
 }
