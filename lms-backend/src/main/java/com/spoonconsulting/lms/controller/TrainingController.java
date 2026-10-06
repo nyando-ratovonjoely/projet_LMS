@@ -7,6 +7,7 @@ import com.spoonconsulting.lms.service.TrainingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -62,5 +63,17 @@ public class TrainingController {
     @PutMapping("/{id}")
     public void update(@PathVariable Long id, @Valid @RequestBody TrainingRequest request) {
         trainingService.update(id, request);
+    }
+
+        // POST /api/trainings/5/trainers/3 → affecter le formateur 3 à la formation 5
+    @PostMapping("/{id}/trainers/{trainerId}")
+    public void assignTrainer(@PathVariable Long id, @PathVariable Long trainerId) {
+        trainingService.assignTrainer(id, trainerId);
+    }
+
+    // DELETE /api/trainings/5/trainers/3 → retirer le formateur 3 de la formation 5
+    @DeleteMapping("/{id}/trainers/{trainerId}")
+    public void unassignTrainer(@PathVariable Long id, @PathVariable Long trainerId) {
+        trainingService.unassignTrainer(id, trainerId);
     }
 }

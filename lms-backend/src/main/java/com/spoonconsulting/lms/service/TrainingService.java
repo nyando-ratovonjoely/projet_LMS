@@ -9,6 +9,7 @@ import com.spoonconsulting.lms.dto.training.TrainingRequest.LessonRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.ModuleRequest;
 import com.spoonconsulting.lms.entity.Lesson;
 import com.spoonconsulting.lms.entity.LessonAttachment;
+import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.TrainingCompetency;
 import com.spoonconsulting.lms.entity.TrainingModule;
@@ -16,6 +17,7 @@ import com.spoonconsulting.lms.entity.enums.AuditedEntity;
 import com.spoonconsulting.lms.entity.view.TrainingListView;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
+import com.spoonconsulting.lms.repository.TrainerRepository;
 import com.spoonconsulting.lms.repository.TrainingListViewRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class TrainingService {
     private final ReferenceDataService referenceDataService;
     private final AuditService auditService;
     private final TrainingListViewRepository trainingListViewRepository;
+    private final TrainerRepository trainerRepository;
 
     // Création d'une formation complète (au statut DRAFT), avec historique
     @Transactional
@@ -159,6 +162,53 @@ public class TrainingService {
         Training saved = trainingRepository.save(copy);
         auditService.logCreate(AuditedEntity.TRAINING, saved.getId(), snapshot(saved));
         return saved.getId();
+    }
+
+        // ---------- FORMATEURS AFFECTÉS ----------
+
+    // Affecte un formateur à une formation publiée, avec historique
+    @Transactional
+    public void assignTrainer(Long id, Long trainerId) {
+        Training training = findTraining(id);
+
+        // Règle 1 : seulement sur une formation publiée
+        Short publishedId = referenceDataService.getId("trainingStatuses", "PUBLISHED");
+        if (!training.getTrainingStatusId().equals(publishedId)) {
+            throw new BusinessException("Les formateurs ne peuvent être affectés qu'à une formation publiée");
+        }
+
+        // Règle 2 : le formateur doit exister et être actif
+        Trainer trainer = trainerRepository.findById(trainerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Formateur", trainerId));
+        if (!trainer.getActive()) {
+            throw new BusinessException("Ce formateur est désactivé : impossible de l'affecter");
+        }
+
+        // Règle 3 : pas deux fois le même formateur
+        if (training.getTrainerIds().contains(trainerId)) {
+            throw new BusinessException("Ce formateur est déjà affecté à cette formation");
+        }
+
+        Map<String, String> before = snapshot(training);
+        training.getTrainerIds().add(trainerId);
+        trainingRepository.save(training);
+        auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
+    }
+    // ---------- FORMATEURS AFFECTÉS ----------
+
+    // Retire un formateur d'une formation, avec historique
+    @Transactional
+    public void unassignTrainer(Long id, Long trainerId) {
+        Training training = findTraining(id);
+
+        if (!training.getTrainerIds().contains(trainerId)) {
+            throw new BusinessException("Ce formateur n'est pas affecté à cette formation");
+        }
+
+        Map<String, String> before = snapshot(training);
+        training.getTrainerIds().remove(trainerId);
+        trainingRepository.save(training);
+        auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
     }
 
     // ---------- REMPLISSAGE ----------
@@ -370,6 +420,14 @@ public class TrainingService {
         }
         Collections.sort(competencies);
         values.put("competencies", String.join(",", competencies));
+
+        // Formateurs affectés, ex : "2,5" (trié pour pouvoir comparer)
+        List<String> trainerIds = new ArrayList<>();
+        for (Long trainerId : training.getTrainerIds()) {
+            trainerIds.add(trainerId.toString());
+        }
+        Collections.sort(trainerIds);
+        values.put("trainerIds", String.join(",", trainerIds));
 
         // Structure : nombre de modules et de leçons
         values.put("moduleCount", String.valueOf(training.getModules().size()));

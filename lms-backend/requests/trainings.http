@@ -57,3 +57,15 @@ PATCH http://localhost:8080/api/trainings/1/publish
 
 ### 7. Dupliquer (201 → id de la copie, en DRAFT)
 POST http://localhost:8080/api/trainings/1/duplicate
+
+### 10. Affecter un formateur (200)
+POST http://localhost:8080/api/trainings/1/trainers/3
+
+### 11. Affecter le même formateur à nouveau (400 : déjà affecté)
+POST http://localhost:8080/api/trainings/1/trainers/3
+
+### 12. Vérifier : trainerIds contient 3
+GET http://localhost:8080/api/trainings/1
+
+### 13. Retirer le formateur (200)
+DELETE http://localhost:8080/api/trainings/1/trainers/3
