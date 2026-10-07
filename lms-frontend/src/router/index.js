@@ -6,8 +6,9 @@ const routes = [
   { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
 
   { path: '/trainers', name: 'trainer-list', component: () => import('../views/trainers/TrainerListView.vue') },
-  { path: '/trainers/new', name: 'trainer-create', component: () => import('../views/trainers/TrainerCreateView.vue') },
-
+  { path: '/trainers/new', name: 'trainer-create', component: () => import('../views/trainers/TrainerFormView.vue') },
+  { path: '/trainers/:id/edit', name: 'trainer-edit', component: () => import('../views/trainers/TrainerFormView.vue') },
+  
   { path: '/companies', name: 'company-list', component: () => import('../views/companies/CompanyListView.vue') },
   { path: '/companies/new', name: 'company-create', component: () => import('../views/companies/CompanyFormView.vue') },
   { path: '/companies/:id/edit', name: 'company-edit', component: () => import('../views/companies/CompanyFormView.vue'), props: true },

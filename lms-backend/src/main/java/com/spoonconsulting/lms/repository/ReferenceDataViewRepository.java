@@ -13,4 +13,7 @@ public interface ReferenceDataViewRepository extends JpaRepository<ReferenceData
 
     // Une valeur précise, ex : ("actionTypes", "CREATE")
     Optional<ReferenceDataView> findByRefTypeAndCode(String refType, String code);
+
+    // Une valeur précise par son id, ex : ("lessonTypes", 1)
+    Optional<ReferenceDataView> findByRefTypeAndRefId(String refType, Short refId);
 }

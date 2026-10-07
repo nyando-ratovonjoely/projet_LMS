@@ -37,3 +37,7 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Métadonnées Salesforce (générées automatiquement, propres à chaque poste)
+.sf/
+**/.sf/

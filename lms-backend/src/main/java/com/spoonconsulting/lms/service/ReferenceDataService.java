@@ -1,13 +1,15 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.reference.CompetencyDto;
 import com.spoonconsulting.lms.dto.reference.CountryDto;
 import com.spoonconsulting.lms.dto.reference.ReferenceDto;
+import com.spoonconsulting.lms.entity.Competency;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.view.ReferenceDataView;
+import com.spoonconsulting.lms.repository.CompetencyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ public class ReferenceDataService {
 
     private final ReferenceDataViewRepository referenceDataViewRepository;
     private final CountryRepository countryRepository;
+    private final CompetencyRepository competenceRepository;
 
     // Renvoie toutes les listes : { "trainingCategories": [...], "deliveryModes": [...], ... }
     public Map<String, List<ReferenceDto>> getAllReferences() {
@@ -43,9 +46,32 @@ public class ReferenceDataService {
     // Renvoie les pays triés par nom, avec leurs identifiants fiscaux
     public List<CountryDto> getCountries() {
         List<CountryDto> result = new ArrayList<>();
-        for (Country country : countryRepository.findAll(Sort.by("name"))) {
+        for (Country country : countryRepository.findAllByOrderByNameAsc()) {
             result.add(CountryDto.from(country));
         }
         return result;
+    }
+
+    // Toutes les compétences, triées par nom
+    public List<CompetencyDto> getCompetencies() {
+        List<CompetencyDto> result = new ArrayList<>();
+        for (Competency competence : competenceRepository.findAllByOrderByNameAsc()) {
+            result.add(CompetencyDto.from(competence));
+        }
+        return result;
+    }
+
+    // Id d'une valeur de référence à partir de son code, ex : getId("trainingStatuses", "DRAFT")
+    public Short getId(String refType, String code) {
+        return referenceDataViewRepository.findByRefTypeAndCode(refType, code)
+                .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + code))
+                .getRefId();
+    }
+
+    // Code d'une valeur de référence à partir de son id, ex : getCode("lessonTypes", 1) → "THEORY"
+    public String getCode(String refType, Short id) {
+        return referenceDataViewRepository.findByRefTypeAndRefId(refType, id)
+                .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + id))
+                .getCode();
     }
 }

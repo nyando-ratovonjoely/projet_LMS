@@ -37,9 +37,6 @@ public class Company extends TimestampedEntity {
     @Column(columnDefinition = "text")
     private String brief;
 
-    @Column(name = "is_active", nullable = false)
-    private Boolean active = true;
-
     // Les identifiants fiscaux de l'entreprise (ex : NIF, STAT)
     @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CompanyTaxId> taxIds = new ArrayList<>();

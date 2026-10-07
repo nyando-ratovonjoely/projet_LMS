@@ -176,7 +176,7 @@ const handleSubmit = async () => {
           <div>
             <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Country *</label>
             <select v-model="form.countryId" required class="w-full border border-mist rounded-lg p-2.5 text-xs bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-              <option v-for="country in companiesStore.countries" :key="country.id" :value="country.id">{{ country.name }}</option>
+              <option v-for="country in countries" :key="country.id" :value="country.id">{{ country.name }}</option>
             </select>
           </div>
 

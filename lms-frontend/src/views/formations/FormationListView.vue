@@ -1,28 +1,105 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
+import { getErrorMessage } from '../../services/api'
+import { getTrainings, publishTraining, duplicateTraining, archiveTraining } from '../../services/trainingService'
+import { getReferences } from '../../services/referenceService'
 
 const router = useRouter()
-const formationsStore = useFormationsStore()
 
+// ----- Données de la page -----
+const formations = ref([])   // formations venant de l'API
+const categories = ref([])   // catégories de la base
+const statuses = ref([])     // statuts de la base (DRAFT, PUBLISHED)
+const loading = ref(true)
+const errorMessage = ref('')
+
+// Au chargement : formations, catégories et statuts
+onMounted(async () => {
+  try {
+    formations.value = await getTrainings()
+    const references = await getReferences()
+    categories.value = references.trainingCategories
+    statuses.value = references.trainingStatuses
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
+})
+
+// ----- Filtres -----
 const searchQuery = ref('')
-const selectedCategory = ref('ALL')
-const selectedStatus = ref('ALL')
+const selectedCategory = ref('ALL')   // id de la catégorie, ou 'ALL'
+const selectedStatus = ref('ALL')     // code du statut, ou 'ALL'
 
 const filteredFormations = computed(() => {
-  return formationsStore.formations.filter(f => {
-    const matchesSearch = !searchQuery.value ||
-      f.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      (f.description && f.description.toLowerCase().includes(searchQuery.value.toLowerCase()))
+  return formations.value.filter(f => {
+    const query = searchQuery.value.toLowerCase()
+    const matchesSearch = !query ||
+      f.title.toLowerCase().includes(query) ||
+      (f.description && f.description.toLowerCase().includes(query))
 
-    const matchesCategory = selectedCategory.value === 'ALL' || f.category === selectedCategory.value
-    const matchesStatus = selectedStatus.value === 'ALL' || f.status === selectedStatus.value
+    const matchesCategory = selectedCategory.value === 'ALL' || f.categoryId === selectedCategory.value
+
+    // "ALL" = toutes sauf les archivées (cachées par défaut) ; sinon le statut choisi
+    const matchesStatus = selectedStatus.value === 'ALL'
+      ? f.statusCode !== 'ARCHIVED'
+      : f.statusCode === selectedStatus.value
 
     return matchesSearch && matchesCategory && matchesStatus
   })
 })
+
+// KPI
+const publishedCount = computed(() => formations.value.filter(f => f.statusCode === 'PUBLISHED').length)
+const draftCount = computed(() => formations.value.filter(f => f.statusCode === 'DRAFT').length)
+const totalCount = computed(() => formations.value.filter(f => f.statusCode !== 'ARCHIVED').length)
+
+// Rôles cibles : la vue les renvoie en un seul texte "A|B|C" → liste ["A", "B", "C"]
+const targetRoleList = (formation) => (formation.targetRoles ? formation.targetRoles.split('|') : [])
+
+// Date lisible (ex : 01/10/2026)
+const formatDate = (date) => new Date(date).toLocaleDateString()
+
+// ----- Actions -----
+
+// Publier une formation, puis recharger le catalogue
+const publish = async (formation) => {
+  errorMessage.value = ''
+  try {
+    await publishTraining(formation.id)
+    formations.value = await getTrainings()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// Dupliquer une formation, puis recharger le catalogue
+const duplicate = async (formation) => {
+  errorMessage.value = ''
+  try {
+    await duplicateTraining(formation.id)
+    formations.value = await getTrainings()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// Archiver une formation (après confirmation), puis recharger le catalogue
+const archive = async (formation) => {
+  if (!confirm(`Archive "${formation.title}"? It will be hidden from the catalog and can be republished later.`)) {
+    return
+  }
+  errorMessage.value = ''
+  try {
+    await archiveTraining(formation.id)
+    formations.value = await getTrainings()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
 </script>
 
 <template>
@@ -56,40 +133,35 @@ const filteredFormations = computed(() => {
     <!-- Main Content -->
     <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
 
+      <!-- Message d'erreur -->
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage }}
+      </div>
+
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Formations</p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ formationsStore.formations.length }}</p>
+            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ totalCount}}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">
-            📚
-          </div>
+          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">📚</div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Published Catalog</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">
-              {{ formationsStore.formations.filter(f => f.status === 'PUBLISHED').length }}
-            </p>
+            <p class="text-2xl font-extrabold text-primary mt-1">{{ publishedCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-            ✅
-          </div>
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">✅</div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Drafts in Progress</p>
-            <p class="text-2xl font-extrabold text-gold mt-1">
-              {{ formationsStore.formations.filter(f => f.status === 'DRAFT').length }}
-            </p>
+            <p class="text-2xl font-extrabold text-gold mt-1">{{ draftCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs">
-            📝
-          </div>
+          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs">📝</div>
         </div>
       </div>
 
@@ -108,19 +180,16 @@ const filteredFormations = computed(() => {
             />
           </div>
 
+          <!-- Catégories : venant de la base -->
           <select v-model="selectedCategory" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer">
             <option value="ALL">All Categories</option>
-            <option value="Technical">Technical</option>
-            <option value="AI & Data">AI & Data</option>
-            <option value="Leadership">Leadership</option>
-            <option value="Sales">Sales</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.label }}</option>
           </select>
 
+          <!-- Statuts : venant de la base -->
           <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
-            <option value="ALL">All Statuses</option>
-            <option value="PUBLISHED">Published Only</option>
-            <option value="DRAFT">Drafts Only</option>
-            <option value="ARCHIVED">Archived Only</option>
+            <option value="ALL">All (except archived)</option>
+            <option v-for="s in statuses" :key="s.id" :value="s.code">{{ s.label }} Only</option>
           </select>
         </div>
       </div>
@@ -134,31 +203,29 @@ const filteredFormations = computed(() => {
           class="bg-white rounded-xl border border-mist p-6 shadow-xs hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between space-y-4 cursor-pointer"
         >
           <div class="space-y-3">
-            <!-- Card Header (Status Badge + Duration) -->
+            <!-- Statut + durée -->
             <div class="flex items-center justify-between">
               <span
                 :class="{
-                  'bg-primary/10 text-primary border-primary/30': formation.status === 'PUBLISHED',
-                  'bg-gold/15 text-gold-dark border-gold/30': formation.status === 'DRAFT',
-                  'bg-coral/10 text-coral border-coral/30': formation.status === 'ARCHIVED'
+                  'bg-primary/10 text-primary border-primary/30': formation.statusCode === 'PUBLISHED',
+                  'bg-gold/15 text-gold-dark border-gold/30': formation.statusCode === 'DRAFT',
+                  'bg-coral/10 text-coral border-coral/30': formation.statusCode === 'ARCHIVED'
+
                 }"
                 class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider"
               >
-                {{ formation.status }}
+                {{ formation.statusCode }}
               </span>
               <span class="text-[11px] font-semibold text-ink/50">
                 ⏱️ {{ formation.numberOfDays }} day(s)
               </span>
             </div>
 
-            <!-- Title & Category -->
+            <!-- Titre et catégorie -->
             <div>
-              <h3 class="font-bold text-sm text-primary-dark leading-snug line-clamp-2">
-                {{ formation.title }}
-              </h3>
-              <p class="text-[11px] font-semibold text-primary mt-1">
-                Category: {{ formation.category }}
-              </p>
+              <h3 class="font-bold text-sm text-primary-dark leading-snug line-clamp-2">{{ formation.title }}</h3>
+              <p class="text-[11px] font-semibold text-primary mt-1">Category: {{ formation.categoryLabel }}</p>
+              <p class="text-[10px] text-ink/40 mt-0.5">Created {{ formatDate(formation.createdAt) }}</p>
             </div>
 
             <!-- Description -->
@@ -166,12 +233,12 @@ const filteredFormations = computed(() => {
               {{ formation.description || 'No description provided for this course.' }}
             </p>
 
-            <!-- Badges Population Cible -->
+            <!-- Public cible -->
             <div class="pt-2">
               <p class="text-[10px] font-bold text-ink/50 uppercase mb-1">Target Audience:</p>
               <div class="flex flex-wrap gap-1">
                 <span
-                  v-for="role in formation.targetPopulation"
+                  v-for="role in targetRoleList(formation)"
                   :key="role"
                   class="bg-cream text-primary-dark text-[10px] px-2 py-0.5 rounded border border-mist"
                 >
@@ -181,7 +248,7 @@ const filteredFormations = computed(() => {
             </div>
           </div>
 
-          <!-- Actions du bas de carte -->
+          <!-- Actions -->
           <div class="pt-4 border-t border-mist flex items-center justify-between gap-2">
             <button
               @click.stop="router.push(`/formations/${formation.id}/edit`)"
@@ -191,15 +258,32 @@ const filteredFormations = computed(() => {
             </button>
 
             <div class="flex items-center gap-2">
+              <!-- DRAFT → PUBLISHED -->
               <button
-                v-if="formation.status === 'DRAFT'"
-                @click.stop="formationsStore.publishFormation(formation.id)"
+                v-if="formation.statusCode === 'DRAFT'"
+                @click.stop="publish(formation)"
                 class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
               >
                 Publish
               </button>
+              <!-- ARCHIVED → PUBLISHED -->
               <button
-                @click.stop="formationsStore.duplicateFormation(formation.id)"
+                v-if="formation.statusCode === 'ARCHIVED'"
+                @click.stop="publish(formation)"
+                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Republish
+              </button>
+              <!-- DRAFT ou PUBLISHED → ARCHIVED -->
+              <button
+                v-if="formation.statusCode !== 'ARCHIVED'"
+                @click.stop="archive(formation)"
+                class="text-coral/70 hover:text-coral text-xs font-semibold cursor-pointer"
+              >
+                Archive
+              </button>
+              <button
+                @click.stop="duplicate(formation)"
                 class="text-ink/50 hover:text-primary-dark text-xs font-semibold cursor-pointer"
                 title="Duplicate Template"
               >
@@ -207,11 +291,13 @@ const filteredFormations = computed(() => {
               </button>
             </div>
           </div>
-
         </div>
       </div>
 
-      <div v-if="filteredFormations.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        Loading...
+      </div>
+      <div v-else-if="filteredFormations.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
         No courses match your filtering criteria.
       </div>
 

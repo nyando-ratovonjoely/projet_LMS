@@ -1,0 +1,95 @@
+### 1. Créer une formation complète (201 → renvoie l'id)
+POST http://localhost:8080/api/trainings
+Content-Type: application/json
+
+{
+  "title": "Salesforce Fundamentals",
+  "description": "Introduction to the Salesforce platform",
+  "categoryId": 2,
+  "numberOfDays": 1.5,
+  "deliveryModeId": 1,
+  "levelId": 1,
+  "providerTypeId": 1,
+  "maxParticipants": 20,
+  "outline": "Introduction, Data model, Automation",
+  "outcomes": "Understand the Salesforce data model",
+  "targetRoleIds": [3, 4],
+  "competencies": [ { "competencyId": 6, "competencyLevelId": 1 } ],
+  "modules": [
+    {
+      "title": "Introduction",
+      "lessons": [
+        {
+          "title": "Overview",
+          "lessonTypeId": 1,
+          "durationMinutes": 30,
+          "attachments": [
+            { "attachmentTypeId": 1, "name": "Intro.pptx", "fileExtension": "PPTX" },
+            { "attachmentTypeId": 2, "name": "https://trailhead.salesforce.com", "externalLink": "https://trailhead.salesforce.com" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+### 2. Champs invalides (400 avec le détail, y compris dans les modules)
+POST http://localhost:8080/api/trainings
+Content-Type: application/json
+
+{
+  "title": "",
+  "numberOfDays": 0,
+  "modules": [ { "title": "", "lessons": [ { "title": "", "durationMinutes": 0 } ] } ]
+}
+
+### 3. Historique de la formation créée (remplace 1 par l'id renvoyé)
+GET http://localhost:8080/api/history/TRAINING/1
+
+### 4. Catalogue
+GET http://localhost:8080/api/trainings
+
+### 5. Publier une formation (200)
+PATCH http://localhost:8080/api/trainings/1/publish
+
+### 6. Publier à nouveau (400 : déjà publiée)
+PATCH http://localhost:8080/api/trainings/1/publish
+
+### 7. Dupliquer (201 → id de la copie, en DRAFT)
+POST http://localhost:8080/api/trainings/1/duplicate
+
+### 10. Affecter un formateur (200)
+POST http://localhost:8080/api/trainings/1/trainers/3
+
+### 11. Affecter le même formateur à nouveau (400 : déjà affecté)
+POST http://localhost:8080/api/trainings/1/trainers/3
+
+### 12. Vérifier : trainerIds contient 3
+GET http://localhost:8080/api/trainings/1
+
+### 13. Retirer le formateur (200)
+DELETE http://localhost:8080/api/trainings/1/trainers/3
+
+@trainingId = 1
+@trainerId = 3
+
+### S1. Détail : statusId actuel
+GET http://localhost:8080/api/trainings/{{trainingId}}
+
+### S2. Archiver (200)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+
+### S3. Archiver à nouveau (400 : déjà archivée)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+
+### S4. Affecter un formateur à une formation archivée (400 : seulement si publiée)
+POST http://localhost:8080/api/trainings/{{trainingId}}/trainers/{{trainerId}}
+
+### S5. Republier (200)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/publish
+
+### S6. Publier à nouveau (400 : déjà publiée)
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/publish
+
+### S7. Archiver à nouveau (200), avant de tester la modification
+PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive

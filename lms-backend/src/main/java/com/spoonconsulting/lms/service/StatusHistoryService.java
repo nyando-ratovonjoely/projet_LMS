@@ -1,0 +1,113 @@
+package com.spoonconsulting.lms.service;
+
+import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
+import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
+import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
+import com.spoonconsulting.lms.entity.status.TrainingStatusHistory;
+import com.spoonconsulting.lms.repository.status.CompanyStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.LearningPathStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+// Lecture et changement des statuts (cycle de vie), à un seul endroit.
+// Changer un statut = AJOUTER une ligne d'historique (on n'écrase jamais rien).
+// Statut actuel = la DERNIÈRE ligne de l'historique.
+@Service
+@RequiredArgsConstructor
+public class StatusHistoryService {
+
+    private final CompanyStatusHistoryRepository companyStatusHistoryRepository;
+    private final TrainerStatusHistoryRepository trainerStatusHistoryRepository;
+    private final TrainingStatusHistoryRepository trainingStatusHistoryRepository;
+    private final ReferenceDataService referenceDataService;
+    private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
+
+    // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
+
+    @Transactional
+    public void changeCompanyStatus(Long companyId, String statusCode) {
+        Short statusId = referenceDataService.getId("activationStatuses", statusCode);
+        companyStatusHistoryRepository.save(new CompanyStatusHistory(companyId, statusId, currentAdminId()));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isCompanyActive(Long companyId) {
+        CompanyStatusHistory last = companyStatusHistoryRepository
+                .findFirstByCompanyIdOrderByChangedAtDescIdDesc(companyId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour l'entreprise " + companyId));
+        return last.getStatusId().equals(referenceDataService.getId("activationStatuses", "ACTIVE"));
+    }
+
+    // ---------- FORMATEURS (ACTIVE / INACTIVE) ----------
+
+    @Transactional
+    public void changeTrainerStatus(Long trainerId, String statusCode) {
+        Short statusId = referenceDataService.getId("activationStatuses", statusCode);
+        trainerStatusHistoryRepository.save(new TrainerStatusHistory(trainerId, statusId, currentAdminId()));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isTrainerActive(Long trainerId) {
+        TrainerStatusHistory last = trainerStatusHistoryRepository
+                .findFirstByTrainerIdOrderByChangedAtDescIdDesc(trainerId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour le formateur " + trainerId));
+        return last.getStatusId().equals(referenceDataService.getId("activationStatuses", "ACTIVE"));
+    }
+
+    // ---------- FORMATIONS (DRAFT / PUBLISHED / ARCHIVED) ----------
+
+    @Transactional
+    public void changeTrainingStatus(Long trainingId, String statusCode) {
+        Short statusId = referenceDataService.getId("trainingStatuses", statusCode);
+        trainingStatusHistoryRepository.save(new TrainingStatusHistory(trainingId, statusId, currentAdminId()));
+    }
+
+    // Id du statut actuel (pour le DTO de détail)
+    @Transactional(readOnly = true)
+    public Short getTrainingStatusId(Long trainingId) {
+        return trainingStatusHistoryRepository
+                .findFirstByTrainingIdOrderByChangedAtDescIdDesc(trainingId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour la formation " + trainingId))
+                .getStatusId();
+    }
+
+    // Code du statut actuel (pour les règles de gestion : "DRAFT", "PUBLISHED", "ARCHIVED")
+    @Transactional(readOnly = true)
+    public String getTrainingStatusCode(Long trainingId) {
+        return referenceDataService.getCode("trainingStatuses", getTrainingStatusId(trainingId));
+    }
+
+    // ---------- LEARNING PATHS (DRAFT / PUBLISHED / ARCHIVED) ----------
+
+    @Transactional
+    public void changeLearningPathStatus(Long learningPathId, String statusCode) {
+        Short statusId = referenceDataService.getId("learningPathStatuses", statusCode);
+        learningPathStatusHistoryRepository.save(
+                new LearningPathStatusHistory(learningPathId, statusId, currentAdminId()));
+    }
+
+    // Id du statut actuel
+    @Transactional(readOnly = true)
+    public Short getLearningPathStatusId(Long learningPathId) {
+        return learningPathStatusHistoryRepository
+                .findFirstByLearningPathIdOrderByChangedAtDescIdDesc(learningPathId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour le parcours " + learningPathId))
+                .getStatusId();
+    }
+
+    // Code du statut actuel ("DRAFT", "PUBLISHED", "ARCHIVED")
+    @Transactional(readOnly = true)
+    public String getLearningPathStatusCode(Long learningPathId) {
+        return referenceDataService.getCode("learningPathStatuses", getLearningPathStatusId(learningPathId));
+    }
+
+    // ---------- ADMIN ----------
+
+    // À remplacer par l'admin connecté (étape authentification)
+    private Long currentAdminId() {
+        return null;
+    }
+}

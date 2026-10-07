@@ -1,137 +1,280 @@
 <script setup>
-import { ref, computed, toRaw } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
-import { targetRoleOptions } from '../../data/targetRoles'
+import { getErrorMessage, getFieldErrors } from '../../services/api'
+import { getReferences, getCompetencies } from '../../services/referenceService'
+import { getTraining, createTraining, updateTraining } from '../../services/trainingService'
 
 const route = useRoute()
 const router = useRouter()
-const formationsStore = useFormationsStore()
 
+// Création ou modification ? (il y a un id dans l'adresse en modification)
 const isEditMode = computed(() => !!route.params.id)
-const editingFormation = isEditMode.value ? formationsStore.getFormationById(route.params.id) : null
-const backLink = isEditMode.value ? `/formations/${route.params.id}` : '/formations'
 
+// ----- Sections ouvertes / fermées -----
 const step1Open = ref(true)
 const step2Open = ref(true)
 const step3Open = ref(true)
 
-const defaultForm = () => ({
+// ----- Listes venant de la base -----
+const refs = ref({
+  trainingCategories: [], deliveryModes: [], trainingLevels: [], trainerTypes: [], trainingStatuses: [],
+  targetRoles: [], competencyLevels: [], lessonTypes: [], attachmentTypes: []
+})
+const competences = ref([])
+
+// ----- Formulaire -----
+const emptyForm = () => ({
   title: '',
-  category: '',
+  categoryId: null,
   numberOfDays: '',
-  mode: '',
-  level: '',
-  provider: 'INTERNAL',
+  deliveryModeId: null,
+  levelId: null,
+  providerTypeId: null,
   maxParticipants: '',
-  targetPopulation: ['Junior Consultants'],
+  targetRoleIds: [],
   description: '',
   outline: '',
   outcomes: '',
-  competencies: [{ name: 'Business Acumen', level: 'INTERMEDIATE' }],
-  modules: [
-    {
-      id: 1,
-      title: 'Introduction Module',
-      lessons: [
-        {
-          id: 1,
-          title: 'Overview & Slides',
-          type: 'THEORY',
-          duration: 30,
-          expanded: true,
-          newExternalLink: '',
-          attachments: [
-            { name: 'Introduction_Slides.pptx', type: 'FILE', extension: 'PPTX' }
-          ]
-        }
-      ]
+  competencies: [],   // { competencyId, competencyLevelId }
+  modules: []         // { key, title, lessons: [...] }
+})
+
+const form = ref(emptyForm())
+const errorMessage = ref('')
+const fieldErrors = ref({})
+const saving = ref(false)
+
+// Informations de la formation modifiée, affichées en haut (statut, dates)
+const trainingInfo = ref(null)   // { statusId, createdAt, updatedAt }
+
+// Clé unique pour chaque module / leçon (sert à Vue pour les listes)
+let nextKey = 1
+
+// Id d'une valeur de référence à partir de son code (ex : 'THEORY')
+const idOf = (list, code) => list.find(item => item.code === code)?.id ?? null
+
+// ----- Chargement -----
+onMounted(async () => {
+  try {
+    refs.value = await getReferences()
+    competences.value = await getCompetencies()
+    if (isEditMode.value) {
+      const training = await getTraining(route.params.id)
+      fillForm(training)
+    } else {
+      form.value.providerTypeId = idOf(refs.value.trainerTypes, 'INTERNAL')
     }
-  ]
-})
-
-const form = ref(editingFormation ? structuredClone(toRaw(editingFormation)) : defaultForm())
-
-// Target Population
-const availableRoles = computed(() => {
-  return targetRoleOptions.filter(r => !form.value.targetPopulation.includes(r))
-})
-
-const draggedRole = ref(null)
-const handleDragStart = (role) => { draggedRole.value = role }
-const handleDropSelected = () => {
-  if (draggedRole.value && !form.value.targetPopulation.includes(draggedRole.value)) {
-    form.value.targetPopulation.push(draggedRole.value)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
   }
-  draggedRole.value = null
-}
-const selectTargetRole = (role) => {
-  if (!form.value.targetPopulation.includes(role)) form.value.targetPopulation.push(role)
-}
-const removeTargetRole = (role) => {
-  form.value.targetPopulation = form.value.targetPopulation.filter(r => r !== role)
+})
+
+// Remplit le formulaire avec une formation existante (API → formulaire)
+const fillForm = (training) => {
+  const competencies = []
+  for (const c of training.competencies) {
+    competencies.push({ competencyId: c.competencyId, competencyLevelId: c.competencyLevelId })
+  }
+
+  const modules = []
+  for (const m of training.modules) {
+    const lessons = []
+    for (const l of m.lessons) {
+      const attachments = []
+      for (const a of l.attachments) {
+        attachments.push({
+          attachmentTypeId: a.attachmentTypeId,
+          name: a.name,
+          fileExtension: a.fileExtension,
+          externalLink: a.externalLink
+        })
+      }
+      lessons.push({
+        key: nextKey++,
+        title: l.title,
+        lessonTypeId: l.lessonTypeId,
+        durationMinutes: l.durationMinutes,
+        expanded: false,
+        newExternalLink: '',
+        attachments
+      })
+    }
+    modules.push({ key: nextKey++, title: m.title, lessons })
+  }
+
+  form.value = {
+    title: training.title,
+    categoryId: training.categoryId,
+    numberOfDays: training.numberOfDays,
+    deliveryModeId: training.deliveryModeId,
+    levelId: training.levelId,
+    providerTypeId: training.providerTypeId,
+    maxParticipants: training.maxParticipants ?? '',
+    targetRoleIds: [...training.targetRoleIds],
+    description: training.description || '',
+    outline: training.outline || '',
+    outcomes: training.outcomes || '',
+    competencies,
+    modules
+  }
+
+  trainingInfo.value = {
+    statusId: training.statusId,
+    createdAt: training.createdAt,
+    updatedAt: training.updatedAt
+  }
 }
 
-// Helpers
-const totalLessons = computed(() => form.value.modules.reduce((acc, m) => acc + m.lessons.length, 0))
-const addCompetency = () => form.value.competencies.push({ name: '', level: '' })
-const removeCompetency = (i) => form.value.competencies.splice(i, 1)
+// ----- Affichage en haut : statut et dates -----
 
-const addModule = () => form.value.modules.push({ id: Date.now(), title: '', lessons: [] })
-const removeModule = (i) => form.value.modules.splice(i, 1)
+// Code du statut (DRAFT par défaut en création)
+const statusCode = computed(() => {
+  if (!trainingInfo.value) return 'DRAFT'
+  const status = refs.value.trainingStatuses.find(s => s.id === trainingInfo.value.statusId)
+  return status ? status.code : ''
+})
 
-const addLesson = (mi) => {
-  form.value.modules[mi].lessons.push({
-    id: Date.now(),
+// Date lisible, dans le fuseau de l'utilisateur
+const formatDate = (date) => new Date(date).toLocaleString()
+
+// ----- Public cible (glisser-déposer ou clic) -----
+const selectedRoles = computed(() =>
+  refs.value.targetRoles.filter(r => form.value.targetRoleIds.includes(r.id))
+)
+const availableRoles = computed(() =>
+  refs.value.targetRoles.filter(r => !form.value.targetRoleIds.includes(r.id))
+)
+
+const draggedRoleId = ref(null)
+const handleDragStart = (roleId) => { draggedRoleId.value = roleId }
+const handleDropSelected = () => {
+  if (draggedRoleId.value !== null) selectTargetRole(draggedRoleId.value)
+  draggedRoleId.value = null
+}
+const selectTargetRole = (roleId) => {
+  if (!form.value.targetRoleIds.includes(roleId)) form.value.targetRoleIds.push(roleId)
+}
+const removeTargetRole = (roleId) => {
+  form.value.targetRoleIds = form.value.targetRoleIds.filter(id => id !== roleId)
+}
+
+// ----- Compétences -----
+const addCompetency = () => form.value.competencies.push({ competencyId: null, competencyLevelId: null })
+const removeCompetency = (index) => form.value.competencies.splice(index, 1)
+
+// ----- Modules et leçons -----
+const totalLessons = computed(() => {
+  let total = 0
+  for (const mod of form.value.modules) total += mod.lessons.length
+  return total
+})
+
+const addModule = () => form.value.modules.push({ key: nextKey++, title: '', lessons: [] })
+const removeModule = (index) => form.value.modules.splice(index, 1)
+
+const addLesson = (mod) => {
+  mod.lessons.push({
+    key: nextKey++,
     title: '',
-    type: 'THEORY',
-    duration: 30,
+    lessonTypeId: idOf(refs.value.lessonTypes, 'THEORY'),
+    durationMinutes: 30,
     expanded: true,
     newExternalLink: '',
-    attachments: []
+    attachments: []   // { attachmentTypeId, name, fileExtension, externalLink }
   })
 }
-const removeLesson = (mi, li) => form.value.modules[mi].lessons.splice(li, 1)
+const removeLesson = (mod, index) => mod.lessons.splice(index, 1)
 
-// UPLOAD AND MANAGEMENT OF MATERIALS PER LESSON
-const handleFileUpload = (event, mi, li) => {
+// ----- Pièces jointes (sans import réel pour l'instant) -----
+
+// Fichier : on garde seulement son nom et son extension
+const handleFileSelect = (event, lesson) => {
   const file = event.target.files[0]
   if (file) {
-    const ext = file.name.split('.').pop().toUpperCase()
-    form.value.modules[mi].lessons[li].attachments.push({
+    lesson.attachments.push({
+      attachmentTypeId: idOf(refs.value.attachmentTypes, 'FILE'),
       name: file.name,
-      type: 'FILE',
-      extension: ext,
-      fileRef: file
+      fileExtension: file.name.split('.').pop().toUpperCase(),
+      externalLink: null
     })
     event.target.value = ''
   }
 }
 
-const addExternalLink = (mi, li) => {
-  const lesson = form.value.modules[mi].lessons[li]
-  if (lesson.newExternalLink && lesson.newExternalLink.trim()) {
+// Lien externe
+const addExternalLink = (lesson) => {
+  const link = lesson.newExternalLink.trim()
+  if (link) {
     lesson.attachments.push({
-      name: lesson.newExternalLink,
-      type: 'URL',
-      extension: 'LINK'
+      attachmentTypeId: idOf(refs.value.attachmentTypes, 'LINK'),
+      name: link,
+      fileExtension: null,
+      externalLink: link
     })
     lesson.newExternalLink = ''
   }
 }
 
-const removeAttachment = (mi, li, ai) => {
-  form.value.modules[mi].lessons[li].attachments.splice(ai, 1)
+const removeAttachment = (lesson, index) => lesson.attachments.splice(index, 1)
+
+// ----- Enregistrement -----
+
+// Nombre ou null si le champ est vide
+const toNumber = (value) => (value === '' || value === null ? null : Number(value))
+
+// Transforme le formulaire en données attendues par l'API (TrainingRequest)
+const buildRequest = () => {
+  const modules = []
+  for (const mod of form.value.modules) {
+    const lessons = []
+    for (const lesson of mod.lessons) {
+      lessons.push({
+        title: lesson.title,
+        lessonTypeId: lesson.lessonTypeId,
+        durationMinutes: toNumber(lesson.durationMinutes),
+        attachments: lesson.attachments
+      })
+    }
+    modules.push({ title: mod.title, lessons })
+  }
+
+  return {
+    title: form.value.title,
+    description: form.value.description || null,
+    categoryId: form.value.categoryId,
+    numberOfDays: toNumber(form.value.numberOfDays),
+    deliveryModeId: form.value.deliveryModeId,
+    levelId: form.value.levelId,
+    providerTypeId: form.value.providerTypeId,
+    maxParticipants: toNumber(form.value.maxParticipants),
+    outline: form.value.outline || null,
+    outcomes: form.value.outcomes || null,
+    targetRoleIds: form.value.targetRoleIds,
+    competencies: form.value.competencies,
+    modules
+  }
 }
 
-const handleSubmit = () => {
-  if (isEditMode.value) {
-    formationsStore.updateFormation({ ...form.value, id: Number(route.params.id) })
-    router.push(`/formations/${route.params.id}`)
-  } else {
-    formationsStore.addFormation(form.value)
+// Création ou modification, puis retour au catalogue
+const handleSubmit = async () => {
+  errorMessage.value = ''
+  fieldErrors.value = {}
+  saving.value = true
+  try {
+    if (isEditMode.value) {
+      await updateTraining(route.params.id, buildRequest())
+    } else {
+      await createTraining(buildRequest())
+    }
     router.push('/formations')
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    fieldErrors.value = getFieldErrors(error)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } finally {
+    saving.value = false
   }
 }
 </script>
@@ -139,6 +282,7 @@ const handleSubmit = () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
+        <!-- Top Bar -->
     <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none transition-colors">
@@ -148,33 +292,61 @@ const handleSubmit = () => {
           <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
             {{ isEditMode ? 'Edit Training' : 'Create New Training' }}
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
+          <!-- En modification : dates de création et de dernière modification -->
+          <p v-if="trainingInfo" class="hidden sm:block text-xs font-normal text-ink/60">
+            Created {{ formatDate(trainingInfo.createdAt) }} · Last updated {{ formatDate(trainingInfo.updatedAt) }}
+          </p>
+          <p v-else class="hidden sm:block text-xs font-normal text-ink/60">
             Define course metadata, attach lesson documents, type, duration and structure modules
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-3">
-        <span v-if="!isEditMode" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold/15 border border-gold/30 text-gold-dark text-xs font-bold">
-          <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
-          Draft
+        <!-- Statut réel de la formation (DRAFT en création) -->
+        <span
+          :class="{
+            'bg-primary/10 border-primary/30 text-primary': statusCode === 'PUBLISHED',
+            'bg-gold/15 border-gold/30 text-gold-dark': statusCode === 'DRAFT',
+            'bg-coral/10 border-coral/30 text-coral': statusCode === 'ARCHIVED'
+          }"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold"
+        >
+          <span
+            :class="{
+              'bg-primary': statusCode === 'PUBLISHED',
+              'bg-gold': statusCode === 'DRAFT',
+              'bg-coral': statusCode === 'ARCHIVED'
+            }"
+            class="w-1.5 h-1.5 rounded-full"
+          ></span>
+          {{ statusCode }}
         </span>
-        <RouterLink :to="backLink" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
+        <RouterLink to="/formations" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
           Back
         </RouterLink>
       </div>
     </header>
 
-    <!-- Contenu principal -->
     <main class="p-6 sm:p-10 max-w-5xl w-full mx-auto space-y-6">
+
+      <!-- Messages -->
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        <p>{{ errorMessage }}</p>
+        <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
+          <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
+        </ul>
+      </div>
+
+            <!-- Formation archivée : la modification la repassera en brouillon -->
+      <div v-if="statusCode === 'ARCHIVED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold rounded-lg p-4">
+        This training is archived. Saving your changes will move it back to DRAFT.
+      </div>
 
       <!-- SECTION 1 — BASIC INFORMATION -->
       <div class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
-        <button
-          @click="step1Open = !step1Open"
-          class="w-full flex items-center justify-between px-6 sm:px-8 py-5 hover:bg-cream/60 transition-colors cursor-pointer"
-        >
+        <button @click="step1Open = !step1Open" class="w-full flex items-center justify-between px-6 sm:px-8 py-5 hover:bg-cream/60 transition-colors cursor-pointer">
           <div class="flex items-center gap-3">
             <div class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">1</div>
             <div class="text-left">
@@ -182,9 +354,7 @@ const handleSubmit = () => {
               <p class="text-xs text-ink/50 mt-0.5">Course title, category, format and delivery setup</p>
             </div>
           </div>
-          <svg :class="step1Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-          </svg>
+          <svg :class="step1Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
 
         <div v-show="step1Open" class="px-6 sm:px-8 pb-8 space-y-6 border-t border-mist">
@@ -196,14 +366,9 @@ const handleSubmit = () => {
             </div>
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Category *</label>
-              <select v-model="form.category" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                <option value="">-- Select --</option>
-                <option>Sales</option>
-                <option>Technical</option>
-                <option>Leadership</option>
-                <option>Project Management</option>
-                <option>AI & Data</option>
-                <option>Compliance</option>
+              <select v-model="form.categoryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option :value="null">-- Select --</option>
+                <option v-for="c in refs.trainingCategories" :key="c.id" :value="c.id">{{ c.label }}</option>
               </select>
             </div>
           </div>
@@ -216,29 +381,22 @@ const handleSubmit = () => {
             </div>
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Mode *</label>
-              <select v-model="form.mode" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                <option value="">-- Select --</option>
-                <option value="FACE_TO_FACE">Face-to-Face</option>
-                <option value="VIRTUAL">Virtual</option>
-                <option value="HYBRID">Hybrid</option>
-                <option value="ELEARNING">E-Learning</option>
+              <select v-model="form.deliveryModeId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option :value="null">-- Select --</option>
+                <option v-for="m in refs.deliveryModes" :key="m.id" :value="m.id">{{ m.label }}</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Level *</label>
-              <select v-model="form.level" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                <option value="">-- Select --</option>
-                <option value="BEGINNER">Beginner</option>
-                <option value="INTERMEDIATE">Intermediate</option>
-                <option value="ADVANCED">Advanced</option>
-                <option value="EXPERT">Expert</option>
+              <select v-model="form.levelId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option :value="null">-- Select --</option>
+                <option v-for="l in refs.trainingLevels" :key="l.id" :value="l.id">{{ l.label }}</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Provider *</label>
-              <select v-model="form.provider" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                <option value="INTERNAL">Internal</option>
-                <option value="EXTERNAL">External</option>
+              <select v-model="form.providerTypeId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option v-for="p in refs.trainerTypes" :key="p.id" :value="p.id">{{ p.label }}</option>
               </select>
             </div>
             <div>
@@ -252,10 +410,7 @@ const handleSubmit = () => {
 
       <!-- SECTION 2 — PEDAGOGICAL DETAILS & TARGET AUDIENCE -->
       <div class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
-        <button
-          @click="step2Open = !step2Open"
-          class="w-full flex items-center justify-between px-6 sm:px-8 py-5 hover:bg-cream/60 transition-colors cursor-pointer"
-        >
+        <button @click="step2Open = !step2Open" class="w-full flex items-center justify-between px-6 sm:px-8 py-5 hover:bg-cream/60 transition-colors cursor-pointer">
           <div class="flex items-center gap-3">
             <div class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">2</div>
             <div class="text-left">
@@ -263,53 +418,36 @@ const handleSubmit = () => {
               <p class="text-xs text-ink/50 mt-0.5">Outlines, outcomes, competencies and audience selection</p>
             </div>
           </div>
-          <svg :class="step2Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-          </svg>
+          <svg :class="step2Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
 
         <div v-show="step2Open" class="px-6 sm:px-8 pb-8 space-y-6 border-t border-mist">
 
-          <!-- TARGET POPULATION -->
+          <!-- Public cible -->
           <div class="pt-6">
             <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-2">
               Target Population (Select or Drag roles into the container)
             </label>
 
-            <div
-              @dragover.prevent
-              @drop="handleDropSelected"
-              class="min-h-[60px] p-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 flex flex-wrap gap-2 items-center transition-all"
-            >
-              <span v-if="form.targetPopulation.length === 0" class="text-xs text-ink/40 italic">
+            <div @dragover.prevent @drop="handleDropSelected"
+              class="min-h-[60px] p-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 flex flex-wrap gap-2 items-center transition-all">
+              <span v-if="selectedRoles.length === 0" class="text-xs text-ink/40 italic">
                 Drag roles here or click from below to add to target audience...
               </span>
-
-              <div
-                v-for="role in form.targetPopulation"
-                :key="role"
-                draggable="true"
-                @dragstart="handleDragStart(role)"
-                class="bg-primary-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-xs cursor-grab active:cursor-grabbing"
-              >
-                <span>{{ role }}</span>
-                <button type="button" @click="removeTargetRole(role)" class="text-white/60 hover:text-white cursor-pointer">&times;</button>
+              <div v-for="role in selectedRoles" :key="role.id"
+                class="bg-primary-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-xs">
+                <span>{{ role.label }}</span>
+                <button type="button" @click="removeTargetRole(role.id)" class="text-white/60 hover:text-white cursor-pointer">&times;</button>
               </div>
             </div>
 
             <div class="mt-3">
               <p class="text-[11px] font-bold text-ink/50 uppercase tracking-wider mb-1.5">Available Roles:</p>
               <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="role in availableRoles"
-                  :key="role"
-                  type="button"
-                  draggable="true"
-                  @dragstart="handleDragStart(role)"
-                  @click="selectTargetRole(role)"
-                  class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1"
-                >
-                  <span>+</span> {{ role }}
+                <button v-for="role in availableRoles" :key="role.id" type="button" draggable="true"
+                  @dragstart="handleDragStart(role.id)" @click="selectTargetRole(role.id)"
+                  class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1">
+                  <span>+</span> {{ role.label }}
                 </button>
               </div>
             </div>
@@ -322,7 +460,7 @@ const handleSubmit = () => {
               class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none resize-none"/>
           </div>
 
-          <!-- Training Outline + Outcomes -->
+          <!-- Outline + Outcomes -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Training Outline</label>
@@ -330,180 +468,104 @@ const handleSubmit = () => {
                 class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none resize-none"/>
             </div>
             <div>
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Training Outcomes</label>
-              <textarea v-model="form.outcomes" rows="4" placeholder="• Identify key concepts&#10;• Apply framework"
+              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Training Outcomes (255 max)</label>
+              <textarea v-model="form.outcomes" rows="4" maxlength="255" placeholder="• Identify key concepts&#10;• Apply framework"
                 class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none resize-none"/>
             </div>
           </div>
 
-          <!-- Linked Competencies -->
+          <!-- Compétences -->
           <div class="border-t border-mist pt-4">
             <div class="flex items-center justify-between mb-3">
               <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Linked Competencies</p>
               <button type="button" @click="addCompetency" class="text-xs font-bold text-primary hover:underline cursor-pointer flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Add Competency
+                + Add Competency
               </button>
             </div>
 
             <div v-for="(comp, ci) in form.competencies" :key="ci" class="flex items-center gap-3 mb-2">
-              <select v-model="comp.name" class="flex-1 border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                <option value="">-- Competency --</option>
-                <option>Business Acumen</option>
-                <option>Leadership</option>
-                <option>AI Driven</option>
-                <option>AI Solution Architect</option>
-                <option>Project Management</option>
-                <option>Technical Expertise</option>
+              <select v-model="comp.competencyId" class="flex-1 border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option :value="null">-- Competency --</option>
+                <option v-for="c in competences" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
-              <select v-model="comp.level" class="w-36 border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                <option value="">-- Level --</option>
-                <option value="BASIC">Basic</option>
-                <option value="INTERMEDIATE">Intermediate</option>
-                <option value="ADVANCED">Advanced</option>
-                <option value="EXPERT">Expert</option>
+              <select v-model="comp.competencyLevelId" class="w-36 border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option :value="null">-- Level --</option>
+                <option v-for="l in refs.competencyLevels" :key="l.id" :value="l.id">{{ l.label }}</option>
               </select>
-              <button type="button" @click="removeCompetency(ci)" class="text-coral hover:opacity-80 p-1 cursor-pointer flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
+              <button type="button" @click="removeCompetency(ci)" class="text-coral hover:opacity-80 p-1 cursor-pointer flex-shrink-0">&times;</button>
             </div>
           </div>
-
         </div>
       </div>
 
       <!-- SECTION 3 — MODULES & LESSONS -->
       <div class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
-        <button
-          @click="step3Open = !step3Open"
-          class="w-full flex items-center justify-between px-6 sm:px-8 py-5 hover:bg-cream/60 transition-colors cursor-pointer"
-        >
+        <button @click="step3Open = !step3Open" class="w-full flex items-center justify-between px-6 sm:px-8 py-5 hover:bg-cream/60 transition-colors cursor-pointer">
           <div class="flex items-center gap-3">
             <div class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">3</div>
             <div class="text-left">
               <p class="text-sm font-bold text-primary-dark uppercase tracking-wider">3. Modules & Lessons (Attachments, Type & Duration)</p>
-              <p class="text-xs text-ink/50 mt-0.5">
-                {{ form.modules.length }} module{{ form.modules.length !== 1 ? 's' : '' }} ·
-                {{ totalLessons }} lesson{{ totalLessons !== 1 ? 's' : '' }}
-              </p>
+              <p class="text-xs text-ink/50 mt-0.5">{{ form.modules.length }} module(s) · {{ totalLessons }} lesson(s)</p>
             </div>
           </div>
-          <svg :class="step3Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-          </svg>
+          <svg :class="step3Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
 
         <div v-show="step3Open" class="border-t border-mist">
-          <div v-for="(mod, mi) in form.modules" :key="mod.id" class="border-b border-mist last:border-b-0">
+          <div v-for="(mod, mi) in form.modules" :key="mod.key" class="border-b border-mist last:border-b-0">
 
-            <!-- Header Module -->
+            <!-- En-tête du module -->
             <div class="flex items-center gap-3 px-6 sm:px-8 py-4 bg-cream">
-              <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                {{ mi + 1 }}
-              </span>
-              <input
-                v-model="mod.title"
-                type="text"
-                placeholder="Module title..."
-                class="flex-1 bg-transparent border-0 border-b border-dashed border-ink/30 focus:border-primary focus:outline-none text-sm font-semibold text-primary-dark py-0.5"
-              />
-              <button type="button" @click="addLesson(mi)" class="text-[10px] font-bold text-primary hover:underline cursor-pointer flex items-center gap-1">
-                + Add Lesson
-              </button>
-              <button type="button" @click="removeModule(mi)" class="p-1 text-coral cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
+              <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">{{ mi + 1 }}</span>
+              <input v-model="mod.title" type="text" placeholder="Module title..."
+                class="flex-1 bg-transparent border-0 border-b border-dashed border-ink/30 focus:border-primary focus:outline-none text-sm font-semibold text-primary-dark py-0.5"/>
+              <button type="button" @click="addLesson(mod)" class="text-[10px] font-bold text-primary hover:underline cursor-pointer">+ Add Lesson</button>
+              <button type="button" @click="removeModule(mi)" class="p-1 text-coral cursor-pointer text-sm font-bold">&times;</button>
             </div>
 
-            <!-- Lesson List -->
-            <div v-for="(lesson, li) in mod.lessons" :key="lesson.id" class="border-t border-mist/80">
+            <!-- Leçons -->
+            <div v-for="(lesson, li) in mod.lessons" :key="lesson.key" class="border-t border-mist/80">
               <div class="flex items-center gap-3 px-8 sm:px-12 py-3 bg-white">
-                <span class="text-[10px] font-bold text-ink/50 w-10 flex-shrink-0">
-                  {{ mi + 1 }}.{{ li + 1 }}
-                </span>
-
-                <input
-                  v-model="lesson.title"
-                  type="text"
-                  placeholder="Lesson title..."
-                  class="flex-1 bg-transparent border-b border-gray-200 text-xs font-semibold py-1 focus:outline-none focus:border-primary"
-                />
-
-                <button
-                  type="button"
-                  @click="lesson.expanded = !lesson.expanded"
-                  class="text-[11px] font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
-                >
+                <span class="text-[10px] font-bold text-ink/50 w-10 flex-shrink-0">{{ mi + 1 }}.{{ li + 1 }}</span>
+                <input v-model="lesson.title" type="text" placeholder="Lesson title..."
+                  class="flex-1 bg-transparent border-b border-gray-200 text-xs font-semibold py-1 focus:outline-none focus:border-primary"/>
+                <button type="button" @click="lesson.expanded = !lesson.expanded" class="text-[11px] font-bold text-primary hover:underline cursor-pointer">
                   {{ lesson.expanded ? 'Collapse' : 'Configure Type, Duration & Attachments' }}
-                  <svg :class="lesson.expanded ? 'rotate-180' : ''" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                  </svg>
                 </button>
-
-                <button type="button" @click="removeLesson(mi, li)" class="text-coral text-xs font-bold cursor-pointer hover:opacity-80 px-1">&times;</button>
+                <button type="button" @click="removeLesson(mod, li)" class="text-coral text-xs font-bold cursor-pointer hover:opacity-80 px-1">&times;</button>
               </div>
 
-              <!-- EXPANDED LESSON CONTENT -->
+              <!-- Détail de la leçon -->
               <div v-if="lesson.expanded" class="px-8 sm:px-16 pb-5 pt-3 space-y-4 bg-cream/30 border-t border-mist/40">
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-4 rounded-xl border border-mist shadow-xs">
                   <div>
-                    <label class="block text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-1">
-                      Lesson Type *
-                    </label>
-                    <select v-model="lesson.type" class="w-full border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-                      <option value="THEORY">Theory</option>
-                      <option value="PRACTICE">Practice</option>
-                      <option value="CASE_STUDY">Case Study</option>
-                      <option value="EXERCISE">Exercise</option>
-                      <option value="VIDEO">Video</option>
+                    <label class="block text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-1">Lesson Type *</label>
+                    <select v-model="lesson.lessonTypeId" class="w-full border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                      <option v-for="t in refs.lessonTypes" :key="t.id" :value="t.id">{{ t.label }}</option>
                     </select>
                   </div>
-
                   <div>
-                    <label class="block text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-1">
-                      Estimated Duration (minutes) *
-                    </label>
-                    <input
-                      v-model="lesson.duration"
-                      type="number"
-                      min="5"
-                      step="5"
-                      placeholder="e.g. 30"
-                      class="w-full border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none"
-                    />
+                    <label class="block text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-1">Estimated Duration (minutes) *</label>
+                    <input v-model="lesson.durationMinutes" type="number" min="5" step="5" placeholder="e.g. 30"
+                      class="w-full border border-mist rounded-lg p-2.5 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none"/>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div class="bg-white p-4 rounded-xl border border-mist shadow-xs space-y-2">
-                    <label class="block text-[11px] font-bold text-primary-dark uppercase">
-                      Upload Document Support (PPTX, PDF, DOCX, XLSX)
-                    </label>
-                    <input
-                      type="file"
-                      accept=".pdf,.pptx,.ppt,.docx,.doc,.xlsx,.xls"
-                      @change="handleFileUpload($event, mi, li)"
-                      class="block w-full text-xs text-ink file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"
-                    />
+                    <label class="block text-[11px] font-bold text-primary-dark uppercase">Document Support (PPTX, PDF, DOCX, XLSX)</label>
+                    <input type="file" accept=".pdf,.pptx,.ppt,.docx,.doc,.xlsx,.xls" @change="handleFileSelect($event, lesson)"
+                      class="block w-full text-xs text-ink file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"/>
+                    <p class="text-[10px] text-ink/40 italic">Only the file name is saved for now (real upload coming later).</p>
                   </div>
 
                   <div class="bg-white p-4 rounded-xl border border-mist shadow-xs space-y-2">
-                    <label class="block text-[11px] font-bold text-primary-dark uppercase">
-                      Add External Link (Video / Web Resource)
-                    </label>
+                    <label class="block text-[11px] font-bold text-primary-dark uppercase">Add External Link (Video / Web Resource)</label>
                     <div class="flex gap-2">
-                      <input
-                        v-model="lesson.newExternalLink"
-                        type="url"
-                        placeholder="https://..."
-                        class="flex-1 border border-mist rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        @click="addExternalLink(mi, li)"
-                        class="bg-primary text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary-dark transition-colors cursor-pointer"
-                      >
+                      <input v-model="lesson.newExternalLink" type="url" placeholder="https://..."
+                        class="flex-1 border border-mist rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+                      <button type="button" @click="addExternalLink(lesson)"
+                        class="bg-primary text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary-dark transition-colors cursor-pointer">
                         Add Link
                       </button>
                     </div>
@@ -512,32 +574,22 @@ const handleSubmit = () => {
 
                 <div>
                   <p class="text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-2">Attached Supports / Resources:</p>
-
                   <div v-if="lesson.attachments.length === 0" class="text-xs text-ink/40 italic">
                     No document or external link attached to this lesson yet.
                   </div>
-
                   <div class="flex flex-wrap gap-2">
-                    <div
-                      v-for="(att, ai) in lesson.attachments"
-                      :key="ai"
-                      class="bg-white border border-mist text-primary-dark text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2 shadow-xs"
-                    >
-                      <span v-if="att.type === 'FILE'">📄</span>
-                      <span v-else>🔗</span>
-
+                    <div v-for="(att, ai) in lesson.attachments" :key="ai"
+                      class="bg-white border border-mist text-primary-dark text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2 shadow-xs">
+                      <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
                       <div class="max-w-[200px] truncate">
                         <p class="font-bold truncate text-[11px]">{{ att.name }}</p>
-                        <p class="text-[9px] text-ink/50 uppercase">{{ att.extension || 'URL' }}</p>
+                        <p class="text-[9px] text-ink/50 uppercase">{{ att.fileExtension || 'LINK' }}</p>
                       </div>
-
-                      <button type="button" @click="removeAttachment(mi, li, ai)" class="text-coral font-bold text-sm hover:opacity-80 ml-1 cursor-pointer">&times;</button>
+                      <button type="button" @click="removeAttachment(lesson, ai)" class="text-coral font-bold text-sm hover:opacity-80 ml-1 cursor-pointer">&times;</button>
                     </div>
                   </div>
                 </div>
-
               </div>
-
             </div>
           </div>
 
@@ -552,14 +604,11 @@ const handleSubmit = () => {
 
       <!-- Actions -->
       <div class="flex items-center justify-between pt-2 pb-8">
-        <RouterLink :to="backLink" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">
-          Cancel
-        </RouterLink>
-        <div class="flex items-center gap-3">
-          <button type="button" @click="handleSubmit" class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer">
-            {{ isEditMode ? 'Update Training' : 'Create Training' }}
-          </button>
-        </div>
+        <RouterLink to="/formations" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">Cancel</RouterLink>
+        <button type="button" @click="handleSubmit" :disabled="saving"
+          class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50">
+          {{ saving ? 'Saving...' : (isEditMode ? 'Update Training' : 'Create Training') }}
+        </button>
       </div>
 
     </main>

@@ -1,0 +1,66 @@
+package com.spoonconsulting.lms.controller;
+
+import com.spoonconsulting.lms.dto.trainer.TrainerListDto;
+import com.spoonconsulting.lms.service.TrainerService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.spoonconsulting.lms.dto.trainer.ExternalTrainerRequest;
+import com.spoonconsulting.lms.dto.trainer.TrainerDetailDto;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.PatchMapping;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/trainers")
+@RequiredArgsConstructor
+public class TrainerController {
+
+    private final TrainerService trainerService;
+
+    // GET /api/trainers → liste des formateurs
+    @GetMapping
+    public List<TrainerListDto> getAll() {
+        return trainerService.getAll();
+    }
+
+    // GET /api/trainers/5 → détail du formateur 5
+    @GetMapping("/{id}")
+    public TrainerDetailDto getById(@PathVariable Long id) {
+        return trainerService.getById(id);
+    }
+
+    // POST /api/trainers/external → créer un formateur externe
+    @PostMapping("/external")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TrainerDetailDto createExternal(@Valid @RequestBody ExternalTrainerRequest request) {
+        return trainerService.createExternal(request);
+    }
+
+    // PUT /api/trainers/external/5 → modifier le formateur externe 5
+    @PutMapping("/external/{id}")
+    public TrainerDetailDto updateExternal(@PathVariable Long id,
+                                           @Valid @RequestBody ExternalTrainerRequest request) {
+        return trainerService.updateExternal(id, request);
+    }
+
+    // PATCH /api/trainers/5/deactivate → désactiver le formateur 5
+    @PatchMapping("/{id}/deactivate")
+    public TrainerDetailDto deactivate(@PathVariable Long id) {
+        return trainerService.setActive(id, false);
+    }
+
+    // PATCH /api/trainers/5/activate → réactiver le formateur 5
+    @PatchMapping("/{id}/activate")
+    public TrainerDetailDto activate(@PathVariable Long id) {
+        return trainerService.setActive(id, true);
+    }
+}

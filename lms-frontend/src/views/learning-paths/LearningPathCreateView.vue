@@ -1,56 +1,79 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
-import { useLearningPathsStore } from '../../stores/learningPaths'
+import { getErrorMessage, getFieldErrors } from '../../services/api'
+import { getTrainings } from '../../services/trainingService'
+import { createLearningPath } from '../../services/learningPathService'
 
-const router = useRouter()
-const formationsStore = useFormationsStore()
-const learningPathsStore = useLearningPathsStore()
+// ----- Formations venant de l'API -----
+const formations = ref([])
+const errorMessage = ref('')
+const fieldErrors = ref({})
+const successMessage = ref('')
+const saving = ref(false)
 
-const form = ref({
-  name: '',
-  description: '',
-  sections: [
-    { id: Date.now(), title: 'Section 1', formationIds: [] }
-  ]
+onMounted(async () => {
+  try {
+    formations.value = await getTrainings()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
 })
 
+// ----- Formulaire -----
+let nextKey = 1   // clé unique pour chaque section (sert à Vue pour les listes)
+
+const newSection = (number) => ({ key: nextKey++, title: `Section ${number}`, trainingIds: [] })
+const emptyForm = () => ({ name: '', description: '', sections: [newSection(1)] })
+
+const form = ref(emptyForm())
 const searchQuery = ref('')
 
-const publishedFormations = computed(() => formationsStore.formations.filter(f => f.status === 'PUBLISHED'))
+// Seules les formations publiées peuvent être ajoutées à un parcours
+const publishedFormations = computed(() => formations.value.filter(f => f.statusCode === 'PUBLISHED'))
 
-// A formation can only be used once across the whole path (across all sections)
-const usedFormationIds = computed(() => form.value.sections.flatMap(s => s.formationIds))
+// Toutes les formations déjà utilisées dans le parcours (toutes sections confondues)
+const usedTrainingIds = computed(() => {
+  const ids = []
+  for (const section of form.value.sections) {
+    ids.push(...section.trainingIds)
+  }
+  return ids
+})
 
+// Catalogue de droite : publiées, pas encore utilisées, filtrées par la recherche
 const availableFormations = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
   return publishedFormations.value.filter(f =>
-    !usedFormationIds.value.includes(f.id) &&
+    !usedTrainingIds.value.includes(f.id) &&
     (!query || f.title.toLowerCase().includes(query))
   )
 })
 
-const sectionFormations = (section) =>
-  section.formationIds.map(id => formationsStore.getFormationById(id)).filter(Boolean)
+// Formation à partir de son id
+const formationById = (id) => formations.value.find(f => f.id === id)
 
-const totalFormationsInPath = computed(() => usedFormationIds.value.length)
+// Formations d'une section, dans l'ordre
+const sectionFormations = (section) => section.trainingIds.map(formationById).filter(Boolean)
 
+const totalFormationsInPath = computed(() => usedTrainingIds.value.length)
+
+// Le bouton est actif si : un nom, au moins une section, chaque section a un titre et une formation
 const canSubmit = computed(() =>
   !!form.value.name.trim() &&
   form.value.sections.length > 0 &&
-  form.value.sections.every(s => s.title.trim() && s.formationIds.length > 0)
+  form.value.sections.every(s => s.title.trim() && s.trainingIds.length > 0)
 )
 
-// --- Sections ---
+// ----- Sections -----
 const addSection = () => {
-  form.value.sections.push({ id: Date.now(), title: `Section ${form.value.sections.length + 1}`, formationIds: [] })
+  form.value.sections.push(newSection(form.value.sections.length + 1))
 }
 const removeSection = (si) => {
   form.value.sections.splice(si, 1)
 }
 
+// Réordonner les sections (glisser-déposer des en-têtes)
 const reorderSectionFromIndex = ref(null)
 const handleSectionDragStart = (si) => {
   reorderSectionFromIndex.value = si
@@ -64,61 +87,80 @@ const handleSectionDrop = (toIdx) => {
   reorderSectionFromIndex.value = null
 }
 
-// --- Formations within sections (drag from the catalog, or move/reorder between sections) ---
-// draggedItem: { fromSectionIndex: null | number, formationId }
+// ----- Formations dans les sections -----
+// draggedItem : { fromSectionIndex: null (depuis le catalogue) ou numéro de section, trainingId }
 const draggedItem = ref(null)
 
-const handleCatalogDragStart = (formationId) => {
-  draggedItem.value = { fromSectionIndex: null, formationId }
+const handleCatalogDragStart = (trainingId) => {
+  draggedItem.value = { fromSectionIndex: null, trainingId }
 }
 
-const handleItemDragStart = (sectionIndex, itemIndex, formationId) => {
-  draggedItem.value = { fromSectionIndex: sectionIndex, formationId }
+const handleItemDragStart = (sectionIndex, trainingId) => {
+  draggedItem.value = { fromSectionIndex: sectionIndex, trainingId }
 }
 
-const addFormationByClick = (formationId) => {
+// Clic sur une formation du catalogue : ajout à la dernière section
+const addFormationByClick = (trainingId) => {
   if (form.value.sections.length === 0) addSection()
   const lastSection = form.value.sections[form.value.sections.length - 1]
-  if (!lastSection.formationIds.includes(formationId)) {
-    lastSection.formationIds.push(formationId)
+  if (!lastSection.trainingIds.includes(trainingId)) {
+    lastSection.trainingIds.push(trainingId)
   }
 }
 
+// Dépôt dans une section, à une position donnée
 const handleDropIntoSection = (targetSectionIndex, targetItemIndex) => {
   if (!draggedItem.value) return
-  const { fromSectionIndex, formationId } = draggedItem.value
+  const { fromSectionIndex, trainingId } = draggedItem.value
 
-  // Remove the formation from its original section if it was already there
+  // Si la formation venait d'une section, on la retire de cette section
   if (fromSectionIndex !== null) {
     const fromSection = form.value.sections[fromSectionIndex]
-    const idx = fromSection.formationIds.indexOf(formationId)
-    if (idx !== -1) fromSection.formationIds.splice(idx, 1)
+    const idx = fromSection.trainingIds.indexOf(trainingId)
+    if (idx !== -1) fromSection.trainingIds.splice(idx, 1)
   }
 
+  // On l'insère dans la section cible, à la bonne position
   const targetSection = form.value.sections[targetSectionIndex]
-  if (!targetSection.formationIds.includes(formationId)) {
-    const insertAt = Math.min(targetItemIndex, targetSection.formationIds.length)
-    targetSection.formationIds.splice(insertAt, 0, formationId)
+  if (!targetSection.trainingIds.includes(trainingId)) {
+    const insertAt = Math.min(targetItemIndex, targetSection.trainingIds.length)
+    targetSection.trainingIds.splice(insertAt, 0, trainingId)
   }
 
   draggedItem.value = null
 }
 
-const removeFormationFromSection = (sectionIndex, formationId) => {
+const removeFormationFromSection = (sectionIndex, trainingId) => {
   const section = form.value.sections[sectionIndex]
-  section.formationIds = section.formationIds.filter(id => id !== formationId)
+  section.trainingIds = section.trainingIds.filter(id => id !== trainingId)
 }
 
-const handleSubmit = () => {
-  if (!canSubmit.value) return
+// ----- Enregistrement -----
 
-  learningPathsStore.createLearningPath({
-    id: Date.now(),
-    name: form.value.name,
-    description: form.value.description,
-    sections: form.value.sections.map(s => ({ id: s.id, title: s.title, formationIds: [...s.formationIds] }))
-  })
-  router.push('/learning-paths')
+// Transforme le formulaire en données attendues par l'API (LearningPathRequest)
+const buildRequest = () => ({
+  name: form.value.name,
+  description: form.value.description || null,
+  sections: form.value.sections.map(s => ({ title: s.title, trainingIds: [...s.trainingIds] }))
+})
+
+const handleSubmit = async () => {
+  if (!canSubmit.value) return
+  errorMessage.value = ''
+  fieldErrors.value = {}
+  successMessage.value = ''
+  saving.value = true
+  try {
+    const id = await createLearningPath(buildRequest())
+    successMessage.value = `Learning path created as DRAFT (id ${id}).`
+    form.value = emptyForm()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    fieldErrors.value = getFieldErrors(error)
+  } finally {
+    saving.value = false
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 }
 </script>
 
@@ -150,7 +192,18 @@ const handleSubmit = () => {
     <!-- Form Content -->
     <main class="p-6 sm:p-10 max-w-6xl w-full mx-auto space-y-6">
 
-      <!-- STEP 1 - INFO -->
+      <!-- Messages -->
+      <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
+        {{ successMessage }}
+      </div>
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        <p>{{ errorMessage }}</p>
+        <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
+          <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
+        </ul>
+      </div>
+
+      <!-- ÉTAPE 1 : INFORMATIONS -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Path Information</h2>
@@ -167,7 +220,7 @@ const handleSubmit = () => {
         </div>
       </div>
 
-      <!-- STEP 2 - BUILD THE PATH (path on the left, catalog on the right) -->
+      <!-- ÉTAPE 2 : CONSTRUIRE LE PARCOURS -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Build the Path</h2>
@@ -176,19 +229,19 @@ const handleSubmit = () => {
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          <!-- LEFT: SECTIONS & SEQUENCE (like Modules & Lessons) -->
+          <!-- GAUCHE : SECTIONS ET ORDRE -->
           <div class="border border-mist rounded-xl overflow-hidden">
             <div class="px-4 py-3 bg-cream border-b border-mist">
               <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
-                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} formation{{ totalFormationsInPath !== 1 ? 's' : '' }})
+                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} formation(s))
               </p>
               <p class="text-[10px] text-ink/50 mt-0.5">Drag section headers to reorder sections</p>
             </div>
 
             <div class="max-h-[28rem] overflow-y-auto">
-              <div v-for="(section, si) in form.sections" :key="section.id" class="border-b border-mist last:border-b-0">
+              <div v-for="(section, si) in form.sections" :key="section.key" class="border-b border-mist last:border-b-0">
 
-                <!-- Section Header (draggable to reorder sections) -->
+                <!-- En-tête de section (glisser pour réordonner) -->
                 <div
                   draggable="true"
                   @dragstart="handleSectionDragStart(si)"
@@ -204,20 +257,20 @@ const handleSubmit = () => {
                     placeholder="Section title..."
                     class="flex-1 min-w-0 bg-transparent border-0 border-b border-dashed border-ink/30 focus:border-primary focus:outline-none text-xs font-semibold text-primary-dark py-0.5"
                   />
-                  <span class="text-[10px] font-bold text-ink/40 flex-shrink-0">{{ section.formationIds.length }}</span>
+                  <span class="text-[10px] font-bold text-ink/40 flex-shrink-0">{{ section.trainingIds.length }}</span>
                   <button type="button" @click="removeSection(si)" class="p-1 text-coral cursor-pointer flex-shrink-0">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                   </button>
                 </div>
 
-                <!-- Drop zone for this section's formations -->
+                <!-- Zone de dépôt des formations de la section -->
                 <div
                   @dragover.prevent
-                  @drop="handleDropIntoSection(si, section.formationIds.length)"
+                  @drop="handleDropIntoSection(si, section.trainingIds.length)"
                   class="px-4 py-3 space-y-2"
                 >
                   <div
-                    v-if="section.formationIds.length === 0"
+                    v-if="section.trainingIds.length === 0"
                     class="min-h-[3rem] flex items-center justify-center border-2 border-dashed border-primary/30 bg-primary/5 rounded-lg text-[10px] text-ink/40 italic px-2 text-center"
                   >
                     Drag a formation from the right, or click one.
@@ -227,7 +280,7 @@ const handleSubmit = () => {
                     v-for="(f, fi) in sectionFormations(section)"
                     :key="f.id"
                     draggable="true"
-                    @dragstart="handleItemDragStart(si, fi, f.id)"
+                    @dragstart="handleItemDragStart(si, f.id)"
                     @dragover.prevent
                     @drop.stop="handleDropIntoSection(si, fi)"
                     class="bg-cream border border-mist rounded-lg p-2.5 flex items-center gap-2 cursor-grab active:cursor-grabbing"
@@ -238,7 +291,7 @@ const handleSubmit = () => {
                     <span class="text-ink/30">⠿</span>
                     <div class="flex-1 min-w-0">
                       <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-                      <p class="text-[10px] text-ink/50">{{ f.category }} · {{ f.numberOfDays }} day(s)</p>
+                      <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)</p>
                     </div>
                     <button type="button" @click="removeFormationFromSection(si, f.id)" class="text-coral font-bold text-sm hover:opacity-80 cursor-pointer flex-shrink-0">
                       &times;
@@ -256,7 +309,7 @@ const handleSubmit = () => {
             </div>
           </div>
 
-          <!-- DROITE : CATALOGUE DISPONIBLE -->
+          <!-- DROITE : FORMATIONS PUBLIÉES DISPONIBLES -->
           <div class="border border-mist rounded-xl overflow-hidden flex flex-col">
             <div class="px-4 py-3 bg-cream border-b border-mist">
               <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">Available Formations (Published)</p>
@@ -286,7 +339,7 @@ const handleSubmit = () => {
                 <span class="text-ink/30">⠿</span>
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-                  <p class="text-[10px] text-ink/50">{{ f.category }} · {{ f.numberOfDays }} day(s)</p>
+                  <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)</p>
                 </div>
               </div>
             </div>
@@ -303,11 +356,11 @@ const handleSubmit = () => {
         <button
           type="button"
           @click="handleSubmit"
-          :disabled="!canSubmit"
-          :class="canSubmit ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
+          :disabled="!canSubmit || saving"
+          :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
           class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
         >
-          Create Learning Path
+          {{ saving ? 'Saving...' : 'Create Learning Path' }}
         </button>
       </div>
 

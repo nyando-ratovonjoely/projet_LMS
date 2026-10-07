@@ -1,0 +1,126 @@
+package com.spoonconsulting.lms.service;
+
+import com.spoonconsulting.lms.dto.learningpath.LearningPathRequest;
+import com.spoonconsulting.lms.dto.learningpath.LearningPathRequest.SectionRequest;
+import com.spoonconsulting.lms.entity.LearningPath;
+import com.spoonconsulting.lms.entity.LearningPathSection;
+import com.spoonconsulting.lms.entity.LearningPathSectionTraining;
+import com.spoonconsulting.lms.entity.Training;
+import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.exception.BusinessException;
+import com.spoonconsulting.lms.repository.LearningPathRepository;
+import com.spoonconsulting.lms.repository.TrainingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+public class LearningPathService {
+
+    private final LearningPathRepository learningPathRepository;
+    private final TrainingRepository trainingRepository;
+    private final StatusHistoryService statusHistoryService;
+    private final AuditService auditService;
+
+    // Création d'un parcours complet (au statut DRAFT), avec historique
+    @Transactional
+    public Long create(LearningPathRequest request) {
+        // 1. Règles métier sur les formations
+        checkTrainings(request.sections());
+
+        // 2. Remplir le parcours et ses sections
+        LearningPath path = new LearningPath();
+        path.setName(request.name().trim());
+        path.setDescription(request.description());
+        addSections(path, request.sections());
+
+        // 3. Enregistrer (les sections et leurs formations suivent grâce à la cascade)
+        LearningPath saved = learningPathRepository.save(path);
+
+        // 4. Statut de départ : DRAFT
+        statusHistoryService.changeLearningPathStatus(saved.getId(), "DRAFT");
+
+        // 5. Historique du contenu
+        auditService.logCreate(AuditedEntity.LEARNING_PATH, saved.getId(), snapshot(saved));
+
+        return saved.getId();
+    }
+
+    // ---------- RÈGLES MÉTIER ----------
+
+    // Chaque formation : une seule fois dans le parcours, elle doit exister et être publiée
+    private void checkTrainings(List<SectionRequest> sections) {
+        Set<Long> seen = new HashSet<>();
+        for (SectionRequest section : sections) {
+            for (Long trainingId : section.trainingIds()) {
+                // Règle : une seule fois dans tout le parcours
+                if (!seen.add(trainingId)) {
+                    throw new BusinessException("Une formation ne peut apparaître qu'une seule fois dans le parcours");
+                }
+
+                // Règle : la formation doit exister
+                Training training = trainingRepository.findById(trainingId)
+                        .orElseThrow(() -> new BusinessException("La formation " + trainingId + " n'existe pas"));
+
+                // Règle : la formation doit être publiée
+                if (!statusHistoryService.getTrainingStatusCode(trainingId).equals("PUBLISHED")) {
+                    throw new BusinessException("La formation « " + training.getTitle() + " » n'est pas publiée");
+                }
+            }
+        }
+    }
+
+    // ---------- REMPLISSAGE ----------
+
+    // Sections dans l'ordre du formulaire, et formations dans l'ordre de chaque section
+    private void addSections(LearningPath path, List<SectionRequest> sections) {
+        int sectionPosition = 1;
+        for (SectionRequest s : sections) {
+            LearningPathSection section = new LearningPathSection();
+            section.setLearningPath(path);
+            section.setTitle(s.title().trim());
+            section.setPosition(sectionPosition++);
+
+            int trainingPosition = 1;
+            for (Long trainingId : s.trainingIds()) {
+                section.getTrainings().add(new LearningPathSectionTraining(trainingId, trainingPosition++));
+            }
+            path.getSections().add(section);
+        }
+    }
+
+    // ---------- HISTORIQUE ----------
+
+    // "Photo" du parcours pour l'historique du contenu
+    private Map<String, String> snapshot(LearningPath path) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("name", path.getName());
+        values.put("description", path.getDescription());
+        values.put("structure", structureText(path));
+        return values;
+    }
+
+    // Structure en texte, ex : "Fondamentaux (Salesforce Basics, Data Model) | Approfondissement (Apex)"
+    private String structureText(LearningPath path) {
+        List<String> sections = new ArrayList<>();
+        for (LearningPathSection section : path.getSections()) {
+            List<String> titles = new ArrayList<>();
+            for (LearningPathSectionTraining item : section.getTrainings()) {
+                String title = trainingRepository.findById(item.getTrainingId())
+                        .map(training -> training.getTitle())
+                        .orElse("#" + item.getTrainingId());
+                titles.add(title);
+            }
+            sections.add(section.getTitle() + " (" + String.join(", ", titles) + ")");
+        }
+        return String.join(" | ", sections);
+    }
+}

@@ -119,3 +119,16 @@ PATCH http://localhost:8080/api/companies/999/deactivate
 
 ### 15. Historique
 GET http://localhost:8080/api/history/COMPANY/3
+
+
+### S1. Désactiver (200)
+PATCH http://localhost:8080/api/companies/3/deactivate
+
+### S2. Désactiver à nouveau (400 : déjà désactivée)
+PATCH http://localhost:8080/api/companies/3/deactivate
+
+### S3. Réactiver (200)
+PATCH http://localhost:8080/api/companies/3/activate
+
+### S4. Historique du contenu : ne doit PAS contenir de changement "active"
+GET http://localhost:8080/api/history/COMPANY/3

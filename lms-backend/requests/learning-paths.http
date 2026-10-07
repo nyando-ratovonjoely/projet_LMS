@@ -1,0 +1,45 @@
+### 1. Créer un parcours (201 → id)
+POST http://localhost:8080/api/learning-paths
+Content-Type: application/json
+
+{
+  "name": "Onboarding Consultant",
+  "description": "Parcours d'intégration des nouveaux consultants",
+  "sections": [
+    { "title": "Fondamentaux", "trainingIds": [1] },
+    { "title": "Approfondissement", "trainingIds": [2] }
+  ]
+}
+
+### 2. Section vide et nom vide (400 + détail)
+POST http://localhost:8080/api/learning-paths
+Content-Type: application/json
+
+{
+  "name": "",
+  "sections": [ { "title": "", "trainingIds": [] } ]
+}
+
+### 3. Même formation deux fois (400)
+POST http://localhost:8080/api/learning-paths
+Content-Type: application/json
+
+{
+  "name": "Doublon",
+  "sections": [
+    { "title": "A", "trainingIds": [1] },
+    { "title": "B", "trainingIds": [1] }
+  ]
+}
+
+### 4. Formation non publiée (400)
+POST http://localhost:8080/api/learning-paths
+Content-Type: application/json
+
+{
+  "name": "Non publiée",
+  "sections": [ { "title": "A", "trainingIds": [3] } ]
+}
+
+### 5. Historique du parcours créé (remplace 1 par l'id reçu au test 1)
+GET http://localhost:8080/api/history/LEARNING_PATH/1

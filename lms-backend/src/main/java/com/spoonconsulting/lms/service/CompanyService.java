@@ -33,6 +33,7 @@ public class CompanyService {
     private final CompanyRepository companyRepository;
     private final CountryRepository countryRepository;
     private final AuditService auditService;
+    private final StatusHistoryService statusHistoryService;
 
     // Liste de toutes les entreprises (via la vue v_company_list)
     @Transactional(readOnly = true)
@@ -49,7 +50,7 @@ public class CompanyService {
     public CompanyDetailDto getById(Long id) {
         Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
-        return CompanyDetailDto.from(company);
+        return CompanyDetailDto.from(company, statusHistoryService.isCompanyActive(id));
     }
 
     // Création d'une entreprise, avec historique
@@ -69,7 +70,10 @@ public class CompanyService {
         // 4. Historique : toutes les valeurs de départ
         auditService.logCreate(AuditedEntity.COMPANY, saved.getId(), snapshot(saved));
 
-        return CompanyDetailDto.from(saved);
+        // Statut de départ : ACTIVE (première ligne de l'historique des statuts)
+        statusHistoryService.changeCompanyStatus(saved.getId(), "ACTIVE");
+
+        return CompanyDetailDto.from(saved, true);
     }
 
     // Modification d'une entreprise, avec historique des champs modifiés
@@ -94,23 +98,22 @@ public class CompanyService {
         Map<String, String> after = snapshot(company);
         auditService.logUpdate(AuditedEntity.COMPANY, company.getId(), before, after);
 
-        return CompanyDetailDto.from(company);
+        return CompanyDetailDto.from(company, statusHistoryService.isCompanyActive(id));
     }
 
-    // Active ou désactive une entreprise, avec historique
+    // Active ou désactive une entreprise : ajoute une ligne dans l'historique des statuts
     @Transactional
     public CompanyDetailDto setActive(Long id, boolean active) {
         Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
 
-        Map<String, String> before = snapshot(company);
-        company.setActive(active);
-        companyRepository.save(company);
-        Map<String, String> after = snapshot(company);
+        // Règle : pas de changement vers le statut actuel
+        if (statusHistoryService.isCompanyActive(id) == active) {
+            throw new BusinessException(active ? "L'entreprise est déjà active" : "L'entreprise est déjà désactivée");
+        }
 
-        auditService.logUpdate(AuditedEntity.COMPANY, company.getId(), before, after);
-
-        return CompanyDetailDto.from(company);
+        statusHistoryService.changeCompanyStatus(id, active ? "ACTIVE" : "INACTIVE");
+        return CompanyDetailDto.from(company, active);
     }
 
     // Recopie les champs simples du formulaire dans l'entreprise
@@ -154,7 +157,6 @@ public class CompanyService {
         values.put("address", company.getAddress());
         values.put("countryId", AuditService.str(company.getCountryId()));
         values.put("brief", company.getBrief());
-        values.put("active", AuditService.str(company.getActive()));
         for (CompanyTaxId taxId : company.getTaxIds()) {
             values.put("taxId_" + taxId.getTaxIdTypeId(), taxId.getValue());
         }
