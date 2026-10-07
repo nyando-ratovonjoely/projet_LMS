@@ -1,9 +1,11 @@
 package com.spoonconsulting.lms.service;
 
 import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
+import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingStatusHistory;
 import com.spoonconsulting.lms.repository.status.CompanyStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.LearningPathStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class StatusHistoryService {
     private final TrainerStatusHistoryRepository trainerStatusHistoryRepository;
     private final TrainingStatusHistoryRepository trainingStatusHistoryRepository;
     private final ReferenceDataService referenceDataService;
+    private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
 
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
@@ -75,6 +78,30 @@ public class StatusHistoryService {
     @Transactional(readOnly = true)
     public String getTrainingStatusCode(Long trainingId) {
         return referenceDataService.getCode("trainingStatuses", getTrainingStatusId(trainingId));
+    }
+
+    // ---------- LEARNING PATHS (DRAFT / PUBLISHED / ARCHIVED) ----------
+
+    @Transactional
+    public void changeLearningPathStatus(Long learningPathId, String statusCode) {
+        Short statusId = referenceDataService.getId("learningPathStatuses", statusCode);
+        learningPathStatusHistoryRepository.save(
+                new LearningPathStatusHistory(learningPathId, statusId, currentAdminId()));
+    }
+
+    // Id du statut actuel
+    @Transactional(readOnly = true)
+    public Short getLearningPathStatusId(Long learningPathId) {
+        return learningPathStatusHistoryRepository
+                .findFirstByLearningPathIdOrderByChangedAtDescIdDesc(learningPathId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour le parcours " + learningPathId))
+                .getStatusId();
+    }
+
+    // Code du statut actuel ("DRAFT", "PUBLISHED", "ARCHIVED")
+    @Transactional(readOnly = true)
+    public String getLearningPathStatusCode(Long learningPathId) {
+        return referenceDataService.getCode("learningPathStatuses", getLearningPathStatusId(learningPathId));
     }
 
     // ---------- ADMIN ----------
