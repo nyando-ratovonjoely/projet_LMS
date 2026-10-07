@@ -3,8 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
-import { getSessions, cancelSession } from '../../services/sessionService'
-// ----- Données venant de l'API -----
+import { getSessions, cancelSession, replanSession } from '../../services/sessionService'// ----- Données venant de l'API -----
 const sessions = ref([])
 const deliveryModes = ref([])
 const sessionStatuses = ref([])
@@ -124,6 +123,19 @@ const confirmCancel = async (session) => {
 // Actions autorisées selon le statut
 const canEdit = (session) => session.statusCode === 'PLANNED'
 const canCancel = (session) => session.statusCode === 'PLANNED' || session.statusCode === 'IN_PROGRESS'
+
+// Replanifier une session annulée, puis recharger la liste
+const replan = async (session) => {
+  errorMessage.value = ''
+  try {
+    await replanSession(session.id)
+    sessions.value = await getSessions()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+const canReplan = (session) => session.statusCode === 'CANCELLED'
 </script>
 
 <template>
@@ -342,7 +354,15 @@ const canCancel = (session) => session.statusCode === 'PLANNED' || session.statu
             </div>
 
             <!-- Actions -->
-            <div v-else-if="canEdit(session) || canCancel(session)" class="pt-1 flex justify-end gap-3">
+            <!-- Actions -->
+            <div v-else-if="canEdit(session) || canCancel(session) || canReplan(session)" class="pt-1 flex justify-end gap-3">
+              <button
+                v-if="canReplan(session)"
+                @click="replan(session)"
+                class="bg-primary-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Replan
+              </button>
               <RouterLink
                 v-if="canEdit(session)"
                 :to="`/sessions/${session.id}/edit`"

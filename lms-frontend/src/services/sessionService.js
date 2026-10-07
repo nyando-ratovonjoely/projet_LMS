@@ -24,3 +24,7 @@ export async function updateSession(id, data) {
 export async function cancelSession(id, reason) {
   await api.patch(`/sessions/${id}/cancel`, { reason })
 }
+
+export async function replanSession(id) {
+  await api.patch(`/sessions/${id}/replan`)
+}

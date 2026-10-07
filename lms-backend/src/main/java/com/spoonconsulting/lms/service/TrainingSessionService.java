@@ -136,6 +136,24 @@ public class TrainingSessionService {
         statusHistoryService.changeSessionStatus(id, "CANCELLED", reason.trim());
     }
 
+        // Replanifie une session annulée (CANCELLED → PLANNED), autant de fois que nécessaire
+    @Transactional
+    public void replan(Long id) {
+        TrainingSession session = findSession(id);
+
+        // Règle 1 : seule une session annulée peut être replanifiée
+        if (!statusHistoryService.getSessionStatusCode(id).equals("CANCELLED")) {
+            throw new BusinessException("Seule une session annulée peut être replanifiée");
+        }
+
+        // Règle 2 : sa formation doit être encore publiée
+        if (!statusHistoryService.getTrainingStatusCode(session.getTrainingId()).equals("PUBLISHED")) {
+            throw new BusinessException("Impossible de replanifier : la formation de cette session n'est plus publiée");
+        }
+
+        statusHistoryService.changeSessionStatus(id, "PLANNED");
+    }
+    
     // ---------- RÈGLES MÉTIER ----------
 
     // Règle 1 : la formation doit exister et être publiée

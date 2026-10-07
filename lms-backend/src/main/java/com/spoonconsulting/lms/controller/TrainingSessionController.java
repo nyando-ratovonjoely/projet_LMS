@@ -56,4 +56,10 @@ public class TrainingSessionController {
     public void cancel(@PathVariable Long id, @Valid @RequestBody CancelSessionRequest request) {
         sessionService.cancel(id, request.reason());
     }
+
+    // PATCH /api/sessions/5/replan → replanifier la session 5 (après une annulation)
+    @PatchMapping("/{id}/replan")
+    public void replan(@PathVariable Long id) {
+        sessionService.replan(id);
+    }
 }

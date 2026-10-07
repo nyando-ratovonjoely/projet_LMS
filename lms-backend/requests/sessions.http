@@ -295,3 +295,36 @@ Content-Type: application/json
 
 ### 5.5 Vérifier : statusCode = CANCELLED et statusComment = "Formateur indisponible"
 GET {{baseUrl}}/sessions
+
+###############################################################
+# 6. REPLANIFICATION (CANCELLED → PLANNED)
+###############################################################
+
+### 6.1 Replanifier la session annulée (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+
+### 6.2 Replanifier à nouveau (400 : seule une session annulée peut être replanifiée)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+
+### 6.3 La session est de nouveau modifiable (200)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-24",
+  "endDate": "2026-11-25",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz"
+}
+
+### 6.4 Annuler une deuxième fois, avec un autre motif (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Salle occupée"
+}
+
+### 6.5 Replanifier une deuxième fois (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
