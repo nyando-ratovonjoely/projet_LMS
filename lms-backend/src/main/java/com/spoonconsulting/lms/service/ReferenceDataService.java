@@ -80,7 +80,7 @@ public class ReferenceDataService {
                 .getCode();
     }
 
-        // Toutes les salles, triées par nom
+    // Toutes les salles, triées par nom
     public List<RoomDto> getRooms() {
         List<RoomDto> result = new ArrayList<>();
         for (Room room : roomRepository.findAllByOrderByNameAsc()) {
