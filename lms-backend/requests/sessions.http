@@ -1,0 +1,53 @@
+### 1. Session en présentiel (201)
+POST http://localhost:8080/api/sessions
+Content-Type: application/json
+
+{
+  "trainingId": 10,
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": 1,
+  "maxParticipants": 15,
+  "countryId": 2,
+  "roomId": 1,
+  "trainerIds": []
+}
+
+### 2. Session virtuelle sans lien (400)
+POST http://localhost:8080/api/sessions
+Content-Type: application/json
+
+{
+  "trainingId": 10,
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-10",
+  "deliveryModeId": 2
+}
+
+### 3. Date de fin avant la date de début (400)
+POST http://localhost:8080/api/sessions
+Content-Type: application/json
+
+{
+  "trainingId": 10,
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-05",
+  "deliveryModeId": 2,
+  "meetingLink": "https://teams.microsoft.com/xyz"
+}
+
+### 4. Salle d'un autre pays (400) : roomId d'une salle de Madagascar avec countryId de Maurice
+POST http://localhost:8080/api/sessions
+Content-Type: application/json
+
+{
+  "trainingId": 10,
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": 1,
+  "countryId": 2,
+  "roomId": 3
+}
+
+### 5. Historique de la session créée (remplace 1 par l'id reçu au test 1)
+GET http://localhost:8080/api/history/TRAINING_SESSION/1

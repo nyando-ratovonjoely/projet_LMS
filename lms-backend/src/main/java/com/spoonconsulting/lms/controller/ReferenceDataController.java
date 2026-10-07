@@ -3,6 +3,7 @@ package com.spoonconsulting.lms.controller;
 import com.spoonconsulting.lms.dto.reference.CompetencyDto;
 import com.spoonconsulting.lms.dto.reference.CountryDto;
 import com.spoonconsulting.lms.dto.reference.ReferenceDto;
+import com.spoonconsulting.lms.dto.reference.RoomDto;
 import com.spoonconsulting.lms.service.ReferenceDataService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,5 +33,10 @@ public class ReferenceDataController {
     @GetMapping("/competencies")
     public List<CompetencyDto> getCompetencies() {
         return referenceDataService.getCompetencies();
+    }
+
+    @GetMapping("/rooms")
+    public List<RoomDto> getRooms() {
+        return referenceDataService.getRooms();
     }
 }

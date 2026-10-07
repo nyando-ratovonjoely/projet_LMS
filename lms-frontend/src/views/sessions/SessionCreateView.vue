@@ -1,52 +1,78 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
-import { useTrainersStore } from '../../stores/trainers'
-import { sessionCountryOptions, roomsByCountry } from '../../data/venues'
+import { getErrorMessage, getFieldErrors } from '../../services/api'
+import { getTrainings, getTraining } from '../../services/trainingService'
+import { getTrainers } from '../../services/trainerService'
+import { getReferences, getCountries, getRooms } from '../../services/referenceService'
+import { createSession } from '../../services/sessionService'
 
-const router = useRouter()
-const formationsStore = useFormationsStore()
-const trainersStore = useTrainersStore()
+// ----- Données venant de l'API -----
+const formations = ref([])       // catalogue (pour la recherche)
+const trainers = ref([])         // tous les formateurs
+const deliveryModes = ref([])    // modes (Face-to-Face, Virtual…)
+const countries = ref([])
+const rooms = ref([])
+const selectedFormation = ref(null)   // détail de la formation choisie
 
-const formatEnum = (value) => {
-  if (!value) return ''
-  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ')
-}
+const errorMessage = ref('')
+const fieldErrors = ref({})
+const successMessage = ref('')
+const saving = ref(false)
 
-const publishedFormations = computed(() => formationsStore.formations.filter(f => f.status === 'PUBLISHED'))
-const selectedFormation = computed(() => formationsStore.getFormationById(form.value.formationId) || null)
-
-const form = ref({
-  formationId: null,
-  startDate: '',
-  endDate: '',
-  mode: 'FACE_TO_FACE',
-  maxParticipants: '',
-  meetingLink: '',
-  country: 'Mauritius',
-  room: '',
-  assignedTrainerIds: []
-})
-
-// --- Venue (only for Face-to-Face / Hybrid) ---
-const roomOptions = computed(() => roomsByCountry[form.value.country] || [])
-
-// Resets the venue when switching back to Virtual/E-Learning
-watch(() => form.value.mode, (mode) => {
-  if (mode !== 'FACE_TO_FACE' && mode !== 'HYBRID') {
-    form.value.room = ''
+onMounted(async () => {
+  try {
+    formations.value = await getTrainings()
+    trainers.value = await getTrainers()
+    const references = await getReferences()
+    deliveryModes.value = references.deliveryModes
+    countries.value = await getCountries()
+    rooms.value = await getRooms()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
   }
 })
 
-// Clears the room if it no longer matches the new country's list
-watch(() => form.value.country, () => {
-  form.value.room = ''
+// ----- Formulaire -----
+const emptyForm = () => ({
+  trainingId: null,
+  startDate: '',
+  endDate: '',
+  deliveryModeId: null,
+  maxParticipants: '',
+  meetingLink: '',
+  countryId: null,
+  roomId: null,
+  trainerIds: []
+})
+const form = ref(emptyForm())
+
+// Code du mode choisi (FACE_TO_FACE, VIRTUAL, HYBRID, ELEARNING)
+const modeCode = computed(() => deliveryModes.value.find(m => m.id === form.value.deliveryModeId)?.code ?? '')
+
+// Présentiel ou hybride → lieu ; virtuel ou hybride → lien
+const needsVenue = computed(() => modeCode.value === 'FACE_TO_FACE' || modeCode.value === 'HYBRID')
+const needsLink = computed(() => modeCode.value === 'VIRTUAL' || modeCode.value === 'HYBRID')
+
+// ----- Lieu -----
+
+// Pays qui ont au moins une salle
+const venueCountries = computed(() =>
+  countries.value.filter(c => rooms.value.some(r => r.countryId === c.id))
+)
+
+// Salles du pays choisi
+const roomOptions = computed(() => rooms.value.filter(r => r.countryId === form.value.countryId))
+
+// Changement de pays → on vide la salle (elle n'est plus forcément valable)
+watch(() => form.value.countryId, () => {
+  form.value.roomId = null
 })
 
-// --- Formation search (no dropdown: there can be hundreds of formations) ---
+// ----- Recherche de la formation (pas de liste déroulante : il peut y en avoir des centaines) -----
 const formationSearchQuery = ref('')
+
+const publishedFormations = computed(() => formations.value.filter(f => f.statusCode === 'PUBLISHED'))
 
 const formationSearchResults = computed(() => {
   const query = formationSearchQuery.value.toLowerCase().trim()
@@ -54,36 +80,53 @@ const formationSearchResults = computed(() => {
   return publishedFormations.value.filter(f => f.title.toLowerCase().includes(query)).slice(0, 20)
 })
 
-const selectFormation = (formationId) => {
-  form.value.formationId = formationId
-  formationSearchQuery.value = ''
+// Choix d'une formation : on charge son détail pour pré-remplir le formulaire (tout reste modifiable)
+const selectFormation = async (trainingId) => {
+  errorMessage.value = ''
+  try {
+    const training = await getTraining(trainingId)
+    selectedFormation.value = training
+    form.value.trainingId = trainingId
+    form.value.deliveryModeId = training.deliveryModeId
+    form.value.maxParticipants = training.maxParticipants ?? ''
+    // Formateurs déjà affectés à la formation, s'ils sont actifs
+    form.value.trainerIds = trainers.value
+      .filter(t => training.trainerIds.includes(t.id) && t.active)
+      .map(t => t.id)
+    formationSearchQuery.value = ''
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
 }
 
 const clearFormation = () => {
-  form.value.formationId = null
+  selectedFormation.value = null
+  form.value.trainingId = null
+  form.value.trainerIds = []
 }
 
-// Pre-fills Mode / Max Participants / already-linked trainers, everything stays editable afterwards
-watch(() => form.value.formationId, (newId) => {
-  const f = formationsStore.getFormationById(newId)
-  if (f) {
-    form.value.mode = f.mode || 'FACE_TO_FACE'
-    form.value.maxParticipants = f.maxParticipants || ''
-    const linkedIds = f.assignedTrainerIds || []
-    form.value.assignedTrainerIds = trainersStore.trainers.filter(t => linkedIds.includes(t.id) && t.isActive).map(t => t.id)
-  }
-})
+// Libellé de la catégorie de la formation choisie (pris dans le catalogue)
+const selectedFormationCategory = computed(() =>
+  formations.value.find(f => f.id === form.value.trainingId)?.categoryLabel ?? ''
+)
 
-const batchLabel = computed(() => form.value.startDate ? `Batch ${form.value.startDate}` : '')
+// Nom de session calculé (non enregistré)
+const batchLabel = computed(() => (form.value.startDate ? `Batch ${form.value.startDate}` : ''))
 
-const canSubmit = computed(() => !!form.value.formationId && !!form.value.startDate && !!form.value.endDate && !!form.value.mode)
+// Bouton actif seulement si les champs obligatoires sont remplis
+const canSubmit = computed(() =>
+  !!form.value.trainingId && !!form.value.startDate && !!form.value.endDate && !!form.value.deliveryModeId &&
+  (!needsVenue.value || (!!form.value.countryId && !!form.value.roomId)) &&
+  (!needsLink.value || !!form.value.meetingLink.trim())
+)
 
-// --- Trainers: same suggestions (trainers already linked to the formation first) + "Others" search ---
-const availableTrainers = computed(() => trainersStore.trainers.filter(t => t.isActive && !form.value.assignedTrainerIds.includes(t.id)))
+// ----- Formateurs : ceux de la formation d'abord, puis "Others" avec recherche -----
+const availableTrainers = computed(() =>
+  trainers.value.filter(t => t.active && !form.value.trainerIds.includes(t.id))
+)
 
 const suggestedTrainers = computed(() => {
-  if (!selectedFormation.value) return availableTrainers.value.slice(0, 3)
-  const linkedIds = selectedFormation.value.assignedTrainerIds || []
+  const linkedIds = selectedFormation.value ? selectedFormation.value.trainerIds : []
   const linked = availableTrainers.value.filter(t => linkedIds.includes(t.id))
   const others = availableTrainers.value.filter(t => !linkedIds.includes(t.id))
   return [...linked, ...others].slice(0, 3)
@@ -105,33 +148,46 @@ const filteredOtherTrainers = computed(() => {
   )
 })
 
-const selectedTrainers = computed(() => trainersStore.trainers.filter(t => form.value.assignedTrainerIds.includes(t.id)))
+const selectedTrainers = computed(() => trainers.value.filter(t => form.value.trainerIds.includes(t.id)))
 
-const addTrainer = (trainerId) => {
-  form.value.assignedTrainerIds.push(trainerId)
-}
+const addTrainer = (trainerId) => form.value.trainerIds.push(trainerId)
 const removeTrainer = (trainerId) => {
-  form.value.assignedTrainerIds = form.value.assignedTrainerIds.filter(id => id !== trainerId)
+  form.value.trainerIds = form.value.trainerIds.filter(id => id !== trainerId)
 }
 
-const handleSubmit = () => {
+// ----- Enregistrement -----
+
+// Transforme le formulaire en données attendues par l'API (SessionRequest)
+const buildRequest = () => ({
+  trainingId: form.value.trainingId,
+  startDate: form.value.startDate,
+  endDate: form.value.endDate,
+  deliveryModeId: form.value.deliveryModeId,
+  maxParticipants: form.value.maxParticipants === '' ? null : Number(form.value.maxParticipants),
+  meetingLink: needsLink.value ? form.value.meetingLink : null,
+  countryId: needsVenue.value ? form.value.countryId : null,
+  roomId: needsVenue.value ? form.value.roomId : null,
+  trainerIds: form.value.trainerIds
+})
+
+const handleSubmit = async () => {
   if (!canSubmit.value) return
-
-  const session = {
-    id: Date.now(),
-    label: batchLabel.value,
-    startDate: form.value.startDate,
-    endDate: form.value.endDate,
-    mode: form.value.mode,
-    maxParticipants: form.value.maxParticipants,
-    meetingLink: form.value.meetingLink,
-    country: (form.value.mode === 'FACE_TO_FACE' || form.value.mode === 'HYBRID') ? form.value.country : '',
-    room: (form.value.mode === 'FACE_TO_FACE' || form.value.mode === 'HYBRID') ? form.value.room : '',
-    assignedTrainerIds: [...form.value.assignedTrainerIds]
+  errorMessage.value = ''
+  fieldErrors.value = {}
+  successMessage.value = ''
+  saving.value = true
+  try {
+    const id = await createSession(buildRequest())
+    successMessage.value = `Session created as PLANNED (id ${id}) — ${batchLabel.value}.`
+    form.value = emptyForm()
+    selectedFormation.value = null
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    fieldErrors.value = getFieldErrors(error)
+  } finally {
+    saving.value = false
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
-
-  formationsStore.addSession({ formationId: form.value.formationId, session })
-  router.push('/sessions')
 }
 </script>
 
@@ -163,7 +219,18 @@ const handleSubmit = () => {
     <!-- Form Content -->
     <main class="p-6 sm:p-10 max-w-3xl w-full mx-auto space-y-6">
 
-      <!-- STEP 1 - FORMATION -->
+      <!-- Messages -->
+      <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
+        {{ successMessage }}
+      </div>
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        <p>{{ errorMessage }}</p>
+        <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
+          <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
+        </ul>
+      </div>
+
+      <!-- ÉTAPE 1 : FORMATION -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Formation</h2>
@@ -191,7 +258,7 @@ const handleSubmit = () => {
               class="w-full text-left p-3 text-xs hover:bg-cream transition-colors cursor-pointer"
             >
               <p class="font-semibold text-primary-dark">{{ f.title }}</p>
-              <p class="text-[10px] text-ink/50 mt-0.5">{{ f.category }} · {{ formatEnum(f.mode) }}</p>
+              <p class="text-[10px] text-ink/50 mt-0.5">{{ f.categoryLabel }} · {{ f.deliveryModeLabel }}</p>
             </button>
           </div>
 
@@ -203,7 +270,7 @@ const handleSubmit = () => {
         <div v-else class="flex items-center justify-between bg-cream border border-mist rounded-lg p-3">
           <div>
             <p class="text-xs font-bold text-primary-dark">{{ selectedFormation.title }}</p>
-            <p class="text-[10px] text-ink/50">{{ selectedFormation.category }}</p>
+            <p class="text-[10px] text-ink/50">{{ selectedFormationCategory }}</p>
           </div>
           <button type="button" @click="clearFormation" class="text-xs font-bold text-primary hover:underline cursor-pointer">
             Change
@@ -211,7 +278,7 @@ const handleSubmit = () => {
         </div>
       </div>
 
-      <!-- STEP 2 - SESSION DETAILS -->
+      <!-- ÉTAPE 2 : DÉTAILS DE LA SESSION -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Session Details</h2>
@@ -229,18 +296,16 @@ const handleSubmit = () => {
           </div>
           <div>
             <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">End Date *</label>
-            <input v-model="form.endDate" type="date" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <input v-model="form.endDate" type="date" :min="form.startDate" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Mode *</label>
-            <select v-model="form.mode" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-              <option value="FACE_TO_FACE">Face-to-Face</option>
-              <option value="VIRTUAL">Virtual</option>
-              <option value="HYBRID">Hybrid</option>
-              <option value="ELEARNING">E-Learning</option>
+            <select v-model="form.deliveryModeId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <option :value="null">-- Select --</option>
+              <option v-for="m in deliveryModes" :key="m.id" :value="m.id">{{ m.label }}</option>
             </select>
           </div>
           <div>
@@ -249,37 +314,41 @@ const handleSubmit = () => {
           </div>
         </div>
 
-        <div v-if="form.mode === 'HYBRID'">
-          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Meeting Link</label>
+        <!-- Lien : virtuel ou hybride -->
+        <div v-if="needsLink">
+          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Meeting Link *</label>
           <input v-model="form.meetingLink" type="url" placeholder="https://..." class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
         </div>
 
-        <div v-if="form.mode === 'FACE_TO_FACE' || form.mode === 'HYBRID'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-mist">
+        <!-- Lieu : présentiel ou hybride -->
+        <div v-if="needsVenue" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-mist">
           <div class="pt-4">
             <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Country *</label>
-            <select v-model="form.country" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-              <option v-for="country in sessionCountryOptions" :key="country" :value="country">{{ country }}</option>
+            <select v-model="form.countryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <option :value="null">-- Select a country --</option>
+              <option v-for="c in venueCountries" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
           </div>
           <div class="pt-4">
             <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Room *</label>
-            <select v-if="roomOptions.length" v-model="form.room" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-              <option value="">-- Select a room --</option>
-              <option v-for="room in roomOptions" :key="room" :value="room">{{ room }}</option>
+            <select v-model="form.roomId" :disabled="!form.countryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-cream">
+              <option :value="null">-- Select a room --</option>
+              <option v-for="room in roomOptions" :key="room.id" :value="room.id">
+                {{ room.name }}{{ room.capacity ? ` (${room.capacity} seats)` : '' }}
+              </option>
             </select>
-            <input v-else v-model="form.room" type="text" placeholder="e.g. Main Conference Room" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
           </div>
         </div>
       </div>
 
-      <!-- STEP 3 - TRAINERS -->
+      <!-- ÉTAPE 3 : FORMATEURS -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">3. Assign Trainer(s)</h2>
           <p class="text-xs text-ink/50 mt-1">Optional — can also be assigned later from the session list</p>
         </div>
 
-        <div v-if="!form.formationId" class="text-xs text-ink/40 italic">
+        <div v-if="!form.trainingId" class="text-xs text-ink/40 italic">
           Select a formation first to see suggested trainers.
         </div>
 
@@ -352,11 +421,11 @@ const handleSubmit = () => {
         <button
           type="button"
           @click="handleSubmit"
-          :disabled="!canSubmit"
-          :class="canSubmit ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
+          :disabled="!canSubmit || saving"
+          :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
           class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
         >
-          Create Session
+          {{ saving ? 'Saving...' : 'Create Session' }}
         </button>
       </div>
 

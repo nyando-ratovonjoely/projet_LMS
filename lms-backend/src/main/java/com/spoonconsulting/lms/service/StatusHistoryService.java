@@ -3,10 +3,12 @@ package com.spoonconsulting.lms.service;
 import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
 import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
+import com.spoonconsulting.lms.entity.status.TrainingSessionStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingStatusHistory;
 import com.spoonconsulting.lms.repository.status.CompanyStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.LearningPathStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.TrainingSessionStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,7 +26,7 @@ public class StatusHistoryService {
     private final TrainingStatusHistoryRepository trainingStatusHistoryRepository;
     private final ReferenceDataService referenceDataService;
     private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
-
+    private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
     @Transactional
@@ -104,6 +106,25 @@ public class StatusHistoryService {
         return referenceDataService.getCode("learningPathStatuses", getLearningPathStatusId(learningPathId));
     }
 
+        // ---------- SESSIONS (PLANNED / IN_PROGRESS / COMPLETED / CANCELLED) ----------
+
+    @Transactional
+    public void changeSessionStatus(Long sessionId, String statusCode) {
+        Short statusId = referenceDataService.getId("sessionStatuses", statusCode);
+        trainingSessionStatusHistoryRepository.save(
+                new TrainingSessionStatusHistory(sessionId, statusId, currentAdminId()));
+    }
+
+    // Code du statut actuel d'une session
+    @Transactional(readOnly = true)
+    public String getSessionStatusCode(Long sessionId) {
+        Short statusId = trainingSessionStatusHistoryRepository
+                .findFirstBySessionIdOrderByChangedAtDescIdDesc(sessionId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour la session " + sessionId))
+                .getStatusId();
+        return referenceDataService.getCode("sessionStatuses", statusId);
+    }
+    
     // ---------- ADMIN ----------
 
     // À remplacer par l'admin connecté (étape authentification)

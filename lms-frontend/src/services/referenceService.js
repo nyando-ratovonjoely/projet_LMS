@@ -17,3 +17,9 @@ export async function getCompetencies() {
   const response = await api.get('/competencies')
   return response.data
 }
+
+// Salles de formation (avec leur pays et leur capacité)
+export async function getRooms() {
+  const response = await api.get('/rooms')
+  return response.data
+}
