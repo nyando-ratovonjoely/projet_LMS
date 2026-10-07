@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.spoonconsulting.lms.dto.learningpath.LearningPathListDto;
+import org.springframework.web.bind.annotation.GetMapping;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/learning-paths")
@@ -23,5 +26,11 @@ public class LearningPathController {
     @ResponseStatus(HttpStatus.CREATED)
     public Long create(@Valid @RequestBody LearningPathRequest request) {
         return learningPathService.create(request);
+    }
+
+    // GET /api/learning-paths → liste des parcours
+    @GetMapping
+    public List<LearningPathListDto> getAll() {
+        return learningPathService.getAll();
     }
 }

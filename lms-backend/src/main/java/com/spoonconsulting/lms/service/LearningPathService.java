@@ -1,5 +1,6 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.learningpath.LearningPathListDto;
 import com.spoonconsulting.lms.dto.learningpath.LearningPathRequest;
 import com.spoonconsulting.lms.dto.learningpath.LearningPathRequest.SectionRequest;
 import com.spoonconsulting.lms.entity.LearningPath;
@@ -7,7 +8,9 @@ import com.spoonconsulting.lms.entity.LearningPathSection;
 import com.spoonconsulting.lms.entity.LearningPathSectionTraining;
 import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.entity.view.LearningPathListView;
 import com.spoonconsulting.lms.exception.BusinessException;
+import com.spoonconsulting.lms.repository.LearningPathListViewRepository;
 import com.spoonconsulting.lms.repository.LearningPathRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +32,18 @@ public class LearningPathService {
     private final TrainingRepository trainingRepository;
     private final StatusHistoryService statusHistoryService;
     private final AuditService auditService;
+    private final LearningPathListViewRepository learningPathListViewRepository;
 
+    // Liste de tous les parcours (via la vue v_learning_path_list)
+    @Transactional(readOnly = true)
+    public List<LearningPathListDto> getAll() {
+        List<LearningPathListDto> result = new ArrayList<>();
+        for (LearningPathListView view : learningPathListViewRepository.findAllByOrderByUpdatedAtDesc()) {
+            result.add(LearningPathListDto.from(view));
+        }
+        return result;
+    }
+    
     // Création d'un parcours complet (au statut DRAFT), avec historique
     @Transactional
     public Long create(LearningPathRequest request) {
