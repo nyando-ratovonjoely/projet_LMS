@@ -1,5 +1,6 @@
 -- Vue de la liste des sessions :
 -- session + formation + mode + lieu + statut actuel (historique) + formateurs
+-- + commentaire du dernier changement de statut (ex : motif d'annulation)
 CREATE OR REPLACE VIEW v_session_list AS
 SELECT
     s.id,
@@ -27,7 +28,12 @@ SELECT
        JOIN trainer tr ON tr.id = st.trainer_id
       WHERE st.training_session_id = s.id) AS trainer_names,
     s.created_at,
-    s.updated_at
+    s.updated_at,
+    (SELECT h.comment
+       FROM training_session_status_history h
+      WHERE h.training_session_id = s.id
+      ORDER BY h.changed_at DESC, h.id DESC
+      LIMIT 1) AS status_comment
 FROM training_session s
 JOIN training t                  ON t.id = s.training_id
 JOIN delivery_mode dm            ON dm.id = s.delivery_mode_id

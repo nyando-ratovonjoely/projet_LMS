@@ -51,3 +51,35 @@ Content-Type: application/json
 
 ### 5. Historique de la session créée (remplace 1 par l'id reçu au test 1)
 GET http://localhost:8080/api/history/TRAINING_SESSION/1
+
+### 6. Détail
+GET http://localhost:8080/api/sessions/1
+
+### 7. Modifier (copie le corps du test 1 en changeant les dates) → 200
+PUT http://localhost:8080/api/sessions/1
+Content-Type: application/json
+
+{ ... le même JSON que le test 1, avec d'autres dates ... }
+
+### 8. Annuler sans motif (400)
+PATCH http://localhost:8080/api/sessions/1/cancel
+Content-Type: application/json
+
+{ "reason": "" }
+
+### 9. Annuler avec motif (200)
+PATCH http://localhost:8080/api/sessions/1/cancel
+Content-Type: application/json
+
+{ "reason": "Formateur indisponible" }
+
+### 10. Annuler à nouveau (400 : déjà annulée)
+PATCH http://localhost:8080/api/sessions/1/cancel
+Content-Type: application/json
+
+{ "reason": "Test" }
+
+### 11. Modifier une session annulée (400 : seule une session planifiée...)
+PUT http://localhost:8080/api/sessions/1
+Content-Type: application/json
+

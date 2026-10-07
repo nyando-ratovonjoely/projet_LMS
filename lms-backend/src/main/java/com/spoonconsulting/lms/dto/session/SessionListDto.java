@@ -27,7 +27,8 @@ public record SessionListDto(
         Long trainerCount,
         String trainerNames,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String statusComment
 ) {
     public static SessionListDto from(SessionListView view) {
         return new SessionListDto(view.getId(), view.getTrainingId(), view.getTrainingTitle(),
@@ -37,6 +38,6 @@ public record SessionListDto(
                 view.getCountryId(), view.getCountryName(), view.getRoomId(), view.getRoomName(),
                 view.getStatusId(), view.getStatusCode(), view.getStatusLabel(),
                 view.getTrainerCount(), view.getTrainerNames(),
-                view.getCreatedAt(), view.getUpdatedAt());
+                view.getCreatedAt(), view.getUpdatedAt(), view.getStatusComment());
     }
 }

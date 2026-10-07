@@ -36,8 +36,14 @@ public class TrainingSessionStatusHistory {
     private String comment;
 
     public TrainingSessionStatusHistory(Long sessionId, Short statusId, Long adminId) {
+        this(sessionId, statusId, adminId, null);
+    }
+
+    // Avec un commentaire (ex : motif d'annulation)
+    public TrainingSessionStatusHistory(Long sessionId, Short statusId, Long adminId, String comment) {
         this.sessionId = sessionId;
         this.statusId = statusId;
         this.adminId = adminId;
+        this.comment = comment;
     }
 }

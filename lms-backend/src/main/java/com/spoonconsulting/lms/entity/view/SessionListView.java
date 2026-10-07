@@ -79,4 +79,7 @@ public class SessionListView {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @Column(name = "status_comment")
+    private String statusComment;
 }
