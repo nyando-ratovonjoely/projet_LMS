@@ -1,42 +1,119 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useLearningPathsStore } from '../../stores/learningPaths'
-import { useFormationsStore } from '../../stores/formations'
+import { getErrorMessage } from '../../services/api'
+import { getReferences } from '../../services/referenceService'
+import { getTrainings } from '../../services/trainingService'
+import {
+  getLearningPaths, getLearningPath, publishLearningPath, archiveLearningPath
+} from '../../services/learningPathService'
 
-const learningPathsStore = useLearningPathsStore()
-const formationsStore = useFormationsStore()
+// ----- Données de la page -----
+const paths = ref([])        // parcours (liste)
+const trainings = ref([])    // formations (pour afficher les titres dans l'accordéon)
+const statuses = ref([])     // statuts des parcours (filtre)
+const details = ref({})      // détails déjà chargés : { idDuParcours: détail }
+const loading = ref(true)
+const errorMessage = ref('')
 
+// Au chargement : parcours, formations et statuts
+onMounted(async () => {
+  try {
+    paths.value = await getLearningPaths()
+    trainings.value = await getTrainings()
+    const references = await getReferences()
+    statuses.value = references.learningPathStatuses
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
+})
+
+// ----- Filtres -----
 const searchQuery = ref('')
+const selectedStatus = ref('ALL')   // 'ALL' = tous sauf les archivés
 
 const filteredPaths = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
-  if (!query) return learningPathsStore.learningPaths
-  return learningPathsStore.learningPaths.filter(p => p.name.toLowerCase().includes(query))
+  return paths.value.filter(p => {
+    const matchesSearch = !query || p.name.toLowerCase().includes(query)
+    const matchesStatus = selectedStatus.value === 'ALL'
+      ? p.statusCode !== 'ARCHIVED'
+      : p.statusCode === selectedStatus.value
+    return matchesSearch && matchesStatus
+  })
 })
 
-const sectionFormations = (section) => {
-  return section.formationIds
-    .map(id => formationsStore.getFormationById(id))
-    .filter(Boolean)
-}
+// ----- KPI -----
 
-const totalFormations = (path) => path.sections.reduce((acc, s) => acc + s.formationIds.length, 0)
+// Parcours non archivés
+const activePaths = computed(() => paths.value.filter(p => p.statusCode !== 'ARCHIVED'))
 
+// Nombre de formations DIFFÉRENTES utilisées dans les parcours non archivés
 const coveredFormationsCount = computed(() => {
   const ids = new Set()
-  learningPathsStore.learningPaths.forEach(p => p.sections.forEach(s => s.formationIds.forEach(id => ids.add(id))))
+  for (const path of activePaths.value) {
+    if (path.trainingIds) {
+      for (const id of path.trainingIds.split(',')) ids.add(id)
+    }
+  }
   return ids.size
 })
 
-// Accordion
-const openIds = ref(new Set())
-const isOpen = (id) => openIds.value.has(id)
-const toggleOpen = (id) => {
-  const next = new Set(openIds.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  openIds.value = next
+// ----- Accordéon -----
+const openIds = ref([])
+const isOpen = (id) => openIds.value.includes(id)
+
+// Ouvre ou ferme une carte ; à la première ouverture, on charge son détail
+const toggleOpen = async (id) => {
+  if (isOpen(id)) {
+    openIds.value = openIds.value.filter(openId => openId !== id)
+    return
+  }
+  openIds.value.push(id)
+  if (!details.value[id]) {
+    try {
+      details.value[id] = await getLearningPath(id)
+    } catch (error) {
+      errorMessage.value = getErrorMessage(error)
+    }
+  }
+}
+
+// Formation à partir de son id (pour afficher titre, catégorie, durée)
+const trainingById = (id) => trainings.value.find(t => t.id === id)
+
+// ----- Actions -----
+
+// Recharge la liste, et oublie le détail du parcours modifié (il sera rechargé)
+const reload = async (id) => {
+  paths.value = await getLearningPaths()
+  delete details.value[id]
+  if (isOpen(id)) details.value[id] = await getLearningPath(id)
+}
+
+const publish = async (path) => {
+  errorMessage.value = ''
+  try {
+    await publishLearningPath(path.id)
+    await reload(path.id)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+const archive = async (path) => {
+  if (!confirm(`Archive "${path.name}"? It will be hidden from the list and can be republished later.`)) {
+    return
+  }
+  errorMessage.value = ''
+  try {
+    await archiveLearningPath(path.id)
+    await reload(path.id)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
 }
 </script>
 
@@ -71,12 +148,17 @@ const toggleOpen = (id) => {
     <!-- Main Body -->
     <main class="p-6 sm:p-10 space-y-8 max-w-5xl w-full mx-auto">
 
+      <!-- Message d'erreur -->
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage }}
+      </div>
+
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Learning Paths</p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ learningPathsStore.learningPaths.length }}</p>
+            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activePaths.length }}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">🧭</div>
         </div>
@@ -90,8 +172,8 @@ const toggleOpen = (id) => {
         </div>
       </div>
 
-      <!-- Search Toolbar -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex items-center gap-3">
+      <!-- Recherche + filtre de statut -->
+      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div class="relative flex-1">
           <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -103,15 +185,22 @@ const toggleOpen = (id) => {
             class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
+        <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
+          <option value="ALL">All (except archived)</option>
+          <option v-for="s in statuses" :key="s.id" :value="s.code">{{ s.label }} Only</option>
+        </select>
       </div>
 
-      <!-- Learning Paths List (accordion cards) -->
+      <!-- Liste des parcours (accordéon) -->
       <div class="space-y-3">
-        <div v-if="learningPathsStore.learningPaths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+          Loading...
+        </div>
+        <div v-else-if="paths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
           No learning path created yet. Click "Create Learning Path" to build your first one.
         </div>
         <div v-else-if="filteredPaths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
-          No learning path matches your search.
+          No learning path matches your filters.
         </div>
 
         <div v-for="path in filteredPaths" :key="path.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
@@ -121,12 +210,24 @@ const toggleOpen = (id) => {
             class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer hover:bg-cream/50 transition-colors"
           >
             <div class="min-w-0">
-              <p class="text-sm font-bold text-primary-dark truncate">{{ path.name }}</p>
+              <div class="flex items-center gap-2">
+                <span
+                  :class="{
+                    'bg-primary/10 text-primary border-primary/30': path.statusCode === 'PUBLISHED',
+                    'bg-gold/15 text-gold-dark border-gold/30': path.statusCode === 'DRAFT',
+                    'bg-coral/10 text-coral border-coral/30': path.statusCode === 'ARCHIVED'
+                  }"
+                  class="px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider flex-shrink-0"
+                >
+                  {{ path.statusCode }}
+                </span>
+                <p class="text-sm font-bold text-primary-dark truncate">{{ path.name }}</p>
+              </div>
               <p v-if="path.description" class="text-xs text-ink/50 mt-0.5 truncate">{{ path.description }}</p>
             </div>
             <div class="flex items-center gap-3 flex-shrink-0">
               <span class="text-[10px] font-bold text-ink/50 uppercase">
-                {{ path.sections.length }} section(s) · {{ totalFormations(path) }} formation(s)
+                {{ path.sectionCount }} section(s) · {{ path.trainingCount }} formation(s) · {{ path.totalDays }} day(s)
               </span>
               <svg :class="isOpen(path.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -134,34 +235,60 @@ const toggleOpen = (id) => {
             </div>
           </button>
 
+          <!-- Contenu déplié : sections et formations -->
           <div v-if="isOpen(path.id)" class="px-5 pb-4 border-t border-mist/60 pt-3 space-y-4">
 
-            <div v-if="totalFormations(path) === 0" class="text-xs text-ink/40 italic">
-              None of the formations in this path exist anymore.
-            </div>
+            <div v-if="!details[path.id]" class="text-xs text-ink/40 italic">Loading...</div>
 
-            <div v-for="(section, si) in path.sections" :key="section.id" class="space-y-2">
-              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
-                {{ si + 1 }}. {{ section.title }}
-              </p>
-              <ol class="space-y-2">
-                <li v-for="(f, fi) in sectionFormations(section)" :key="f.id" class="flex items-center gap-3 bg-cream border border-mist rounded-lg px-3 py-2">
-                  <span class="w-6 h-6 rounded-md bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                    {{ si + 1 }}.{{ fi + 1 }}
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <RouterLink :to="`/formations/${f.id}`" class="text-xs font-semibold text-primary-dark hover:underline truncate text-left block">
-                      {{ f.title }}
-                    </RouterLink>
-                    <p class="text-[10px] text-ink/50">{{ f.category }} · {{ f.numberOfDays }} day(s)</p>
-                  </div>
-                </li>
-              </ol>
-            </div>
+            <template v-else>
+              <div v-for="(section, si) in details[path.id].sections" :key="section.id" class="space-y-2">
+                <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
+                  {{ si + 1 }}. {{ section.title }}
+                </p>
+                <ol class="space-y-2">
+                  <li v-for="(trainingId, fi) in section.trainingIds" :key="trainingId" class="flex items-center gap-3 bg-cream border border-mist rounded-lg px-3 py-2">
+                    <span class="w-6 h-6 rounded-md bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                      {{ si + 1 }}.{{ fi + 1 }}
+                    </span>
+                    <div v-if="trainingById(trainingId)" class="min-w-0 flex-1">
+                      <RouterLink :to="`/formations/${trainingId}`" class="text-xs font-semibold text-primary-dark hover:underline truncate text-left block">
+                        {{ trainingById(trainingId).title }}
+                      </RouterLink>
+                      <p class="text-[10px] text-ink/50">
+                        {{ trainingById(trainingId).categoryLabel }} · {{ trainingById(trainingId).numberOfDays }} day(s)
+                        <span v-if="trainingById(trainingId).statusCode !== 'PUBLISHED'" class="text-coral font-semibold">
+                          · {{ trainingById(trainingId).statusCode }}
+                        </span>
+                      </p>
+                    </div>
+                    <p v-else class="text-xs text-ink/40 italic">Unknown formation (#{{ trainingId }})</p>
+                  </li>
+                </ol>
+              </div>
+            </template>
 
-            <div class="pt-2 flex justify-end">
-              <button @click="learningPathsStore.deleteLearningPath(path.id)" class="text-coral text-xs font-semibold hover:underline cursor-pointer">
-                Delete this path
+            <!-- Actions -->
+            <div class="pt-2 flex justify-end gap-3">
+              <button
+                v-if="path.statusCode === 'DRAFT'"
+                @click="publish(path)"
+                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Publish
+              </button>
+              <button
+                v-if="path.statusCode === 'ARCHIVED'"
+                @click="publish(path)"
+                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Republish
+              </button>
+              <button
+                v-if="path.statusCode !== 'ARCHIVED'"
+                @click="archive(path)"
+                class="text-coral text-xs font-semibold hover:underline cursor-pointer"
+              >
+                Archive this path
               </button>
             </div>
           </div>
