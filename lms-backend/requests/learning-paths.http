@@ -43,3 +43,18 @@ Content-Type: application/json
 
 ### 5. Historique du parcours créé (remplace 1 par l'id reçu au test 1)
 GET http://localhost:8080/api/history/LEARNING_PATH/1
+
+### 6. Liste (avec trainingIds)
+GET http://localhost:8080/api/learning-paths
+
+### 7. Détail (sections et trainingIds dans l'ordre)
+GET http://localhost:8080/api/learning-paths/1
+
+### 8. Publier (200), puis à nouveau (400)
+PATCH http://localhost:8080/api/learning-paths/1/publish
+
+### 9. Archiver (200), puis à nouveau (400)
+PATCH http://localhost:8080/api/learning-paths/1/archive
+
+### 10. Republier (200)
+PATCH http://localhost:8080/api/learning-paths/1/publish

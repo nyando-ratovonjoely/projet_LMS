@@ -48,4 +48,7 @@ public class LearningPathListView {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @Column(name = "training_ids", columnDefinition = "text")
+    private String trainingIds;
 }

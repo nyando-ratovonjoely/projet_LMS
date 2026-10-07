@@ -17,12 +17,13 @@ public record LearningPathListDto(
         Long trainingCount,
         BigDecimal totalDays,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String trainingIds
 ) {
     public static LearningPathListDto from(LearningPathListView view) {
         return new LearningPathListDto(view.getId(), view.getName(), view.getDescription(),
                 view.getStatusId(), view.getStatusCode(), view.getStatusLabel(),
                 view.getSectionCount(), view.getTrainingCount(), view.getTotalDays(),
-                view.getCreatedAt(), view.getUpdatedAt());
+                view.getCreatedAt(), view.getUpdatedAt(), view.getTrainingIds());
     }
 }
