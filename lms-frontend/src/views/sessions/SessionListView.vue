@@ -3,8 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
-import { getSessions } from '../../services/sessionService'
-
+import { getSessions, cancelSession } from '../../services/sessionService'
 // ----- Données venant de l'API -----
 const sessions = ref([])
 const deliveryModes = ref([])
@@ -95,6 +94,36 @@ const statusClass = (code) => ({
   'bg-ink/10 text-ink/60 border-ink/20': code === 'COMPLETED',
   'bg-coral/10 text-coral border-coral/30': code === 'CANCELLED'
 })
+
+// ----- Annulation (motif saisi dans la carte) -----
+const cancellingId = ref(null)   // session dont le champ "motif" est ouvert
+const cancelReason = ref('')
+
+const openCancel = (session) => {
+  cancellingId.value = session.id
+  cancelReason.value = ''
+}
+
+const closeCancel = () => {
+  cancellingId.value = null
+  cancelReason.value = ''
+}
+
+// Annule la session, puis recharge la liste
+const confirmCancel = async (session) => {
+  errorMessage.value = ''
+  try {
+    await cancelSession(session.id, cancelReason.value)
+    sessions.value = await getSessions()
+    closeCancel()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// Actions autorisées selon le statut
+const canEdit = (session) => session.statusCode === 'PLANNED'
+const canCancel = (session) => session.statusCode === 'PLANNED' || session.statusCode === 'IN_PROGRESS'
 </script>
 
 <template>
@@ -281,6 +310,53 @@ const statusClass = (code) => ({
                   {{ name }}
                 </span>
               </div>
+            </div>
+                        <!-- Motif d'annulation -->
+            <div v-if="session.statusCode === 'CANCELLED' && session.statusComment" class="bg-coral/5 border border-coral/20 rounded-lg p-3">
+              <p class="text-[10px] font-bold text-coral uppercase tracking-wider">Cancellation Reason</p>
+              <p class="text-xs text-ink/80 mt-0.5">{{ session.statusComment }}</p>
+            </div>
+
+            <!-- Saisie du motif d'annulation -->
+            <div v-if="cancellingId === session.id" class="border border-coral/30 rounded-lg p-3 space-y-2">
+              <label class="block text-[10px] font-bold text-coral uppercase tracking-wider">Cancellation Reason *</label>
+              <textarea
+                v-model="cancelReason"
+                rows="2"
+                maxlength="255"
+                placeholder="e.g. Trainer unavailable, not enough participants..."
+                class="w-full border border-mist rounded-lg p-2.5 text-xs text-ink focus:ring-2 focus:ring-coral focus:outline-none resize-none"
+              ></textarea>
+              <div class="flex justify-end gap-2">
+                <button @click="closeCancel" class="text-xs font-semibold text-ink/60 hover:bg-cream px-3 py-1.5 rounded-lg cursor-pointer">
+                  Back
+                </button>
+                <button
+                  @click="confirmCancel(session)"
+                  :disabled="!cancelReason.trim()"
+                  class="bg-coral text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Confirm Cancellation
+                </button>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div v-else-if="canEdit(session) || canCancel(session)" class="pt-1 flex justify-end gap-3">
+              <RouterLink
+                v-if="canEdit(session)"
+                :to="`/sessions/${session.id}/edit`"
+                class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-3 py-1.5 rounded-lg cursor-pointer"
+              >
+                Edit
+              </RouterLink>
+              <button
+                v-if="canCancel(session)"
+                @click="openCancel(session)"
+                class="text-xs font-semibold text-coral hover:underline cursor-pointer"
+              >
+                Cancel session
+              </button>
             </div>
           </div>
         </div>

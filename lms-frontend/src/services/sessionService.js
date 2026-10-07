@@ -11,3 +11,16 @@ export async function getSessions() {
   const response = await api.get('/sessions')
   return response.data
 }
+
+export async function getSession(id) {
+  const response = await api.get(`/sessions/${id}`)
+  return response.data
+}
+
+export async function updateSession(id, data) {
+  await api.put(`/sessions/${id}`, data)
+}
+
+export async function cancelSession(id, reason) {
+  await api.patch(`/sessions/${id}/cancel`, { reason })
+}

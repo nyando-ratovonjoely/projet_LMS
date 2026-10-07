@@ -1,85 +1,297 @@
-### 1. Session en présentiel (201)
-POST http://localhost:8080/api/sessions
+###############################################################
+# Tests de l'API Sessions
+# Avant de lancer : adapte les variables ci-dessous à ta base
+#   - GET /api/trainings    → id d'une formation PUBLISHED et d'une DRAFT
+#   - GET /api/references   → ids des modes (liste deliveryModes)
+#   - GET /api/countries    → id de Maurice (MU)
+#   - GET /api/rooms        → id d'une salle de Maurice et d'une salle de Madagascar
+#   - GET /api/trainers     → id d'un formateur actif
+###############################################################
+
+@baseUrl = http://localhost:8080/api
+
+# Formations
+@trainingId = 1
+@draftTrainingId = 3
+
+# Modes (deliveryModes)
+@faceToFaceModeId = 1
+@virtualModeId = 2
+@hybridModeId = 3
+
+# Lieu
+@countryMU = 2
+@roomMU = 1
+@roomMG = 3
+
+# Formateur actif
+@trainerId = 3
+
+# Session à modifier / annuler (mets l'id reçu au test 1)
+@sessionId = 1
+
+
+###############################################################
+# 0. DONNÉES DE RÉFÉRENCE
+###############################################################
+
+### 0.1 Salles (avec leur pays et leur capacité)
+GET {{baseUrl}}/rooms
+
+
+###############################################################
+# 1. CRÉATION
+###############################################################
+
+### 1. Session en présentiel avec un formateur (201 → id)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
 {
-  "trainingId": 10,
+  "trainingId": {{trainingId}},
   "startDate": "2026-11-10",
   "endDate": "2026-11-11",
-  "deliveryModeId": 1,
+  "deliveryModeId": {{faceToFaceModeId}},
   "maxParticipants": 15,
-  "countryId": 2,
-  "roomId": 1,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": [{{trainerId}}]
+}
+
+### 1.2 Session virtuelle avec lien (201)
+POST {{baseUrl}}/sessions
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-20",
+  "endDate": "2026-11-20",
+  "deliveryModeId": {{virtualModeId}},
+  "maxParticipants": 30,
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc",
   "trainerIds": []
 }
 
-### 2. Session virtuelle sans lien (400)
-POST http://localhost:8080/api/sessions
+### 1.3 Session hybride (lien + lieu) (201)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
 {
-  "trainingId": 10,
+  "trainingId": {{trainingId}},
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-02",
+  "deliveryModeId": {{hybridModeId}},
+  "maxParticipants": 10,
+  "meetingLink": "https://zoom.us/j/123456",
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": []
+}
+
+
+###############################################################
+# 2. ERREURS DE CRÉATION
+###############################################################
+
+### 2.1 Champs obligatoires manquants (400 + fieldErrors)
+POST {{baseUrl}}/sessions
+Content-Type: application/json
+
+{
+  "maxParticipants": 0
+}
+
+### 2.2 Session virtuelle sans lien (400)
+POST {{baseUrl}}/sessions
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
   "startDate": "2026-11-10",
   "endDate": "2026-11-10",
-  "deliveryModeId": 2
+  "deliveryModeId": {{virtualModeId}}
 }
 
-### 3. Date de fin avant la date de début (400)
-POST http://localhost:8080/api/sessions
+### 2.3 Date de fin avant la date de début (400)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
 {
-  "trainingId": 10,
+  "trainingId": {{trainingId}},
   "startDate": "2026-11-10",
   "endDate": "2026-11-05",
-  "deliveryModeId": 2,
-  "meetingLink": "https://teams.microsoft.com/xyz"
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc"
 }
 
-### 4. Salle d'un autre pays (400) : roomId d'une salle de Madagascar avec countryId de Maurice
-POST http://localhost:8080/api/sessions
+### 2.4 Présentiel sans salle (400)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
 {
-  "trainingId": 10,
+  "trainingId": {{trainingId}},
   "startDate": "2026-11-10",
   "endDate": "2026-11-11",
-  "deliveryModeId": 1,
-  "countryId": 2,
-  "roomId": 3
+  "deliveryModeId": {{faceToFaceModeId}}
 }
 
-### 5. Historique de la session créée (remplace 1 par l'id reçu au test 1)
-GET http://localhost:8080/api/history/TRAINING_SESSION/1
-
-### 6. Détail
-GET http://localhost:8080/api/sessions/1
-
-### 7. Modifier (copie le corps du test 1 en changeant les dates) → 200
-PUT http://localhost:8080/api/sessions/1
+### 2.5 Salle d'un autre pays (400) : salle de Madagascar avec le pays Maurice
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
-{ ... le même JSON que le test 1, avec d'autres dates ... }
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "countryId": {{countryMU}},
+  "roomId": {{roomMG}}
+}
 
-### 8. Annuler sans motif (400)
-PATCH http://localhost:8080/api/sessions/1/cancel
+### 2.6 Plus de places que la capacité de la salle (400)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
-{ "reason": "" }
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "maxParticipants": 500,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}}
+}
 
-### 9. Annuler avec motif (200)
-PATCH http://localhost:8080/api/sessions/1/cancel
+### 2.7 Formation non publiée (400)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
-{ "reason": "Formateur indisponible" }
+{
+  "trainingId": {{draftTrainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-10",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc"
+}
 
-### 10. Annuler à nouveau (400 : déjà annulée)
-PATCH http://localhost:8080/api/sessions/1/cancel
+### 2.8 Formateur inexistant (400)
+POST {{baseUrl}}/sessions
 Content-Type: application/json
 
-{ "reason": "Test" }
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-10",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc",
+  "trainerIds": [999]
+}
 
-### 11. Modifier une session annulée (400 : seule une session planifiée...)
-PUT http://localhost:8080/api/sessions/1
+
+###############################################################
+# 3. LECTURE
+###############################################################
+
+### 3.1 Liste (statut, formateurs, lieu, statusComment)
+GET {{baseUrl}}/sessions
+
+### 3.2 Détail d'une session
+GET {{baseUrl}}/sessions/{{sessionId}}
+
+### 3.3 Session inexistante (404)
+GET {{baseUrl}}/sessions/999
+
+
+###############################################################
+# 4. MODIFICATION (session PLANNED uniquement)
+###############################################################
+
+### 4.1 Modifier les dates et les places (200)
+PUT {{baseUrl}}/sessions/{{sessionId}}
 Content-Type: application/json
 
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-17",
+  "endDate": "2026-11-18",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "maxParticipants": 12,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": [{{trainerId}}]
+}
+
+### 4.2 Passer en virtuel (le lieu est retiré automatiquement) (200)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-17",
+  "endDate": "2026-11-18",
+  "deliveryModeId": {{virtualModeId}},
+  "maxParticipants": 12,
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz",
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": [{{trainerId}}]
+}
+
+### 4.3 Changer de formation (400 : la formation d'une session ne peut pas être changée)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Content-Type: application/json
+
+{
+  "trainingId": {{draftTrainingId}},
+  "startDate": "2026-11-17",
+  "endDate": "2026-11-18",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz"
+}
+
+### 4.4 Historique du contenu (Create, puis Update avec les champs modifiés)
+GET {{baseUrl}}/history/TRAINING_SESSION/{{sessionId}}
+
+
+###############################################################
+# 5. ANNULATION
+###############################################################
+
+### 5.1 Annuler sans motif (400)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Content-Type: application/json
+
+{
+  "reason": ""
+}
+
+### 5.2 Annuler avec motif (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Formateur indisponible"
+}
+
+### 5.3 Annuler à nouveau (400 : déjà annulée)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Test"
+}
+
+### 5.4 Modifier une session annulée (400 : seule une session planifiée peut être modifiée)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-24",
+  "endDate": "2026-11-25",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz"
+}
+
+### 5.5 Vérifier : statusCode = CANCELLED et statusComment = "Formateur indisponible"
+GET {{baseUrl}}/sessions
