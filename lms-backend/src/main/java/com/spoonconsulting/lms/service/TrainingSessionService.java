@@ -1,16 +1,19 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.session.SessionListDto;
 import com.spoonconsulting.lms.dto.session.SessionRequest;
 import com.spoonconsulting.lms.entity.Room;
 import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.TrainingSession;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.entity.view.SessionListView;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.repository.RoomRepository;
 import com.spoonconsulting.lms.repository.TrainerRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import com.spoonconsulting.lms.repository.TrainingSessionRepository;
+import com.spoonconsulting.lms.repository.SessionListViewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +35,18 @@ public class TrainingSessionService {
     private final ReferenceDataService referenceDataService;
     private final StatusHistoryService statusHistoryService;
     private final AuditService auditService;
+    private final SessionListViewRepository sessionListViewRepository;
+
+
+    // Liste de toutes les sessions (via la vue v_session_list)
+    @Transactional(readOnly = true)
+    public List<SessionListDto> getAll() {
+        List<SessionListDto> result = new ArrayList<>();
+        for (SessionListView view : sessionListViewRepository.findAllByOrderByStartDateDesc()) {
+            result.add(SessionListDto.from(view));
+        }
+        return result;
+    }
 
     // Création d'une session (au statut PLANNED), avec historique
     @Transactional

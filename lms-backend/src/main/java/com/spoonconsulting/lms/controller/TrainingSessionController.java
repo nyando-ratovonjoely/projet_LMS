@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.spoonconsulting.lms.dto.session.SessionListDto;
+import org.springframework.web.bind.annotation.GetMapping;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/sessions")
@@ -23,5 +26,11 @@ public class TrainingSessionController {
     @ResponseStatus(HttpStatus.CREATED)
     public Long create(@Valid @RequestBody SessionRequest request) {
         return sessionService.create(request);
+    }
+
+    // GET /api/sessions → liste des sessions
+    @GetMapping
+    public List<SessionListDto> getAll() {
+        return sessionService.getAll();
     }
 }
