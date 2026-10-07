@@ -11,3 +11,16 @@ export async function getLearningPaths() {
   const response = await api.get('/learning-paths')
   return response.data
 }
+
+export async function getLearningPath(id) {
+  const response = await api.get(`/learning-paths/${id}`)
+  return response.data
+}
+
+export async function publishLearningPath(id) {
+  await api.patch(`/learning-paths/${id}/publish`)
+}
+
+export async function archiveLearningPath(id) {
+  await api.patch(`/learning-paths/${id}/archive`)
+}
