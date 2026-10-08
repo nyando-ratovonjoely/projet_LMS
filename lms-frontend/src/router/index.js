@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
-  { path: '/', redirect: '/trainers' },
+  { path: '/', redirect: '/dashboard' },
 
   { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
 
@@ -25,7 +25,7 @@ const routes = [
   { path: '/learning-paths', name: 'learning-path-list', component: () => import('../views/learning-paths/LearningPathListView.vue') },
   { path: '/learning-paths/new', name: 'learning-path-create', component: () => import('../views/learning-paths/LearningPathCreateView.vue') },
 
-  { path: '/:pathMatch(.*)*', redirect: '/trainers' }
+  { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]
 
 const router = createRouter({

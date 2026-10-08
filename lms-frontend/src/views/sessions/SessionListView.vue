@@ -3,7 +3,9 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
-import { getSessions, cancelSession, replanSession } from '../../services/sessionService'// ----- Données venant de l'API -----
+import { getSessions, cancelSession, replanSession } from '../../services/sessionService'
+
+// ----- Données venant de l'API -----
 const sessions = ref([])
 const deliveryModes = ref([])
 const sessionStatuses = ref([])
