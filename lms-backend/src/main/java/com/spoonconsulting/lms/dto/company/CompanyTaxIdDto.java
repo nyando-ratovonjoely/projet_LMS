@@ -10,11 +10,11 @@ import jakarta.validation.constraints.Size;
 // Sert à la fois pour l'envoi (détail) et la réception (formulaire)
 public record CompanyTaxIdDto(
 
-        @NotNull(message = "Le type d'identifiant est obligatoire")
+        @NotNull(message = "Identifier type is required")
         Long taxIdTypeId,
 
-        @NotBlank(message = "La valeur de l'identifiant est obligatoire")
-        @Size(max = 50, message = "50 caractères maximum")
+        @NotBlank(message = "Identifier value is required")
+        @Size(max = 50, message = "50 characters maximum")
         String value
 ) {
 

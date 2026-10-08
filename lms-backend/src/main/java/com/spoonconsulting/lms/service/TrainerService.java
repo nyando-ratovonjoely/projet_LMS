@@ -33,6 +33,7 @@ public class TrainerService {
     private final ReferenceDataService referenceDataService;
     private final AuditService auditService;
     private final StatusHistoryService statusHistoryService;
+
     // ---------- LECTURE ----------
 
     // Liste de tous les formateurs (via la vue v_trainer_list)
@@ -48,7 +49,7 @@ public class TrainerService {
     // Détail d'un formateur (erreur 404 s'il n'existe pas)
     @Transactional(readOnly = true)
     public TrainerDetailDto getById(Long id) {
-                return TrainerDetailDto.from(findTrainer(id), statusHistoryService.isTrainerActive(id));
+        return TrainerDetailDto.from(findTrainer(id), statusHistoryService.isTrainerActive(id));
     }
 
     // ---------- FORMATEUR EXTERNE ----------
@@ -84,7 +85,7 @@ public class TrainerService {
         // 1. Trouver le formateur, et vérifier que c'est bien un externe
         Trainer trainer = findTrainer(id);
         if (!trainer.getTrainerTypeId().equals(externalTypeId())) {
-            throw new BusinessException("Ce formateur n'est pas un formateur externe");
+            throw new BusinessException("This trainer is not an external trainer");
         }
 
         // 2. Règles métier
@@ -111,7 +112,7 @@ public class TrainerService {
 
         // Règle : pas de changement vers le statut actuel
         if (statusHistoryService.isTrainerActive(id) == active) {
-            throw new BusinessException(active ? "Le formateur est déjà actif" : "Le formateur est déjà désactivé");
+            throw new BusinessException(active ? "The trainer is already active" : "The trainer is already inactive");
         }
 
         statusHistoryService.changeTrainerStatus(id, active ? "ACTIVE" : "INACTIVE");
@@ -123,42 +124,42 @@ public class TrainerService {
     // Trouve un formateur ou lance une erreur 404
     private Trainer findTrainer(Long id) {
         return trainerRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Formateur", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer", id));
     }
 
     // Id du type EXTERNAL, lu dans la base (jamais écrit en dur)
-      private Short externalTypeId() {
-          return referenceDataService.getId("trainerTypes", "EXTERNAL");
-      }
+    private Short externalTypeId() {
+        return referenceDataService.getId("trainerTypes", "EXTERNAL");
+    }
 
     // Recopie les champs du formulaire dans le formateur
     private void copyFields(Trainer trainer, ExternalTrainerRequest request) {
         trainer.setFirstName(request.firstName().trim());
         trainer.setLastName(request.lastName().trim());
-        trainer.setEmail(request.email().trim());
+        trainer.setEmail(request.email().trim().toLowerCase());
         trainer.setPhone(request.phone());
         trainer.setCountryId(request.countryId());
         trainer.setCompanyId(request.companyId());
         trainer.setSpecialty(request.specialty().trim());
     }
 
-    // Règle : l'email ne doit pas être utilisé par un autre formateur
+    // Règle : l'email ne doit pas être utilisé par un autre formateur (majuscules ignorées)
     private void checkEmailIsFree(String email, Long currentTrainerId) {
         boolean used;
         if (currentTrainerId == null) {
-            used = trainerRepository.existsByEmail(email.trim());
+            used = trainerRepository.existsByEmailIgnoreCase(email.trim());
         } else {
-            used = trainerRepository.existsByEmailAndIdNot(email.trim(), currentTrainerId);
+            used = trainerRepository.existsByEmailIgnoreCaseAndIdNot(email.trim(), currentTrainerId);
         }
         if (used) {
-            throw new BusinessException("Cet email est déjà utilisé par un autre formateur");
+            throw new BusinessException("This email is already used by another trainer");
         }
     }
 
     // Règle : le pays doit exister
     private void checkCountry(Long countryId) {
         if (!countryRepository.existsById(countryId)) {
-            throw new BusinessException("Le pays choisi n'existe pas");
+            throw new BusinessException("The selected country does not exist");
         }
     }
 
@@ -166,12 +167,12 @@ public class TrainerService {
     // (sauf si c'est déjà l'entreprise actuelle du formateur)
     private void checkCompany(Long companyId, Long currentCompanyId) {
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new BusinessException("L'entreprise choisie n'existe pas"));
+                .orElseThrow(() -> new BusinessException("The selected company does not exist"));
 
         boolean isNewCompany = !companyId.equals(currentCompanyId);
         if (isNewCompany && !statusHistoryService.isCompanyActive(companyId)) {
-            throw new BusinessException("L'entreprise " + company.getName()
-                    + " est désactivée : impossible d'y rattacher un formateur");
+            throw new BusinessException("The company " + company.getName()
+                    + " is inactive: a trainer cannot be linked to it");
         }
     }
 

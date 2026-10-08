@@ -62,19 +62,6 @@ public class AuditService {
         }
     }
 
-    // Suppression : on garde la trace des dernières valeurs
-    @Transactional
-    public void logDelete(AuditedEntity entity, Long entityId, Map<String, String> oldValues) {
-        AdminActionHistory history = newHistory("DELETE", entity, entityId);
-        for (String field : oldValues.keySet()) {
-            String value = oldValues.get(field);
-            if (value != null) {
-                history.addFieldChange(field, value, null);
-            }
-        }
-        historyRepository.save(history);
-    }
-
     // Lecture de l'historique d'un élément (via la vue v_admin_action_history)
     @Transactional(readOnly = true)
     public List<HistoryDto> getHistory(AuditedEntity entity, Long entityId) {

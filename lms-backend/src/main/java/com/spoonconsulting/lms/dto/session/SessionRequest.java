@@ -10,22 +10,22 @@ import java.util.List;
 // Données envoyées par le formulaire de session
 public record SessionRequest(
 
-        @NotNull(message = "La formation est obligatoire")
+        @NotNull(message = "Training is required")
         Long trainingId,
 
-        @NotNull(message = "La date de début est obligatoire")
+        @NotNull(message = "Start date is required")
         LocalDate startDate,
 
-        @NotNull(message = "La date de fin est obligatoire")
+        @NotNull(message = "End date is required")
         LocalDate endDate,
 
-        @NotNull(message = "Le mode est obligatoire")
+        @NotNull(message = "Delivery mode is required")
         Short deliveryModeId,
 
-        @Min(value = 1, message = "Le nombre de places doit être d'au moins 1")
+        @Min(value = 1, message = "Number of seats must be at least 1")
         Integer maxParticipants,
 
-        @Size(max = 500, message = "Lien : 500 caractères maximum")
+        @Size(max = 500, message = "Link: 500 characters maximum")
         String meetingLink,
 
         Long countryId,

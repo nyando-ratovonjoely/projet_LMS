@@ -90,15 +90,15 @@ public class LearningPathService {
 
         // Règle 1 : il ne doit pas être déjà publié
         if (statusHistoryService.getLearningPathStatusCode(id).equals("PUBLISHED")) {
-            throw new BusinessException("Ce parcours est déjà publié");
+            throw new BusinessException("This learning path is already published");
         }
 
         // Règle 2 : toutes ses formations doivent encore être publiées
         for (LearningPathSection section : path.getSections()) {
             for (LearningPathSectionTraining item : section.getTrainings()) {
                 if (!statusHistoryService.getTrainingStatusCode(item.getTrainingId()).equals("PUBLISHED")) {
-                    throw new BusinessException("Impossible de publier : la formation « "
-                            + trainingTitle(item.getTrainingId()) + " » n'est plus publiée");
+                    throw new BusinessException("Cannot publish: the training \""
+                            + trainingTitle(item.getTrainingId()) + "\" is no longer published");
                 }
             }
         }
@@ -113,7 +113,7 @@ public class LearningPathService {
 
         // Règle : il ne doit pas être déjà archivé
         if (statusHistoryService.getLearningPathStatusCode(id).equals("ARCHIVED")) {
-            throw new BusinessException("Ce parcours est déjà archivé");
+            throw new BusinessException("This learning path is already archived");
         }
 
         statusHistoryService.changeLearningPathStatus(id, "ARCHIVED");
@@ -128,16 +128,16 @@ public class LearningPathService {
             for (Long trainingId : section.trainingIds()) {
                 // Règle : une seule fois dans tout le parcours
                 if (!seen.add(trainingId)) {
-                    throw new BusinessException("Une formation ne peut apparaître qu'une seule fois dans le parcours");
+                    throw new BusinessException("A training can appear only once in the learning path");
                 }
 
                 // Règle : la formation doit exister
                 Training training = trainingRepository.findById(trainingId)
-                        .orElseThrow(() -> new BusinessException("La formation " + trainingId + " n'existe pas"));
+                        .orElseThrow(() -> new BusinessException("The training " + trainingId + " does not exist"));
 
                 // Règle : la formation doit être publiée
                 if (!statusHistoryService.getTrainingStatusCode(trainingId).equals("PUBLISHED")) {
-                    throw new BusinessException("La formation « " + training.getTitle() + " » n'est pas publiée");
+                    throw new BusinessException("The training \"" + training.getTitle() + "\" is not published");
                 }
             }
         }
@@ -191,7 +191,7 @@ public class LearningPathService {
     // Trouve un parcours ou lance une erreur 404
     private LearningPath findLearningPath(Long id) {
         return learningPathRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Parcours", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Learning path", id));
     }
 
     // Titre d'une formation (ou "#id" si elle n'existe plus)

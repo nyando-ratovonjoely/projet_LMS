@@ -21,9 +21,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -49,7 +51,7 @@ public class CompanyService {
     @Transactional(readOnly = true)
     public CompanyDetailDto getById(Long id) {
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Company", id));
         return CompanyDetailDto.from(company, statusHistoryService.isCompanyActive(id));
     }
 
@@ -57,6 +59,7 @@ public class CompanyService {
     @Transactional
     public CompanyDetailDto create(CompanyRequest request) {
         // 1. Règles métier
+        checkEmailIsFree(request.email(), null);
         checkCountryAndTaxIds(request);
 
         // 2. Remplir la nouvelle entreprise
@@ -81,9 +84,10 @@ public class CompanyService {
     public CompanyDetailDto update(Long id, CompanyRequest request) {
         // 1. Trouver l'entreprise
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Company", id));
 
         // 2. Règles métier
+        checkEmailIsFree(request.email(), id);
         checkCountryAndTaxIds(request);
 
         // 3. Photo avant
@@ -105,11 +109,11 @@ public class CompanyService {
     @Transactional
     public CompanyDetailDto setActive(Long id, boolean active) {
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Company", id));
 
         // Règle : pas de changement vers le statut actuel
         if (statusHistoryService.isCompanyActive(id) == active) {
-            throw new BusinessException(active ? "L'entreprise est déjà active" : "L'entreprise est déjà désactivée");
+            throw new BusinessException(active ? "The company is already active" : "The company is already inactive");
         }
 
         statusHistoryService.changeCompanyStatus(id, active ? "ACTIVE" : "INACTIVE");
@@ -119,7 +123,7 @@ public class CompanyService {
     // Recopie les champs simples du formulaire dans l'entreprise
     private void copyFields(Company company, CompanyRequest request) {
         company.setName(request.name().trim());
-        company.setEmail(request.email().trim());
+        company.setEmail(request.email().trim().toLowerCase());
         company.setPhone(request.phone());
         company.setAddress(request.address());
         company.setCountryId(request.countryId());
@@ -129,12 +133,17 @@ public class CompanyService {
     // Règles métier : le pays existe, et chaque identifiant fiscal appartient à ce pays
     private void checkCountryAndTaxIds(CompanyRequest request) {
         Country country = countryRepository.findById(request.countryId())
-                .orElseThrow(() -> new BusinessException("Le pays choisi n'existe pas"));
+                .orElseThrow(() -> new BusinessException("The selected country does not exist"));
 
         if (request.taxIds() == null) {
             return;
         }
+        Set<Long> seen = new HashSet<>();
         for (CompanyTaxIdDto taxId : request.taxIds()) {
+            // Règle : un seul identifiant fiscal par type
+            if (!seen.add(taxId.taxIdTypeId())) {
+                throw new BusinessException("The same tax identifier type cannot be added twice");
+            }
             boolean belongsToCountry = false;
             for (TaxIdType type : country.getTaxIdTypes()) {
                 if (type.getId().equals(taxId.taxIdTypeId())) {
@@ -142,9 +151,22 @@ public class CompanyService {
                 }
             }
             if (!belongsToCountry) {
-                throw new BusinessException("L'identifiant fiscal " + taxId.taxIdTypeId()
-                        + " ne correspond pas au pays " + country.getName());
+                throw new BusinessException("The tax identifier type " + taxId.taxIdTypeId()
+                        + " does not belong to the country " + country.getName());
             }
+        }
+    }
+
+    // Règle : l'email ne doit pas être utilisé par une autre entreprise (majuscules ignorées)
+    private void checkEmailIsFree(String email, Long currentCompanyId) {
+        boolean used;
+        if (currentCompanyId == null) {
+            used = companyRepository.existsByEmailIgnoreCase(email.trim());
+        } else {
+            used = companyRepository.existsByEmailIgnoreCaseAndIdNot(email.trim(), currentCompanyId);
+        }
+        if (used) {
+            throw new BusinessException("This email is already used by another company");
         }
     }
 

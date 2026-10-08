@@ -9,10 +9,10 @@ const api = axios.create({
 // Transforme une erreur du backend en message lisible
 // (le backend renvoie toujours le format ErrorResponse)
 export function getErrorMessage(error) {
-  return error.response?.data?.message || 'Impossible de contacter le serveur'
+  return error.response?.data?.message || 'Unable to reach the server'
 }
 
-// Renvoie les erreurs par champ (validation), ex : { name: "Le nom est obligatoire" }
+// Renvoie les erreurs par champ (validation), ex : { name: "Name is required" }
 export function getFieldErrors(error) {
   return error.response?.data?.fieldErrors || {}
 }

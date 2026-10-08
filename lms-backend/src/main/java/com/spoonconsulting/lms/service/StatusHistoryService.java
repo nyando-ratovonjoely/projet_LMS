@@ -27,6 +27,7 @@ public class StatusHistoryService {
     private final ReferenceDataService referenceDataService;
     private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
     private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
+
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
     @Transactional
@@ -106,7 +107,7 @@ public class StatusHistoryService {
         return referenceDataService.getCode("learningPathStatuses", getLearningPathStatusId(learningPathId));
     }
 
-        // ---------- SESSIONS (PLANNED / IN_PROGRESS / COMPLETED / CANCELLED) ----------
+    // ---------- SESSIONS (PLANNED / IN_PROGRESS / COMPLETED / CANCELLED) ----------
 
     @Transactional
     public void changeSessionStatus(Long sessionId, String statusCode) {
@@ -130,7 +131,7 @@ public class StatusHistoryService {
                 .getStatusId();
         return referenceDataService.getCode("sessionStatuses", statusId);
     }
-    
+
     // ---------- ADMIN ----------
 
     // À remplacer par l'admin connecté (étape authentification)
