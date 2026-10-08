@@ -1,19 +1,24 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.session.SessionDetailDto;
+import com.spoonconsulting.lms.dto.session.SessionListDto;
 import com.spoonconsulting.lms.dto.session.SessionRequest;
 import com.spoonconsulting.lms.entity.Room;
 import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.TrainingSession;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.entity.view.SessionListView;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.repository.RoomRepository;
 import com.spoonconsulting.lms.repository.TrainerRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import com.spoonconsulting.lms.repository.TrainingSessionRepository;
+import com.spoonconsulting.lms.repository.SessionListViewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,6 +37,18 @@ public class TrainingSessionService {
     private final ReferenceDataService referenceDataService;
     private final StatusHistoryService statusHistoryService;
     private final AuditService auditService;
+    private final SessionListViewRepository sessionListViewRepository;
+
+
+    // Liste de toutes les sessions (via la vue v_session_list)
+    @Transactional(readOnly = true)
+    public List<SessionListDto> getAll() {
+        List<SessionListDto> result = new ArrayList<>();
+        for (SessionListView view : sessionListViewRepository.findAllByOrderByStartDateDesc()) {
+            result.add(SessionListDto.from(view));
+        }
+        return result;
+    }
 
     // Création d'une session (au statut PLANNED), avec historique
     @Transactional
@@ -59,6 +76,84 @@ public class TrainingSessionService {
         return saved.getId();
     }
 
+        // ---------- DÉTAIL ET MODIFICATION ----------
+
+    // Détail d'une session (erreur 404 si elle n'existe pas)
+    @Transactional(readOnly = true)
+    public SessionDetailDto getById(Long id) {
+        TrainingSession session = findSession(id);
+        return SessionDetailDto.from(session, statusHistoryService.getSessionStatusCode(id));
+    }
+
+    // Modification d'une session planifiée, avec historique
+    @Transactional
+    public void update(Long id, SessionRequest request) {
+        TrainingSession session = findSession(id);
+
+        // Règle : seule une session planifiée peut être modifiée
+        if (!statusHistoryService.getSessionStatusCode(id).equals("PLANNED")) {
+            throw new BusinessException("Seule une session planifiée (PLANNED) peut être modifiée");
+        }
+
+        // Règle : la formation d'une session ne change pas
+        if (!request.trainingId().equals(session.getTrainingId())) {
+            throw new BusinessException("La formation d'une session ne peut pas être changée");
+        }
+
+        // Mêmes règles qu'à la création
+        Training training = trainingRepository.findById(session.getTrainingId())
+                .orElseThrow(() -> new BusinessException("La formation de cette session n'existe plus"));
+        checkDates(request);
+        checkMaxParticipants(request, training);
+        checkVenueAndLink(request);
+        checkTrainers(request.trainerIds());
+
+        // Photo avant → modification → photo après + historique
+        Map<String, String> before = snapshot(session);
+        copyFields(session, request);
+        sessionRepository.save(session);
+        auditService.logUpdate(AuditedEntity.TRAINING_SESSION, id, before, snapshot(session));
+    }
+
+    // ---------- ANNULATION ----------
+
+    // Annule une session (planifiée ou en cours), avec un motif obligatoire
+    @Transactional
+    public void cancel(Long id, String reason) {
+        findSession(id);   // erreur 404 si elle n'existe pas
+
+        String status = statusHistoryService.getSessionStatusCode(id);
+
+        // Règle : une session terminée ou déjà annulée ne peut pas être annulée
+        if (status.equals("COMPLETED")) {
+            throw new BusinessException("Une session terminée ne peut pas être annulée");
+        }
+        if (status.equals("CANCELLED")) {
+            throw new BusinessException("Cette session est déjà annulée");
+        }
+
+        // Le motif est enregistré avec le changement de statut
+        statusHistoryService.changeSessionStatus(id, "CANCELLED", reason.trim());
+    }
+
+        // Replanifie une session annulée (CANCELLED → PLANNED), autant de fois que nécessaire
+    @Transactional
+    public void replan(Long id) {
+        TrainingSession session = findSession(id);
+
+        // Règle 1 : seule une session annulée peut être replanifiée
+        if (!statusHistoryService.getSessionStatusCode(id).equals("CANCELLED")) {
+            throw new BusinessException("Seule une session annulée peut être replanifiée");
+        }
+
+        // Règle 2 : sa formation doit être encore publiée
+        if (!statusHistoryService.getTrainingStatusCode(session.getTrainingId()).equals("PUBLISHED")) {
+            throw new BusinessException("Impossible de replanifier : la formation de cette session n'est plus publiée");
+        }
+
+        statusHistoryService.changeSessionStatus(id, "PLANNED");
+    }
+    
     // ---------- RÈGLES MÉTIER ----------
 
     // Règle 1 : la formation doit exister et être publiée
@@ -181,5 +276,11 @@ public class TrainingSessionService {
         values.put("trainerIds", String.join(",", trainerIds));
 
         return values;
+    }
+
+    // Trouve une session ou lance une erreur 404
+    private TrainingSession findSession(Long id) {
+        return sessionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Session", id));
     }
 }

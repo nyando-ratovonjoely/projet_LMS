@@ -110,9 +110,15 @@ public class StatusHistoryService {
 
     @Transactional
     public void changeSessionStatus(Long sessionId, String statusCode) {
+        changeSessionStatus(sessionId, statusCode, null);
+    }
+
+    // Avec un commentaire (ex : motif d'annulation)
+    @Transactional
+    public void changeSessionStatus(Long sessionId, String statusCode, String comment) {
         Short statusId = referenceDataService.getId("sessionStatuses", statusCode);
         trainingSessionStatusHistoryRepository.save(
-                new TrainingSessionStatusHistory(sessionId, statusId, currentAdminId()));
+                new TrainingSessionStatusHistory(sessionId, statusId, currentAdminId(), comment));
     }
 
     // Code du statut actuel d'une session

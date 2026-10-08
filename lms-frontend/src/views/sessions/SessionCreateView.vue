@@ -1,16 +1,23 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainings, getTraining } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
 import { getReferences, getCountries, getRooms } from '../../services/referenceService'
-import { createSession } from '../../services/sessionService'
+import { createSession, getSession, updateSession } from '../../services/sessionService'
+
+const route = useRoute()
+const router = useRouter()
+
+// Création ou modification ? (il y a un id dans l'adresse en modification)
+const isEditMode = computed(() => !!route.params.id)
 
 // ----- Données venant de l'API -----
-const formations = ref([])       // catalogue (pour la recherche)
-const trainers = ref([])         // tous les formateurs
-const deliveryModes = ref([])    // modes (Face-to-Face, Virtual…)
+const formations = ref([])
+const trainers = ref([])
+const deliveryModes = ref([])
 const countries = ref([])
 const rooms = ref([])
 const selectedFormation = ref(null)   // détail de la formation choisie
@@ -19,19 +26,6 @@ const errorMessage = ref('')
 const fieldErrors = ref({})
 const successMessage = ref('')
 const saving = ref(false)
-
-onMounted(async () => {
-  try {
-    formations.value = await getTrainings()
-    trainers.value = await getTrainers()
-    const references = await getReferences()
-    deliveryModes.value = references.deliveryModes
-    countries.value = await getCountries()
-    rooms.value = await getRooms()
-  } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-  }
-})
 
 // ----- Formulaire -----
 const emptyForm = () => ({
@@ -46,6 +40,41 @@ const emptyForm = () => ({
   trainerIds: []
 })
 const form = ref(emptyForm())
+
+// ----- Chargement -----
+onMounted(async () => {
+  try {
+    formations.value = await getTrainings()
+    trainers.value = await getTrainers()
+    const references = await getReferences()
+    deliveryModes.value = references.deliveryModes
+    countries.value = await getCountries()
+    rooms.value = await getRooms()
+
+    if (isEditMode.value) {
+      const session = await getSession(route.params.id)
+      fillForm(session)
+      selectedFormation.value = await getTraining(session.trainingId)
+    }
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+})
+
+// Remplit le formulaire avec une session existante (API → formulaire)
+const fillForm = (session) => {
+  form.value = {
+    trainingId: session.trainingId,
+    startDate: session.startDate,
+    endDate: session.endDate,
+    deliveryModeId: session.deliveryModeId,
+    maxParticipants: session.maxParticipants ?? '',
+    meetingLink: session.meetingLink || '',
+    countryId: session.countryId,
+    roomId: session.roomId,
+    trainerIds: [...session.trainerIds]
+  }
+}
 
 // Code du mode choisi (FACE_TO_FACE, VIRTUAL, HYBRID, ELEARNING)
 const modeCode = computed(() => deliveryModes.value.find(m => m.id === form.value.deliveryModeId)?.code ?? '')
@@ -64,12 +93,14 @@ const venueCountries = computed(() =>
 // Salles du pays choisi
 const roomOptions = computed(() => rooms.value.filter(r => r.countryId === form.value.countryId))
 
-// Changement de pays → on vide la salle (elle n'est plus forcément valable)
+// Changement de pays → on vide la salle seulement si elle n'est pas dans ce pays
 watch(() => form.value.countryId, () => {
-  form.value.roomId = null
+  if (!roomOptions.value.some(r => r.id === form.value.roomId)) {
+    form.value.roomId = null
+  }
 })
 
-// ----- Recherche de la formation (pas de liste déroulante : il peut y en avoir des centaines) -----
+// ----- Recherche de la formation (création seulement) -----
 const formationSearchQuery = ref('')
 
 const publishedFormations = computed(() => formations.value.filter(f => f.statusCode === 'PUBLISHED'))
@@ -89,7 +120,6 @@ const selectFormation = async (trainingId) => {
     form.value.trainingId = trainingId
     form.value.deliveryModeId = training.deliveryModeId
     form.value.maxParticipants = training.maxParticipants ?? ''
-    // Formateurs déjà affectés à la formation, s'ils sont actifs
     form.value.trainerIds = trainers.value
       .filter(t => training.trainerIds.includes(t.id) && t.active)
       .map(t => t.id)
@@ -177,6 +207,12 @@ const handleSubmit = async () => {
   successMessage.value = ''
   saving.value = true
   try {
+    if (isEditMode.value) {
+      // Modification : retour à la liste des sessions
+      await updateSession(route.params.id, buildRequest())
+      router.push('/sessions')
+      return
+    }
     const id = await createSession(buildRequest())
     successMessage.value = `Session created as PLANNED (id ${id}) — ${batchLabel.value}.`
     form.value = emptyForm()
@@ -202,7 +238,7 @@ const handleSubmit = async () => {
 
         <div class="space-y-0.5">
           <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Create New Session
+              {{ isEditMode ? 'Edit Session' : 'Create New Session' }}
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/60">
             Schedule a batch for a published formation and optionally assign trainers
@@ -272,7 +308,7 @@ const handleSubmit = async () => {
             <p class="text-xs font-bold text-primary-dark">{{ selectedFormation.title }}</p>
             <p class="text-[10px] text-ink/50">{{ selectedFormationCategory }}</p>
           </div>
-          <button type="button" @click="clearFormation" class="text-xs font-bold text-primary hover:underline cursor-pointer">
+          <button v-if="!isEditMode" type="button" @click="clearFormation" class="text-xs font-bold text-primary hover:underline cursor-pointer">
             Change
           </button>
         </div>
@@ -425,8 +461,7 @@ const handleSubmit = async () => {
           :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
           class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
         >
-          {{ saving ? 'Saving...' : 'Create Session' }}
-        </button>
+          {{ saving ? 'Saving...' : (isEditMode ? 'Update Session' : 'Create Session') }}        </button>
       </div>
 
     </main>
