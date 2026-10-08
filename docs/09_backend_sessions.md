@@ -1,0 +1,215 @@
+# 9. Backend – Module Sessions de formation
+
+## 9.1 Objectif
+
+Une **session** (batch) est une **date de réalisation** d'une formation publiée : dates, mode (présentiel, virtuel, hybride, e-learning), nombre de places, lieu ou lien de réunion, formateurs.
+
+Fonctionnalités réalisées : **création**, **liste**, **détail**, **modification**, **annulation avec motif**, **replanification**, avec historique du contenu et **historique des statuts**.
+
+**Endpoints :**
+
+| Action | Adresse | Code |
+|---|---|---|
+| Liste | `GET /api/sessions` | 200 |
+| Détail | `GET /api/sessions/{id}` | 200 (404 si inexistante) |
+| Création | `POST /api/sessions` | 201 (renvoie l'id) |
+| Modification | `PUT /api/sessions/{id}` | 200 (400 si non PLANNED) |
+| Annulation (motif obligatoire) | `PATCH /api/sessions/{id}/cancel` | 200 |
+| Replanification | `PATCH /api/sessions/{id}/replan` | 200 |
+| Salles | `GET /api/rooms` | 200 |
+| Historique du contenu | `GET /api/history/TRAINING_SESSION/{id}` | 200 |
+
+---
+
+## 9.2 Évolution de la base : migrations V5 et V6
+
+La table `training_session` ne contenait que la formation et les dates. La maquette demandait aussi le mode, les places, le lien, le pays et la salle. Les salles étaient écrites en dur dans `data/venues.js` : selon la règle « une donnée métier n'existe qu'en base », elles vont dans une **table**.
+
+Comme pour V1 / V2, **structure et données sont séparées** :
+
+| Migration | Contenu |
+|---|---|
+| `V5__session_details.sql` | table **`room`** (pays, nom, capacité) ; colonnes `delivery_mode_id`, `max_participants`, `meeting_link`, `country_id`, `room_id` dans `training_session` ; contraintes et index |
+| `V6__seed_rooms.sql` | les salles de Spoon Consulting, par pays |
+
+**Points techniques de la V5 :**
+
+| Élément | Explication |
+|---|---|
+| `ALTER TABLE ... ADD COLUMN` | ajoute des colonnes sans perdre les données |
+| Mode d'abord facultatif, puis `UPDATE`, puis `SET NOT NULL` | on ne peut pas ajouter directement une colonne obligatoire à une table qui contient peut-être des lignes : on la remplit (mode de la formation), puis on la rend obligatoire |
+| `UNIQUE (country_id, name)` | deux salles d'un même pays n'ont pas le même nom |
+| `CHECK (capacity > 0)`, `CHECK (max_participants > 0)` | valeurs positives garanties par la base |
+
+**Le nom « Batch 2026-11-10 »** n'est **pas enregistré** : il est calculé à partir de la date de début (pas de donnée en double).
+
+---
+
+## 9.3 Les fichiers
+
+| Couche | Fichier | Rôle |
+|---|---|---|
+| Migrations | `V5__session_details.sql`, `V6__seed_rooms.sql`, `R__v_session_list.sql` | structure, salles, vue de liste |
+| Entity | `TrainingSession` | table `training_session` (+ formateurs en `@ElementCollection`) |
+| Entity | `Room` (`@Immutable`) | table `room` (lecture seule) |
+| Entity (statut) | `status/TrainingSessionStatusHistory` | une ligne d'historique des statuts, avec `comment` |
+| Entity (vue) | `view/SessionListView` | une ligne de la vue |
+| Repository | `TrainingSessionRepository`, `RoomRepository`, `SessionListViewRepository`, `status/TrainingSessionStatusHistoryRepository` | accès aux données |
+| DTO | `SessionRequest`, `SessionDetailDto`, `SessionListDto`, `CancelSessionRequest`, `reference/RoomDto` | entrées et sorties |
+| Service | `TrainingSessionService`, `StatusHistoryService` (complété), `ReferenceDataService` (`getRooms`) | règles, statuts, historique |
+| Controller | `TrainingSessionController`, `ReferenceDataController` (`/rooms`) | adresses de l'API |
+| Tests | `requests/sessions.http` | requêtes de test (avec variables) |
+
+---
+
+## 9.4 L'entité `TrainingSession`
+
+| Champ | Type | Remarque |
+|---|---|---|
+| `trainingId` | `Long` | formation de la session (ne change jamais) |
+| `startDate`, `endDate` | **`LocalDate`** | colonnes `DATE` : un jour, sans heure |
+| `deliveryModeId` | `Short` | mode de la session (peut différer de celui de la formation) |
+| `maxParticipants` | `Integer` | facultatif |
+| `meetingLink` | `String` | seulement en virtuel ou hybride |
+| `countryId`, `roomId` | `Long` | seulement en présentiel ou hybride |
+| `trainerIds` | `Set<Long>` | `@ElementCollection` sur `session_trainer` |
+
+**Pas de champ statut** : il est dans `training_session_status_history` (même modèle que les autres éléments).
+
+---
+
+## 9.5 Le cycle de vie et les statuts
+
+```
+            replanifier
+   ┌─────────────────────────────┐
+   ▼                             │
+PLANNED ──── annuler (motif) ──► CANCELLED
+   │                             ▲
+   ▼                             │
+IN_PROGRESS ── annuler (motif) ──┘
+   │
+   ▼
+COMPLETED
+```
+
+- Table de statuts : `session_status` (PLANNED, IN_PROGRESS, COMPLETED, CANCELLED).
+- Table d'historique : `training_session_status_history` ; **chaque changement ajoute une ligne**.
+- Une session peut être **annulée puis replanifiée autant de fois que nécessaire** : toute la chronologie est conservée.
+- La colonne **`comment`** de l'historique (prévue dès la V4) contient le **motif d'annulation**.
+
+**`StatusHistoryService`** (complété) :
+
+| Méthode | Rôle |
+|---|---|
+| `changeSessionStatus(id, code)` | ajoute une ligne sans commentaire |
+| `changeSessionStatus(id, code, comment)` | ajoute une ligne avec commentaire (motif) |
+| `getSessionStatusCode(id)` | statut actuel (dernière ligne) |
+
+Le passage **IN_PROGRESS → COMPLETED** n'est pas encore géré (boutons ou passage automatique selon les dates : à décider).
+
+---
+
+## 9.6 Les règles de gestion
+
+| # | Moment | Règle | Message (400) |
+|---|---|---|---|
+| 1 | Création | la formation doit **exister** et être **publiée** | « Seules les formations publiées peuvent avoir des sessions » |
+| 2 | Création, modification | date de fin **≥** date de début | « La date de fin doit être égale ou postérieure à la date de début » |
+| 3 | Création, modification | places **≤** places maximum de la formation (si définies) | « Cette formation est limitée à X participants » |
+| 4 | Création, modification | présentiel / hybride → **pays et salle obligatoires** ; la salle doit être **dans ce pays** ; places **≤ capacité** de la salle | messages correspondants |
+| 5 | Création, modification | virtuel / hybride → **lien obligatoire** | « Le lien de réunion est obligatoire… » |
+| 6 | Création, modification | chaque formateur doit **exister** et être **actif** | « Le formateur … est désactivé » |
+| 7 | Création | statut de départ **PLANNED** | — |
+| 8 | Modification | seulement une session **PLANNED** | « Seule une session planifiée (PLANNED) peut être modifiée » |
+| 9 | Modification | la **formation ne change pas** | « La formation d'une session ne peut pas être changée » |
+| 10 | Annulation | **motif obligatoire** (255 caractères max) | message de validation |
+| 11 | Annulation | impossible si **COMPLETED** ou déjà **CANCELLED** | « Une session terminée… », « … déjà annulée » |
+| 12 | Replanification | seulement une session **CANCELLED** | « Seule une session annulée peut être replanifiée » |
+| 13 | Replanification | sa formation doit être **encore publiée** | « … la formation de cette session n'est plus publiée » |
+
+**Hybride = présentiel + en ligne** : il demande à la fois un lieu et un lien (`isInPerson`, `isOnline`).
+
+---
+
+## 9.7 Le service `TrainingSessionService`
+
+### Méthodes publiques
+
+| Méthode | Transaction | Étapes |
+|---|---|---|
+| `getAll()` | `readOnly` | vue `v_session_list` → `SessionListDto` |
+| `getById(id)` | `readOnly` | `findSession` (404) → `SessionDetailDto.from(session, statusCode)` |
+| `create(request)` | oui | `checkTraining` · `checkDates` · `checkMaxParticipants` · `checkVenueAndLink` · `checkTrainers` · `copyFields` · `save` · statut **PLANNED** · `logCreate` |
+| `update(id, request)` | oui | trouver (404) · PLANNED ? · même formation ? · mêmes règles · photo avant · `copyFields` · `save` · `logUpdate` |
+| `cancel(id, reason)` | oui | trouver (404) · ni COMPLETED ni CANCELLED · ligne **CANCELLED** avec le motif |
+| `replan(id)` | oui | trouver (404) · CANCELLED ? · formation publiée ? · ligne **PLANNED** |
+
+### Méthodes privées
+
+| Méthode | Rôle |
+|---|---|
+| `checkTraining`, `checkDates`, `checkMaxParticipants`, `checkVenueAndLink`, `checkTrainers` | **une règle = une méthode**, réutilisée par la création et la modification |
+| `copyFields(session, request)` | recopie le formulaire ; garde le lieu **seulement** en présentiel/hybride et le lien **seulement** en virtuel/hybride (passer en virtuel efface l'ancienne salle) |
+| `isInPerson(mode)`, `isOnline(mode)` | traduisent le code du mode |
+| `snapshot(session)` | photo pour l'historique : formation, dates, mode, places, lien, pays, salle, formateurs (triés) |
+| `findSession(id)` | trouve ou lance une erreur 404 |
+
+**Le code du mode** est lu avec `referenceDataService.getCode("deliveryModes", id)` : aucun id en dur.
+
+---
+
+## 9.8 La vue `v_session_list`
+
+| Colonne | Origine |
+|---|---|
+| `training_title` | `JOIN training` |
+| `delivery_mode_code`, `delivery_mode_label` | `JOIN delivery_mode` |
+| `country_name`, `room_name` | **`LEFT JOIN`** `country` et `room` (une session virtuelle n'a ni pays ni salle : un `JOIN` simple la ferait disparaître) |
+| `status_code`, `status_label` | `JOIN v_session_current_status` |
+| `trainer_count` | `COUNT(*)` dans `session_trainer` |
+| `trainer_names` | `string_agg(prénom \|\| ' ' \|\| nom, '\|')` → `"Aina Rakoto\|Hery Andria"` |
+| `status_comment` | commentaire de la **dernière** ligne d'historique (`ORDER BY changed_at DESC, id DESC LIMIT 1`) → motif d'annulation |
+
+Une seule requête fournit tout ce que la liste affiche, y compris le contenu déplié : aucun appel supplémentaire.
+
+---
+
+## 9.9 Tests (`requests/sessions.http`)
+
+Le fichier utilise des **variables** (`@trainingId`, `@virtualModeId`, `@roomMU`…) : les ids ne sont à changer qu'à un endroit.
+
+| Section | Contenu |
+|---|---|
+| 0 | salles |
+| 1 | création en présentiel, virtuel, hybride (201) |
+| 2 | erreurs : champs manquants, lien manquant, dates, salle manquante, salle d'un autre pays, capacité, formation non publiée, formateur inexistant (400) |
+| 3 | liste, détail, 404 |
+| 4 | modification, passage en virtuel (lieu effacé), changement de formation refusé, historique |
+| 5 | annulation sans motif (400), avec motif (200), deux fois (400), modification d'une session annulée (400) |
+| 6 | replanification (200), deux fois (400), modification après replanification, deuxième cycle annuler / replanifier |
+
+Vérification de la chronologie en base :
+```sql
+SELECT s.code, h.comment, h.changed_at
+FROM training_session_status_history h
+JOIN session_status s ON s.id = h.session_status_id
+WHERE h.training_session_id = 1
+ORDER BY h.changed_at;
+```
+
+---
+
+## 9.10 Questions possibles du jury
+
+**Pourquoi une table `room` plutôt qu'un champ texte ?** Les salles sont des données de l'entreprise, réutilisées par toutes les sessions : une table évite les fautes de frappe, permet de vérifier qu'une salle appartient au pays choisi et de contrôler sa capacité.
+
+**Pourquoi le nom du batch n'est-il pas enregistré ?** Il se déduit entièrement de la date de début : l'enregistrer créerait une donnée en double, qui pourrait devenir incohérente si la date change.
+
+**Pourquoi ne peut-on modifier qu'une session planifiée ?** Une session en cours, terminée ou annulée appartient à l'historique de l'entreprise ; la modifier fausserait les informations sur ce qui s'est réellement passé.
+
+**Comment gérez-vous les annulations répétées ?** Chaque annulation et chaque replanification ajoutent une ligne dans l'historique des statuts, avec le motif dans `comment` : on sait combien de fois une session a été annulée, quand et pourquoi.
+
+**Pourquoi un `LEFT JOIN` pour le pays et la salle ?** Une session virtuelle n'en a pas ; avec un `JOIN` simple, elle n'apparaîtrait pas dans la liste.
+
+**Pourquoi la formation d'une session ne peut-elle pas changer ?** Une session est la réalisation d'une formation précise ; pour une autre formation, on crée une autre session.
