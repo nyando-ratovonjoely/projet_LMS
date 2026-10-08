@@ -1,97 +1,72 @@
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../layouts/MainLayout.vue'
-import { useFormationsStore } from '../stores/formations'
-import { useTrainersStore } from '../stores/trainers'
-import { useCompaniesStore } from '../stores/companies'
-import { useLearningPathsStore } from '../stores/learningPaths'
+import { getErrorMessage } from '../services/api'
+import { getDashboard } from '../services/dashboardService'
 
-const formationsStore = useFormationsStore()
-const trainersStore = useTrainersStore()
-const companiesStore = useCompaniesStore()
-const learningPathsStore = useLearningPathsStore()
+// ----- Données venant de l'API (un seul appel) -----
+const dashboard = ref(null)
+const loading = ref(true)
+const errorMessage = ref('')
 
-// --- Formations ---
-const publishedCount = computed(() => formationsStore.formations.filter(f => f.status === 'PUBLISHED').length)
-const draftCount = computed(() => formationsStore.formations.filter(f => f.status === 'DRAFT').length)
-const archivedCount = computed(() => formationsStore.formations.filter(f => f.status === 'ARCHIVED').length)
+onMounted(async () => {
+  try {
+    dashboard.value = await getDashboard()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
+})
 
+// Raccourci vers les compteurs
+const kpi = computed(() => dashboard.value.kpi)
+
+// ----- Valeurs calculées à partir des compteurs -----
+
+// Formations non archivées
+const activeTrainings = computed(() => kpi.value.publishedTrainings + kpi.value.draftTrainings)
+
+// Formateurs actifs
+const activeTrainers = computed(() => kpi.value.activeInternalTrainers + kpi.value.activeExternalTrainers)
+
+// Pourcentage d'une valeur par rapport à un total (0 si le total est nul)
+const percent = (value, total) => (total > 0 ? Math.round((value / total) * 100) : 0)
+
+// Formations par statut (barres)
 const statusBreakdown = computed(() => {
-  const total = formationsStore.formations.length || 1
+  const total = activeTrainings.value + kpi.value.archivedTrainings
   return [
-    { label: 'Published', count: publishedCount.value, percent: Math.round((publishedCount.value / total) * 100), color: 'bg-primary' },
-    { label: 'Draft', count: draftCount.value, percent: Math.round((draftCount.value / total) * 100), color: 'bg-gold' },
-    { label: 'Archived', count: archivedCount.value, percent: Math.round((archivedCount.value / total) * 100), color: 'bg-coral' }
+    { label: 'Published', count: kpi.value.publishedTrainings, percent: percent(kpi.value.publishedTrainings, total), color: 'bg-primary' },
+    { label: 'Draft', count: kpi.value.draftTrainings, percent: percent(kpi.value.draftTrainings, total), color: 'bg-gold' },
+    { label: 'Archived', count: kpi.value.archivedTrainings, percent: percent(kpi.value.archivedTrainings, total), color: 'bg-coral' }
   ]
 })
 
-const categoryBreakdown = computed(() => {
-  const counts = {}
-  formationsStore.formations.forEach(f => {
-    if (!f.category) return
-    counts[f.category] = (counts[f.category] || 0) + 1
-  })
-  const total = formationsStore.formations.length || 1
-  return Object.entries(counts)
-    .map(([label, count]) => ({ label, count, percent: Math.round((count / total) * 100) }))
-    .sort((a, b) => b.count - a.count)
-})
-
-const recentFormations = computed(() => formationsStore.formations.slice(0, 5))
-
-// --- Trainers ---
-const internalCount = computed(() => trainersStore.trainers.filter(t => t.trainerTypeCode === 'INTERNAL').length)
-const externalCount = computed(() => trainersStore.trainers.filter(t => t.trainerTypeCode === 'EXTERNAL').length)
-
-// Number of formations / sessions assigned per trainer
-const trainerFormationsCount = (trainerId) => formationsStore.formations.filter(f => (f.assignedTrainerIds || []).includes(trainerId)).length
-const trainerSessionsCount = (trainerId) => allSessions.value.filter(s => (s.assignedTrainerIds || []).includes(trainerId)).length
-
-const topTrainersByWorkload = computed(() => {
-  const rows = trainersStore.trainers
-    .map(trainer => {
-      const formationsCount = trainerFormationsCount(trainer.id)
-      const sessionsCount = trainerSessionsCount(trainer.id)
-      return { trainer, formationsCount, sessionsCount, total: formationsCount + sessionsCount }
-    })
-    .filter(row => row.total > 0)
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 5)
-
-  const maxTotal = Math.max(...rows.map(r => r.total), 1)
-  return rows.map(row => ({ ...row, percent: Math.round((row.total / maxTotal) * 100) }))
-})
-
-// --- Companies ---
-const activeCompaniesCount = computed(() => companiesStore.companies.filter(c => c.isActive).length)
-
-// --- Sessions (flattened from all formations) ---
-const allSessions = computed(() => {
-  return formationsStore.formations.flatMap(f =>
-    (f.sessions || []).map(session => ({
-      ...session,
-      uid: `${f.id}-${session.id}`,
-      formationId: f.id,
-      formationTitle: f.title
-    }))
-  )
-})
-
-const sessionsWithoutTrainer = computed(() => allSessions.value.filter(s => (s.assignedTrainerIds || []).length === 0))
-
-const todayStr = new Date().toISOString().slice(0, 10)
-const upcomingSessions = computed(() =>
-  allSessions.value
-    .filter(s => s.startDate && s.startDate >= todayStr)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-    .slice(0, 5)
+// Formations par catégorie (barres, par rapport aux formations non archivées)
+const categoryBreakdown = computed(() =>
+  dashboard.value.trainingsByCategory.map(row => ({
+    label: row.label,
+    count: row.count,
+    percent: percent(row.count, activeTrainings.value)
+  }))
 )
 
-// --- Learning Paths ---
-const coveredFormationsCount = computed(() => {
-  const ids = new Set()
-  learningPathsStore.learningPaths.forEach(p => p.sections.forEach(s => s.formationIds.forEach(id => ids.add(id))))
-  return ids.size
+// Top formateurs : la barre la plus longue = le formateur le plus chargé
+const topTrainers = computed(() => {
+  const rows = dashboard.value.topTrainers
+  const maxTotal = rows.length > 0 ? rows[0].totalCount : 1
+  return rows.map(row => ({ ...row, percent: percent(row.totalCount, maxTotal) }))
+})
+
+// Nom d'une session calculé à partir de sa date de début
+const batchLabel = (session) => `Batch ${session.startDate}`
+
+// Couleur du badge de statut d'une formation
+const trainingStatusClass = (code) => ({
+  'bg-primary/10 text-primary': code === 'PUBLISHED',
+  'bg-gold/15 text-gold-dark': code === 'DRAFT',
+  'bg-coral/10 text-coral': code === 'ARCHIVED'
 })
 </script>
 
@@ -116,157 +91,162 @@ const coveredFormationsCount = computed(() => {
 
     <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
 
-      <!-- TOP KPI ROW -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Formations</p>
-          <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ formationsStore.formations.length }}</p>
-          <p class="text-[10px] text-ink/50 mt-1">{{ publishedCount }} published · {{ draftCount }} draft</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Trainers</p>
-          <p class="text-2xl font-extrabold text-primary mt-1">{{ trainersStore.trainers.length }}</p>
-          <p class="text-[10px] text-ink/50 mt-1">{{ internalCount }} internal · {{ externalCount }} external</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Companies</p>
-          <p class="text-2xl font-extrabold text-gold mt-1">{{ companiesStore.companies.length }}</p>
-          <p class="text-[10px] text-ink/50 mt-1">{{ activeCompaniesCount }} active</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Sessions</p>
-          <p class="text-2xl font-extrabold text-coral mt-1">{{ allSessions.length }}</p>
-          <p class="text-[10px] text-ink/50 mt-1">{{ sessionsWithoutTrainer.length }} without trainer</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs col-span-2 sm:col-span-1">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Learning Paths</p>
-          <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ learningPathsStore.learningPaths.length }}</p>
-          <p class="text-[10px] text-ink/50 mt-1">{{ coveredFormationsCount }} formations covered</p>
-        </div>
+      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        Loading...
       </div>
 
-      <!-- ALERTS / ACTIONABLE ITEMS -->
-      <div v-if="sessionsWithoutTrainer.length" class="grid grid-cols-1 gap-5">
-        <div class="bg-coral/10 border border-coral/30 rounded-xl p-5">
-          <p class="text-xs font-bold text-coral uppercase tracking-wider mb-2">⚠️ Sessions without a trainer ({{ sessionsWithoutTrainer.length }})</p>
+      <div v-else-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage }}
+      </div>
+
+      <template v-else>
+
+        <!-- KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Formations</p>
+            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activeTrainings }}</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.publishedTrainings }} published · {{ kpi.draftTrainings }} draft</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Trainers</p>
+            <p class="text-2xl font-extrabold text-primary mt-1">{{ activeTrainers }}</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.activeInternalTrainers }} internal · {{ kpi.activeExternalTrainers }} external</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Companies</p>
+            <p class="text-2xl font-extrabold text-gold mt-1">{{ kpi.totalCompanies }}</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.activeCompanies }} active</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Sessions</p>
+            <p class="text-2xl font-extrabold text-coral mt-1">{{ kpi.activeSessions }}</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.sessionsWithoutTrainer }} without trainer</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs col-span-2 sm:col-span-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Learning Paths</p>
+            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ kpi.activeLearningPaths }}</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.coveredTrainings }} formations covered</p>
+          </div>
+        </div>
+
+        <!-- ALERTE : sessions sans formateur -->
+        <div v-if="kpi.sessionsWithoutTrainer > 0" class="bg-coral/10 border border-coral/30 rounded-xl p-5">
+          <p class="text-xs font-bold text-coral uppercase tracking-wider mb-2">⚠️ Sessions without a trainer ({{ kpi.sessionsWithoutTrainer }})</p>
           <p class="text-[11px] text-coral/80 mb-3">These scheduled batches still need at least one trainer assigned.</p>
           <div class="space-y-1.5">
             <RouterLink
-              v-for="s in sessionsWithoutTrainer.slice(0, 4)"
-              :key="s.uid"
-              :to="`/formations/${s.formationId}`"
+              v-for="s in dashboard.sessionsWithoutTrainer"
+              :key="s.id"
+              to="/sessions"
               class="block w-full text-left bg-white text-xs px-2.5 py-1.5 rounded border border-mist hover:bg-cream cursor-pointer"
             >
-              <span class="font-semibold text-primary-dark">{{ s.label }}</span>
-              <span class="text-ink/50"> · {{ s.formationTitle }}</span>
+              <span class="font-semibold text-primary-dark">{{ batchLabel(s) }}</span>
+              <span class="text-ink/50"> · {{ s.trainingTitle }}</span>
             </RouterLink>
           </div>
         </div>
-      </div>
 
-      <!-- BREAKDOWNS -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- RÉPARTITIONS -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-        <!-- Formations by status -->
-        <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-          <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Formations by Status</p>
-          <div v-for="row in statusBreakdown" :key="row.label" class="space-y-1">
-            <div class="flex items-center justify-between text-[11px] font-semibold text-ink/70">
-              <span>{{ row.label }}</span>
-              <span>{{ row.count }}</span>
+          <!-- Par statut -->
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Formations by Status</p>
+            <div v-for="row in statusBreakdown" :key="row.label" class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-semibold text-ink/70">
+                <span>{{ row.label }}</span>
+                <span>{{ row.count }}</span>
+              </div>
+              <div class="h-2 bg-cream rounded-full overflow-hidden">
+                <div class="h-full rounded-full" :class="row.color" :style="{ width: row.percent + '%' }"></div>
+              </div>
             </div>
-            <div class="h-2 bg-cream rounded-full overflow-hidden">
-              <div class="h-full rounded-full" :class="row.color" :style="{ width: row.percent + '%' }"></div>
+          </div>
+
+          <!-- Par catégorie -->
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Formations by Category</p>
+            <div v-if="categoryBreakdown.length === 0" class="text-xs text-ink/40 italic">No formation yet.</div>
+            <div v-for="row in categoryBreakdown" :key="row.label" class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-semibold text-ink/70">
+                <span>{{ row.label }}</span>
+                <span>{{ row.count }}</span>
+              </div>
+              <div class="h-2 bg-cream rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-primary" :style="{ width: row.percent + '%' }"></div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Formations by category -->
+        <!-- Top formateurs -->
         <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-          <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Formations by Category</p>
-          <div v-if="categoryBreakdown.length === 0" class="text-xs text-ink/40 italic">No formation yet.</div>
-          <div v-for="row in categoryBreakdown" :key="row.label" class="space-y-1">
-            <div class="flex items-center justify-between text-[11px] font-semibold text-ink/70">
-              <span>{{ row.label }}</span>
-              <span>{{ row.count }}</span>
+          <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Top Trainers by Workload</p>
+          <p class="text-[10px] text-ink/50 -mt-2">Number of formations and (non-cancelled) sessions each active trainer is assigned to</p>
+          <div v-if="topTrainers.length === 0" class="text-xs text-ink/40 italic">No trainer assignment yet.</div>
+          <div v-for="row in topTrainers" :key="row.trainerId" class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-[10px] flex-shrink-0">
+              {{ row.firstName.charAt(0) }}{{ row.lastName.charAt(0) }}
             </div>
-            <div class="h-2 bg-cream rounded-full overflow-hidden">
-              <div class="h-full rounded-full bg-primary" :style="{ width: row.percent + '%' }"></div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-semibold text-primary-dark truncate">{{ row.firstName }} {{ row.lastName }}</p>
+              <div class="h-1.5 bg-cream rounded-full overflow-hidden mt-1">
+                <div class="h-full rounded-full bg-primary" :style="{ width: row.percent + '%' }"></div>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Top trainers by workload -->
-      <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-        <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Top Trainers by Workload</p>
-        <p class="text-[10px] text-ink/50 -mt-2">Number of formations and sessions each trainer is currently assigned to</p>
-        <div v-if="topTrainersByWorkload.length === 0" class="text-xs text-ink/40 italic">No trainer assignment yet.</div>
-        <div v-for="row in topTrainersByWorkload" :key="row.trainer.id" class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-[10px] flex-shrink-0">
-            {{ row.trainer.firstName.charAt(0) }}{{ row.trainer.lastName.charAt(0) }}
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-semibold text-primary-dark truncate">{{ row.trainer.firstName }} {{ row.trainer.lastName }}</p>
-            <div class="h-1.5 bg-cream rounded-full overflow-hidden mt-1">
-              <div class="h-full rounded-full bg-primary" :style="{ width: row.percent + '%' }"></div>
-            </div>
-          </div>
-          <span class="text-[11px] font-bold text-ink/60 flex-shrink-0">
-            {{ row.formationsCount }} formation(s) · {{ row.sessionsCount }} session(s)
-          </span>
-        </div>
-      </div>
-
-      <!-- LISTS -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-        <!-- Upcoming sessions -->
-        <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-          <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Upcoming Sessions</p>
-          <div v-if="upcomingSessions.length === 0" class="text-xs text-ink/40 italic">No upcoming session scheduled.</div>
-          <RouterLink
-            v-for="s in upcomingSessions"
-            :key="s.uid"
-            :to="`/formations/${s.formationId}`"
-            class="w-full text-left flex items-center justify-between border border-mist rounded-lg px-3 py-2.5 hover:bg-cream transition-colors cursor-pointer"
-          >
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-primary-dark truncate">{{ s.label }}</p>
-              <p class="text-[10px] text-ink/50 truncate">{{ s.formationTitle }}</p>
-            </div>
-            <span class="text-[10px] font-bold text-ink/50 flex-shrink-0 ml-2">{{ s.startDate }}</span>
-          </RouterLink>
-        </div>
-
-        <!-- Recently added formations -->
-        <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-          <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Recently Added Formations</p>
-          <div v-if="recentFormations.length === 0" class="text-xs text-ink/40 italic">No formation yet.</div>
-          <RouterLink
-            v-for="f in recentFormations"
-            :key="f.id"
-            :to="`/formations/${f.id}`"
-            class="w-full text-left flex items-center justify-between border border-mist rounded-lg px-3 py-2.5 hover:bg-cream transition-colors cursor-pointer"
-          >
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-              <p class="text-[10px] text-ink/50 truncate">{{ f.category }}</p>
-            </div>
-            <span
-              :class="{
-                'bg-primary/10 text-primary': f.status === 'PUBLISHED',
-                'bg-gold/15 text-gold-dark': f.status === 'DRAFT',
-                'bg-coral/10 text-coral': f.status === 'ARCHIVED'
-              }"
-              class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ml-2"
-            >
-              {{ f.status }}
+            <span class="text-[11px] font-bold text-ink/60 flex-shrink-0">
+              {{ row.trainingCount }} formation(s) · {{ row.sessionCount }} session(s)
             </span>
-          </RouterLink>
+          </div>
         </div>
-      </div>
 
+        <!-- LISTES -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          <!-- Prochaines sessions -->
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Upcoming Sessions</p>
+            <div v-if="dashboard.upcomingSessions.length === 0" class="text-xs text-ink/40 italic">No upcoming session scheduled.</div>
+            <RouterLink
+              v-for="s in dashboard.upcomingSessions"
+              :key="s.id"
+              :to="`/formations/${s.trainingId}`"
+              class="w-full text-left flex items-center justify-between border border-mist rounded-lg px-3 py-2.5 hover:bg-cream transition-colors cursor-pointer"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-primary-dark truncate">{{ batchLabel(s) }}</p>
+                <p class="text-[10px] text-ink/50 truncate">{{ s.trainingTitle }} · {{ s.deliveryModeLabel }}</p>
+              </div>
+              <span class="text-[10px] font-bold text-ink/50 flex-shrink-0 ml-2">{{ s.startDate }}</span>
+            </RouterLink>
+          </div>
+
+          <!-- Formations récentes -->
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Recently Added Formations</p>
+            <div v-if="dashboard.recentTrainings.length === 0" class="text-xs text-ink/40 italic">No formation yet.</div>
+            <RouterLink
+              v-for="f in dashboard.recentTrainings"
+              :key="f.id"
+              :to="`/formations/${f.id}`"
+              class="w-full text-left flex items-center justify-between border border-mist rounded-lg px-3 py-2.5 hover:bg-cream transition-colors cursor-pointer"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
+                <p class="text-[10px] text-ink/50 truncate">{{ f.categoryLabel }}</p>
+              </div>
+              <span
+                :class="trainingStatusClass(f.statusCode)"
+                class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ml-2"
+              >
+                {{ f.statusCode }}
+              </span>
+            </RouterLink>
+          </div>
+        </div>
+
+      </template>
     </main>
   </MainLayout>
 </template>
