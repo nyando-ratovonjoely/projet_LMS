@@ -20,11 +20,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -55,6 +58,7 @@ public class TrainingSessionService {
     public Long create(SessionRequest request) {
         // 1. Règles métier
         Training training = checkTraining(request.trainingId());
+        checkStartDateNotPast(request);
         checkDates(request);
         checkMaxParticipants(request, training);
         checkVenueAndLink(request);
@@ -76,7 +80,7 @@ public class TrainingSessionService {
         return saved.getId();
     }
 
-        // ---------- DÉTAIL ET MODIFICATION ----------
+    // ---------- DÉTAIL ET MODIFICATION ----------
 
     // Détail d'une session (erreur 404 si elle n'existe pas)
     @Transactional(readOnly = true)
@@ -92,17 +96,18 @@ public class TrainingSessionService {
 
         // Règle : seule une session planifiée peut être modifiée
         if (!statusHistoryService.getSessionStatusCode(id).equals("PLANNED")) {
-            throw new BusinessException("Seule une session planifiée (PLANNED) peut être modifiée");
+            throw new BusinessException("Only a planned session (PLANNED) can be modified");
         }
 
         // Règle : la formation d'une session ne change pas
         if (!request.trainingId().equals(session.getTrainingId())) {
-            throw new BusinessException("La formation d'une session ne peut pas être changée");
+            throw new BusinessException("The training of a session cannot be changed");
         }
 
         // Mêmes règles qu'à la création
         Training training = trainingRepository.findById(session.getTrainingId())
-                .orElseThrow(() -> new BusinessException("La formation de cette session n'existe plus"));
+                .orElseThrow(() -> new BusinessException("The training of this session no longer exists"));
+        checkStartDateNotPast(request);
         checkDates(request);
         checkMaxParticipants(request, training);
         checkVenueAndLink(request);
@@ -126,50 +131,58 @@ public class TrainingSessionService {
 
         // Règle : une session terminée ou déjà annulée ne peut pas être annulée
         if (status.equals("COMPLETED")) {
-            throw new BusinessException("Une session terminée ne peut pas être annulée");
+            throw new BusinessException("A completed session cannot be cancelled");
         }
         if (status.equals("CANCELLED")) {
-            throw new BusinessException("Cette session est déjà annulée");
+            throw new BusinessException("This session is already cancelled");
         }
 
         // Le motif est enregistré avec le changement de statut
         statusHistoryService.changeSessionStatus(id, "CANCELLED", reason.trim());
     }
 
-        // Replanifie une session annulée (CANCELLED → PLANNED), autant de fois que nécessaire
+    // Replanifie une session annulée (CANCELLED → PLANNED), autant de fois que nécessaire
     @Transactional
     public void replan(Long id) {
         TrainingSession session = findSession(id);
 
         // Règle 1 : seule une session annulée peut être replanifiée
         if (!statusHistoryService.getSessionStatusCode(id).equals("CANCELLED")) {
-            throw new BusinessException("Seule une session annulée peut être replanifiée");
+            throw new BusinessException("Only a cancelled session can be replanned");
         }
 
         // Règle 2 : sa formation doit être encore publiée
         if (!statusHistoryService.getTrainingStatusCode(session.getTrainingId()).equals("PUBLISHED")) {
-            throw new BusinessException("Impossible de replanifier : la formation de cette session n'est plus publiée");
+            throw new BusinessException("Cannot replan: the training of this session is no longer published");
         }
 
         statusHistoryService.changeSessionStatus(id, "PLANNED");
     }
-    
+
     // ---------- RÈGLES MÉTIER ----------
 
     // Règle 1 : la formation doit exister et être publiée
     private Training checkTraining(Long trainingId) {
         Training training = trainingRepository.findById(trainingId)
-                .orElseThrow(() -> new BusinessException("La formation choisie n'existe pas"));
+                .orElseThrow(() -> new BusinessException("The selected training does not exist"));
         if (!statusHistoryService.getTrainingStatusCode(trainingId).equals("PUBLISHED")) {
-            throw new BusinessException("Seules les formations publiées peuvent avoir des sessions");
+            throw new BusinessException("Only published trainings can have sessions");
         }
         return training;
+    }
+
+    // Règle : la date de début ne peut pas être dans le passé (création et modification,
+    // mais pas la replanification : on replanifie, puis on modifie les dates)
+    private void checkStartDateNotPast(SessionRequest request) {
+        if (request.startDate().isBefore(LocalDate.now())) {
+            throw new BusinessException("The start date cannot be in the past");
+        }
     }
 
     // Règle 2 : date de fin ≥ date de début
     private void checkDates(SessionRequest request) {
         if (request.endDate().isBefore(request.startDate())) {
-            throw new BusinessException("La date de fin doit être égale ou postérieure à la date de début");
+            throw new BusinessException("The end date must be on or after the start date");
         }
     }
 
@@ -177,33 +190,35 @@ public class TrainingSessionService {
     private void checkMaxParticipants(SessionRequest request, Training training) {
         if (request.maxParticipants() != null && training.getMaxParticipants() != null
                 && request.maxParticipants() > training.getMaxParticipants()) {
-            throw new BusinessException("Cette formation est limitée à "
+            throw new BusinessException("This training is limited to "
                     + training.getMaxParticipants() + " participants");
         }
     }
 
     // Règles 4 et 5 : lieu (présentiel / hybride) et lien (virtuel / hybride)
     private void checkVenueAndLink(SessionRequest request) {
+        // Le mode doit exister (erreur 400 au lieu de 500)
+        referenceDataService.checkExists("deliveryModes", request.deliveryModeId(), "delivery mode");
         String mode = referenceDataService.getCode("deliveryModes", request.deliveryModeId());
 
         if (isInPerson(mode)) {
             if (request.countryId() == null || request.roomId() == null) {
-                throw new BusinessException("Le pays et la salle sont obligatoires en présentiel ou en hybride");
+                throw new BusinessException("Country and room are required for a face-to-face or hybrid session");
             }
             Room room = roomRepository.findById(request.roomId())
-                    .orElseThrow(() -> new BusinessException("La salle choisie n'existe pas"));
+                    .orElseThrow(() -> new BusinessException("The selected room does not exist"));
             if (!room.getCountryId().equals(request.countryId())) {
-                throw new BusinessException("La salle choisie ne se trouve pas dans ce pays");
+                throw new BusinessException("The selected room is not in this country");
             }
             if (room.getCapacity() != null && request.maxParticipants() != null
                     && request.maxParticipants() > room.getCapacity()) {
-                throw new BusinessException("La salle « " + room.getName() + " » ne peut accueillir que "
+                throw new BusinessException("The room \"" + room.getName() + "\" can only hold "
                         + room.getCapacity() + " participants");
             }
         }
 
         if (isOnline(mode) && (request.meetingLink() == null || request.meetingLink().isBlank())) {
-            throw new BusinessException("Le lien de réunion est obligatoire pour une session virtuelle ou hybride");
+            throw new BusinessException("A meeting link is required for a virtual or hybrid session");
         }
     }
 
@@ -212,12 +227,17 @@ public class TrainingSessionService {
         if (trainerIds == null) {
             return;
         }
+        Set<Long> seen = new HashSet<>();
         for (Long trainerId : trainerIds) {
+            // Règle : pas deux fois le même formateur
+            if (!seen.add(trainerId)) {
+                throw new BusinessException("The same trainer cannot be added twice to a session");
+            }
             Trainer trainer = trainerRepository.findById(trainerId)
-                    .orElseThrow(() -> new BusinessException("Le formateur " + trainerId + " n'existe pas"));
+                    .orElseThrow(() -> new BusinessException("The trainer " + trainerId + " does not exist"));
             if (!statusHistoryService.isTrainerActive(trainerId)) {
-                throw new BusinessException("Le formateur " + trainer.getFirstName() + " "
-                        + trainer.getLastName() + " est désactivé");
+                throw new BusinessException("The trainer " + trainer.getFirstName() + " "
+                        + trainer.getLastName() + " is inactive");
             }
         }
     }

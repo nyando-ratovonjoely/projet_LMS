@@ -114,19 +114,22 @@ Le passage **IN_PROGRESS → COMPLETED** n'est pas encore géré (boutons ou pas
 
 | # | Moment | Règle | Message (400) |
 |---|---|---|---|
-| 1 | Création | la formation doit **exister** et être **publiée** | « Seules les formations publiées peuvent avoir des sessions » |
-| 2 | Création, modification | date de fin **≥** date de début | « La date de fin doit être égale ou postérieure à la date de début » |
-| 3 | Création, modification | places **≤** places maximum de la formation (si définies) | « Cette formation est limitée à X participants » |
+| 1 | Création | la formation doit **exister** et être **publiée** | « Only published trainings can have sessions » |
+| 2 | Création, modification | date de fin **≥** date de début | « The end date must be on or after the start date » |
+| 3 | Création, modification | places **≤** places maximum de la formation (si définies) | « This training is limited to X participants » |
 | 4 | Création, modification | présentiel / hybride → **pays et salle obligatoires** ; la salle doit être **dans ce pays** ; places **≤ capacité** de la salle | messages correspondants |
-| 5 | Création, modification | virtuel / hybride → **lien obligatoire** | « Le lien de réunion est obligatoire… » |
-| 6 | Création, modification | chaque formateur doit **exister** et être **actif** | « Le formateur … est désactivé » |
+| 5 | Création, modification | virtuel / hybride → **lien obligatoire** | « A meeting link is required for a virtual or hybrid session » |
+| 6 | Création, modification | chaque formateur doit **exister** et être **actif** | « The trainer … is inactive » |
 | 7 | Création | statut de départ **PLANNED** | — |
-| 8 | Modification | seulement une session **PLANNED** | « Seule une session planifiée (PLANNED) peut être modifiée » |
-| 9 | Modification | la **formation ne change pas** | « La formation d'une session ne peut pas être changée » |
+| 8 | Modification | seulement une session **PLANNED** | « Only a planned session (PLANNED) can be modified » |
+| 9 | Modification | la **formation ne change pas** | « The training of a session cannot be changed » |
 | 10 | Annulation | **motif obligatoire** (255 caractères max) | message de validation |
-| 11 | Annulation | impossible si **COMPLETED** ou déjà **CANCELLED** | « Une session terminée… », « … déjà annulée » |
-| 12 | Replanification | seulement une session **CANCELLED** | « Seule une session annulée peut être replanifiée » |
-| 13 | Replanification | sa formation doit être **encore publiée** | « … la formation de cette session n'est plus publiée » |
+| 11 | Annulation | impossible si **COMPLETED** ou déjà **CANCELLED** | « A completed session cannot be cancelled », « This session is already cancelled » |
+| 12 | Replanification | seulement une session **CANCELLED** | « Only a cancelled session can be replanned » |
+| 13 | Replanification | sa formation doit être **encore publiée** | « Cannot replan: the training of this session is no longer published » |
+| 14 | Création, modification | date de début **pas dans le passé** (pas à la replanification : on replanifie, puis on modifie les dates) | « The start date cannot be in the past » |
+| 15 | Création, modification | un formateur **une seule fois** par session | « The same trainer cannot be added twice to a session » |
+| 16 | Création, modification | le **mode** doit exister | « Invalid delivery mode (id n) » |
 
 **Hybride = présentiel + en ligne** : il demande à la fois un lieu et un lien (`isInPerson`, `isOnline`).
 

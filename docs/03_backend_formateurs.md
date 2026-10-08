@@ -99,8 +99,8 @@ public class Trainer extends TimestampedEntity {
 ## 3.5 Le repository `TrainerRepository`
 
 ```java
-boolean existsByEmail(String email);                    // création
-boolean existsByEmailAndIdNot(String email, Long id);   // modification
+boolean existsByEmailIgnoreCase(String email);                    // création
+boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);   // modification
 ```
 - **`existsBy...`** renvoie `true` / `false` : une ligne correspond-elle ?
 - **`AndIdNot`** : « en excluant ce formateur ». Sans ça, lors d'une modification, le formateur trouverait **son propre email** et serait refusé.
@@ -140,7 +140,7 @@ Dépendances injectées : `TrainerListViewRepository`, `TrainerRepository`, `Cou
 | `findTrainer(id)` | `findById(id).orElseThrow(ResourceNotFoundException)` → 404. Écrite une fois, utilisée partout |
 | `externalTypeId()` | `referenceDataService.getId("trainerTypes", "EXTERNAL")` : lit l'id du type à partir de son code. **Jamais écrit en dur** (`2`) |
 | `copyFields(trainer, request)` | Recopie les champs du formulaire (`.trim()` sur les textes) |
-| `checkEmailIsFree(email, idActuel)` | Email déjà utilisé par **un autre** formateur → `BusinessException` (message clair au lieu d'une erreur 409 de la base) |
+| `checkEmailIsFree(email, idActuel)` | Email déjà utilisé par **un autre** formateur, **majuscules ignorées** → `This email is already used by another trainer` (message clair au lieu d'une erreur 409 de la base). L'email est enregistré **en minuscules** |
 | `checkCountry(countryId)` | Le pays doit exister (`existsById`) |
 | `checkCompany(companyId, entrepriseActuelle)` | L'entreprise doit exister **et être active** (`statusHistoryService.isCompanyActive`) — sauf si c'est déjà l'entreprise actuelle du formateur |
 | `snapshot(trainer)` | Photo pour l'historique : `firstName`, `lastName`, `email`, `phone`, `countryId`, `companyId`, `specialty` (le statut a sa propre table) |
@@ -209,7 +209,7 @@ Les **sous-requêtes** `(SELECT id FROM ... WHERE code = ...)` évitent de devin
 
 **Pourquoi un `LEFT JOIN` dans la vue ?** Pour garder les formateurs internes, qui n'ont pas d'entreprise.
 
-**Comment garantissez-vous l'unicité de l'email ?** Deux niveaux : contrainte `UNIQUE` en base (sécurité), et vérification dans le service (message clair). En modification, `existsByEmailAndIdNot` exclut le formateur lui-même.
+**Comment garantissez-vous l'unicité de l'email ?** Deux niveaux : contrainte `UNIQUE` en base (sécurité), et vérification dans le service (message clair). La vérification ignore les majuscules (`Jean@x.com` = `jean@x.com`) et l'email est enregistré en minuscules. En modification, `existsByEmailIgnoreCaseAndIdNot` exclut le formateur lui-même.
 
 **Pourquoi ne pas écrire l'id du type EXTERNAL dans le code ?** Les ids dépendent de l'ordre d'insertion en base. On lit l'id à partir du **code** `EXTERNAL`, qui, lui, ne change pas.
 

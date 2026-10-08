@@ -18,4 +18,7 @@ public interface SessionListViewRepository extends JpaRepository<SessionListView
     // Les 4 premières sessions sans formateur, parmi certains statuts
     List<SessionListView> findTop4ByTrainerCountAndStatusCodeInOrderByStartDateAsc(
             Long trainerCount, List<String> statusCodes);
+
+    // Une formation a-t-elle des sessions parmi certains statuts ? (ex : PLANNED, IN_PROGRESS)
+    boolean existsByTrainingIdAndStatusCodeIn(Long trainingId, List<String> statusCodes);
 }

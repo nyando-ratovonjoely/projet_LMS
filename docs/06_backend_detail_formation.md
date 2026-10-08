@@ -51,11 +51,11 @@ private Set<Long> trainerIds = new LinkedHashSet<>();
 
 | Règle | Message (400) |
 |---|---|
-| Affectation seulement sur une formation **publiée** | « Les formateurs ne peuvent être affectés qu'à une formation publiée » |
-| Le formateur doit **exister** | 404 « Formateur introuvable… » |
-| Le formateur doit être **actif** | « Ce formateur est désactivé : impossible de l'affecter » |
-| Pas deux fois le **même** formateur | « Ce formateur est déjà affecté à cette formation » |
-| Retrait d'un formateur **non affecté** | « Ce formateur n'est pas affecté à cette formation » |
+| Affectation seulement sur une formation **publiée** | « Trainers can only be assigned to a published training » |
+| Le formateur doit **exister** | 404 « Trainer not found (id n) » |
+| Le formateur doit être **actif** | « This trainer is inactive and cannot be assigned » |
+| Pas deux fois le **même** formateur | « This trainer is already assigned to this training » |
+| Retrait d'un formateur **non affecté** | « This trainer is not assigned to this training » |
 
 Précisions :
 - Un formateur **désactivé après coup reste affecté** aux formations où il l'était déjà ; il ne peut simplement plus être affecté à de **nouvelles** formations (même logique que les entreprises désactivées).

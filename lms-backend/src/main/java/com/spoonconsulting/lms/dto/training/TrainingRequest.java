@@ -14,36 +14,36 @@ import java.util.List;
 // Données envoyées par le formulaire de formation (toute la structure en une fois)
 public record TrainingRequest(
 
-        @NotBlank(message = "Le titre est obligatoire")
-        @Size(max = 200, message = "Titre : 200 caractères maximum")
+        @NotBlank(message = "Title is required")
+        @Size(max = 200, message = "Title: 200 characters maximum")
         String title,
 
         String description,
 
-        @NotNull(message = "La catégorie est obligatoire")
+        @NotNull(message = "Category is required")
         Short categoryId,
 
-        @NotNull(message = "Le nombre de jours est obligatoire")
-        @DecimalMin(value = "0.1", message = "Le nombre de jours doit être supérieur à 0")
-        @Digits(integer = 3, fraction = 1, message = "Nombre de jours : 1 décimale maximum (ex : 0.5)")
+        @NotNull(message = "Number of days is required")
+        @DecimalMin(value = "0.1", message = "Number of days must be greater than 0")
+        @Digits(integer = 3, fraction = 1, message = "Number of days: 1 decimal maximum (e.g. 0.5)")
         BigDecimal numberOfDays,
 
-        @NotNull(message = "Le mode est obligatoire")
+        @NotNull(message = "Delivery mode is required")
         Short deliveryModeId,
 
-        @NotNull(message = "Le niveau est obligatoire")
+        @NotNull(message = "Level is required")
         Short levelId,
 
-        @NotNull(message = "Le fournisseur est obligatoire")
+        @NotNull(message = "Provider is required")
         Short providerTypeId,
 
-        @Min(value = 1, message = "Le nombre de places doit être d'au moins 1")
+        @Min(value = 1, message = "Number of seats must be at least 1")
         Integer maxParticipants,
 
-        @Size(max = 131072, message = "Outline : texte trop long")
+        @Size(max = 131072, message = "Outline: text is too long")
         String outline,
 
-        @Size(max = 255, message = "Outcomes : 255 caractères maximum")
+        @Size(max = 255, message = "Outcomes: 255 characters maximum")
         String outcomes,
 
         List<Short> targetRoleIds,
@@ -57,18 +57,18 @@ public record TrainingRequest(
 
     // Une compétence + son niveau
     public record CompetencyRequest(
-            @NotNull(message = "Choisissez une compétence")
+            @NotNull(message = "Choose a competency")
             Long competencyId,
 
-            @NotNull(message = "Choisissez le niveau de la compétence")
+            @NotNull(message = "Choose the competency level")
             Short competencyLevelId
     ) {
     }
 
     // Un module et ses leçons
     public record ModuleRequest(
-            @NotBlank(message = "Le titre du module est obligatoire")
-            @Size(max = 200, message = "Titre du module : 200 caractères maximum")
+            @NotBlank(message = "Module title is required")
+            @Size(max = 200, message = "Module title: 200 characters maximum")
             String title,
 
             @Valid
@@ -78,15 +78,15 @@ public record TrainingRequest(
 
     // Une leçon et ses pièces jointes
     public record LessonRequest(
-            @NotBlank(message = "Le titre de la leçon est obligatoire")
-            @Size(max = 200, message = "Titre de la leçon : 200 caractères maximum")
+            @NotBlank(message = "Lesson title is required")
+            @Size(max = 200, message = "Lesson title: 200 characters maximum")
             String title,
 
-            @NotNull(message = "Le type de leçon est obligatoire")
+            @NotNull(message = "Lesson type is required")
             Short lessonTypeId,
 
-            @NotNull(message = "La durée de la leçon est obligatoire")
-            @Min(value = 1, message = "La durée doit être d'au moins 1 minute")
+            @NotNull(message = "Lesson duration is required")
+            @Min(value = 1, message = "Duration must be at least 1 minute")
             Integer durationMinutes,
 
             @Valid
@@ -96,17 +96,17 @@ public record TrainingRequest(
 
     // Une pièce jointe : fichier (nom + extension) ou lien
     public record AttachmentRequest(
-            @NotNull(message = "Le type de pièce jointe est obligatoire")
+            @NotNull(message = "Attachment type is required")
             Short attachmentTypeId,
 
-            @NotBlank(message = "Le nom de la pièce jointe est obligatoire")
-            @Size(max = 255, message = "Nom de la pièce jointe : 255 caractères maximum")
+            @NotBlank(message = "Attachment name is required")
+            @Size(max = 255, message = "Attachment name: 255 characters maximum")
             String name,
 
-            @Size(max = 10, message = "Extension : 10 caractères maximum")
+            @Size(max = 10, message = "Extension: 10 characters maximum")
             String fileExtension,
 
-            @Size(max = 500, message = "Lien : 500 caractères maximum")
+            @Size(max = 500, message = "Link: 500 characters maximum")
             String externalLink
     ) {
     }

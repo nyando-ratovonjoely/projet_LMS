@@ -7,6 +7,7 @@ import com.spoonconsulting.lms.dto.training.TrainingRequest.AttachmentRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.CompetencyRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.LessonRequest;
 import com.spoonconsulting.lms.dto.training.TrainingRequest.ModuleRequest;
+import com.spoonconsulting.lms.entity.LearningPath;
 import com.spoonconsulting.lms.entity.Lesson;
 import com.spoonconsulting.lms.entity.LessonAttachment;
 import com.spoonconsulting.lms.entity.Trainer;
@@ -17,6 +18,9 @@ import com.spoonconsulting.lms.entity.enums.AuditedEntity;
 import com.spoonconsulting.lms.entity.view.TrainingListView;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
+import com.spoonconsulting.lms.repository.CompetencyRepository;
+import com.spoonconsulting.lms.repository.LearningPathRepository;
+import com.spoonconsulting.lms.repository.SessionListViewRepository;
 import com.spoonconsulting.lms.repository.TrainerRepository;
 import com.spoonconsulting.lms.repository.TrainingListViewRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
@@ -42,11 +46,15 @@ public class TrainingService {
     private final TrainingListViewRepository trainingListViewRepository;
     private final TrainerRepository trainerRepository;
     private final StatusHistoryService statusHistoryService;
+    private final CompetencyRepository competencyRepository;
+    private final SessionListViewRepository sessionListViewRepository;
+    private final LearningPathRepository learningPathRepository;
 
     // Création d'une formation complète (au statut DRAFT), avec historique
     @Transactional
     public Long create(TrainingRequest request) {
-        // 1. Règle métier
+        // 1. Règles métier
+        checkReferences(request);
         checkCompetencies(request.competencies());
 
         // 2. Remplir la formation et toute sa structure
@@ -66,7 +74,7 @@ public class TrainingService {
         return saved.getId();
     }
 
-        // ---------- DÉTAIL ET MODIFICATION ----------
+    // ---------- DÉTAIL ET MODIFICATION ----------
 
     // Détail complet d'une formation (erreur 404 si elle n'existe pas)
     @Transactional(readOnly = true)
@@ -80,10 +88,16 @@ public class TrainingService {
         // 1. Trouver la formation + règle métier
         Training training = findTraining(id);
 
-                // Statut avant la modification (pour la règle ARCHIVED → DRAFT)
+        // Statut avant la modification (pour la règle ARCHIVED → DRAFT)
         String statusBefore = statusHistoryService.getTrainingStatusCode(id);
 
+        checkReferences(request);
         checkCompetencies(request.competencies());
+
+        // Règle : une formation publiée doit garder au moins une leçon (même règle que publish)
+        if (statusBefore.equals("PUBLISHED") && countRequestLessons(request.modules()) == 0) {
+            throw new BusinessException("A published training must keep at least one lesson");
+        }
 
         // 2. Photo avant
         Map<String, String> before = snapshot(training);
@@ -107,7 +121,7 @@ public class TrainingService {
         }
     }
 
-        // ---------- CATALOGUE ----------
+    // ---------- CATALOGUE ----------
 
     // Liste de toutes les formations (via la vue v_training_list)
     @Transactional(readOnly = true)
@@ -128,12 +142,12 @@ public class TrainingService {
 
         // Règle 1 : elle ne doit pas être déjà publiée
         if (statusHistoryService.getTrainingStatusCode(id).equals("PUBLISHED")) {
-            throw new BusinessException("Cette formation est déjà publiée");
+            throw new BusinessException("This training is already published");
         }
 
         // Règle 2 : une formation sans leçon ne peut pas être publiée
         if (countLessons(training) == 0) {
-            throw new BusinessException("Impossible de publier une formation sans aucune leçon");
+            throw new BusinessException("Cannot publish a training without any lesson");
         }
 
         statusHistoryService.changeTrainingStatus(id, "PUBLISHED");
@@ -146,8 +160,11 @@ public class TrainingService {
 
         // Règle : elle ne doit pas être déjà archivée
         if (statusHistoryService.getTrainingStatusCode(id).equals("ARCHIVED")) {
-            throw new BusinessException("Cette formation est déjà archivée");
+            throw new BusinessException("This training is already archived");
         }
+
+        checkNoActiveSessions(id);
+        checkNotInPublishedLearningPath(id);
 
         statusHistoryService.changeTrainingStatus(id, "ARCHIVED");
     }
@@ -188,7 +205,7 @@ public class TrainingService {
         return saved.getId();
     }
 
-        // ---------- FORMATEURS AFFECTÉS ----------
+    // ---------- FORMATEURS AFFECTÉS ----------
 
     // Affecte un formateur à une formation publiée, avec historique
     @Transactional
@@ -197,19 +214,19 @@ public class TrainingService {
 
         // Règle 1 : seulement sur une formation publiée
         if (!statusHistoryService.getTrainingStatusCode(id).equals("PUBLISHED")) {
-            throw new BusinessException("Les formateurs ne peuvent être affectés qu'à une formation publiée");
+            throw new BusinessException("Trainers can only be assigned to a published training");
         }
 
         // Règle 2 : le formateur doit exister et être actif
         Trainer trainer = trainerRepository.findById(trainerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Formateur", trainerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer", trainerId));
         if (!statusHistoryService.isTrainerActive(trainerId)) {
-            throw new BusinessException("Ce formateur est désactivé : impossible de l'affecter");
+            throw new BusinessException("This trainer is inactive and cannot be assigned");
         }
 
         // Règle 3 : pas deux fois le même formateur
         if (training.getTrainerIds().contains(trainerId)) {
-            throw new BusinessException("Ce formateur est déjà affecté à cette formation");
+            throw new BusinessException("This trainer is already assigned to this training");
         }
 
         Map<String, String> before = snapshot(training);
@@ -217,7 +234,6 @@ public class TrainingService {
         trainingRepository.save(training);
         auditService.logUpdate(AuditedEntity.TRAINING, training.getId(), before, snapshot(training));
     }
-    // ---------- FORMATEURS AFFECTÉS ----------
 
     // Retire un formateur d'une formation, avec historique
     @Transactional
@@ -225,7 +241,7 @@ public class TrainingService {
         Training training = findTraining(id);
 
         if (!training.getTrainerIds().contains(trainerId)) {
-            throw new BusinessException("Ce formateur n'est pas affecté à cette formation");
+            throw new BusinessException("This trainer is not assigned to this training");
         }
 
         Map<String, String> before = snapshot(training);
@@ -307,7 +323,7 @@ public class TrainingService {
             // Règle : une pièce jointe de type lien doit avoir une adresse
             boolean isLink = a.attachmentTypeId().equals(linkTypeId);
             if (isLink && (a.externalLink() == null || a.externalLink().isBlank())) {
-                throw new BusinessException("Le lien est obligatoire pour une pièce jointe de type lien");
+                throw new BusinessException("A link is required for a link attachment");
             }
 
             LessonAttachment attachment = new LessonAttachment();
@@ -331,7 +347,72 @@ public class TrainingService {
         Set<Long> seen = new HashSet<>();
         for (CompetencyRequest c : competencies) {
             if (!seen.add(c.competencyId())) {
-                throw new BusinessException("Une compétence ne peut être ajoutée qu'une seule fois");
+                throw new BusinessException("A competency can be added only once");
+            }
+        }
+    }
+
+    // Règle : pas d'archivage tant que la formation a des sessions planifiées ou en cours
+    private void checkNoActiveSessions(Long trainingId) {
+        if (sessionListViewRepository.existsByTrainingIdAndStatusCodeIn(
+                trainingId, List.of("PLANNED", "IN_PROGRESS"))) {
+            throw new BusinessException("This training has planned or in-progress sessions: "
+                    + "cancel them before archiving it");
+        }
+    }
+
+    // Règle : pas d'archivage tant que la formation fait partie d'un parcours publié
+    private void checkNotInPublishedLearningPath(Long trainingId) {
+        for (LearningPath path : learningPathRepository.findDistinctBySectionsTrainingsTrainingId(trainingId)) {
+            if (statusHistoryService.getLearningPathStatusCode(path.getId()).equals("PUBLISHED")) {
+                throw new BusinessException("This training is part of the published learning path \""
+                        + path.getName() + "\": archive the learning path first");
+            }
+        }
+    }
+
+    // Règle : chaque id de référence du formulaire doit exister (erreur 400 au lieu de 500)
+    private void checkReferences(TrainingRequest request) {
+        referenceDataService.checkExists("trainingCategories", request.categoryId(), "category");
+        referenceDataService.checkExists("deliveryModes", request.deliveryModeId(), "delivery mode");
+        referenceDataService.checkExists("trainingLevels", request.levelId(), "level");
+        referenceDataService.checkExists("trainerTypes", request.providerTypeId(), "provider type");
+
+        if (request.targetRoleIds() != null) {
+            for (Short roleId : request.targetRoleIds()) {
+                referenceDataService.checkExists("targetRoles", roleId, "target role");
+            }
+        }
+
+        if (request.competencies() != null) {
+            for (CompetencyRequest c : request.competencies()) {
+                if (!competencyRepository.existsById(c.competencyId())) {
+                    throw new BusinessException("Invalid competency (id " + c.competencyId() + ")");
+                }
+                referenceDataService.checkExists("competencyLevels", c.competencyLevelId(), "competency level");
+            }
+        }
+
+        checkStructureReferences(request.modules());
+    }
+
+    // Même règle pour la structure : types de leçon et types de pièce jointe
+    private void checkStructureReferences(List<ModuleRequest> modules) {
+        if (modules == null) {
+            return;
+        }
+        for (ModuleRequest m : modules) {
+            if (m.lessons() == null) {
+                continue;
+            }
+            for (LessonRequest l : m.lessons()) {
+                referenceDataService.checkExists("lessonTypes", l.lessonTypeId(), "lesson type");
+                if (l.attachments() == null) {
+                    continue;
+                }
+                for (AttachmentRequest a : l.attachments()) {
+                    referenceDataService.checkExists("attachmentTypes", a.attachmentTypeId(), "attachment type");
+                }
             }
         }
     }
@@ -341,7 +422,7 @@ public class TrainingService {
     // Trouve une formation ou lance une erreur 404
     private Training findTraining(Long id) {
         return trainingRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Formation", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Training", id));
     }
 
     // Nombre total de leçons d'une formation
@@ -349,6 +430,20 @@ public class TrainingService {
         int count = 0;
         for (TrainingModule module : training.getModules()) {
             count += module.getLessons().size();
+        }
+        return count;
+    }
+
+    // Nombre total de leçons envoyées par le formulaire
+    private int countRequestLessons(List<ModuleRequest> modules) {
+        int count = 0;
+        if (modules == null) {
+            return count;
+        }
+        for (ModuleRequest module : modules) {
+            if (module.lessons() != null) {
+                count += module.lessons().size();
+            }
         }
         return count;
     }

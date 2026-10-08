@@ -120,13 +120,13 @@ Dépendances : `LearningPathRepository`, `LearningPathListViewRepository`, `Trai
 | Moment | Règle | Message (400) |
 |---|---|---|
 | Création | nom obligatoire, au moins une section, chaque section a un titre et au moins une formation | messages de validation par champ |
-| Création | une formation n'apparaît **qu'une seule fois** dans tout le parcours | « Une formation ne peut apparaître qu'une seule fois dans le parcours » |
-| Création | la formation doit **exister** | « La formation X n'existe pas » |
-| Création | la formation doit être **publiée** | « La formation « … » n'est pas publiée » |
+| Création | une formation n'apparaît **qu'une seule fois** dans tout le parcours | « A training can appear only once in the learning path » |
+| Création | la formation doit **exister** | « The training X does not exist » |
+| Création | la formation doit être **publiée** | « The training "…" is not published » |
 | Création | statut de départ **DRAFT** | — |
-| Publication | pas déjà publié | « Ce parcours est déjà publié » |
-| Publication | **toutes ses formations doivent encore être publiées** (une formation a pu être archivée depuis la création du parcours) | « Impossible de publier : la formation « … » n'est plus publiée » |
-| Archivage | pas déjà archivé | « Ce parcours est déjà archivé » |
+| Publication | pas déjà publié | « This learning path is already published » |
+| Publication | **toutes ses formations doivent encore être publiées** (une formation a pu être archivée depuis la création du parcours) | « Cannot publish: the training "…" is no longer published » |
+| Archivage | pas déjà archivé | « This learning path is already archived » |
 
 **Cycle de vie** (identique aux formations) :
 ```
@@ -190,7 +190,7 @@ Le détail renvoie des **ids** de formations : le frontend affiche titres, caté
 | Détail | sections et formations dans l'ordre |
 | Publier, publier à nouveau | 200, 400 |
 | Archiver, archiver à nouveau, republier | 200, 400, 200 |
-| Publier un parcours dont une formation a été archivée | 400 « … n'est plus publiée » |
+| Publier un parcours dont une formation a été archivée | 400 « … is no longer published » |
 | Parcours 999 | 404 |
 | Historique | Create avec `name`, `description`, `structure` |
 

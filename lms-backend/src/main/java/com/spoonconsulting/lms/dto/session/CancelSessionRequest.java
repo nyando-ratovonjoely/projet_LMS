@@ -6,8 +6,8 @@ import jakarta.validation.constraints.Size;
 // Motif d'annulation d'une session
 public record CancelSessionRequest(
 
-        @NotBlank(message = "Le motif d'annulation est obligatoire")
-        @Size(max = 255, message = "Motif : 255 caractères maximum")
+        @NotBlank(message = "Cancellation reason is required")
+        @Size(max = 255, message = "Reason: 255 characters maximum")
         String reason
 ) {
 }

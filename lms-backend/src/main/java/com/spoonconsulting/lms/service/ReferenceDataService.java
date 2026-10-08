@@ -8,6 +8,7 @@ import com.spoonconsulting.lms.entity.Competency;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.Room;
 import com.spoonconsulting.lms.entity.view.ReferenceDataView;
+import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.repository.CompetencyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
@@ -78,6 +79,14 @@ public class ReferenceDataService {
         return referenceDataViewRepository.findByRefTypeAndRefId(refType, id)
                 .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + id))
                 .getCode();
+    }
+
+    // Règle : un id de référence envoyé par le formulaire doit exister (sinon erreur 400)
+    // ex : checkExists("deliveryModes", 99, "delivery mode") → "Invalid delivery mode (id 99)"
+    public void checkExists(String refType, Short id, String fieldLabel) {
+        if (referenceDataViewRepository.findByRefTypeAndRefId(refType, id).isEmpty()) {
+            throw new BusinessException("Invalid " + fieldLabel + " (id " + id + ")");
+        }
     }
 
     // Toutes les salles, triées par nom

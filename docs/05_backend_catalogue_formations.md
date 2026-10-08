@@ -147,9 +147,12 @@ trainingRepository.save(training);
 
 | Règle | Message d'erreur (400) |
 |---|---|
-| Publier : la formation ne doit pas être **déjà publiée** (DRAFT ou ARCHIVED → PUBLISHED) | « Cette formation est déjà publiée » |
-| Publier : la formation doit contenir **au moins une leçon** | « Impossible de publier une formation sans aucune leçon » |
-| Archiver : la formation ne doit pas être **déjà archivée** | « Cette formation est déjà archivée » |
+| Publier : la formation ne doit pas être **déjà publiée** (DRAFT ou ARCHIVED → PUBLISHED) | « This training is already published » |
+| Publier : la formation doit contenir **au moins une leçon** | « Cannot publish a training without any lesson » |
+| Archiver : la formation ne doit pas être **déjà archivée** | « This training is already archived » |
+| Archiver : la formation ne doit avoir **aucune session PLANNED ou IN_PROGRESS** | « This training has planned or in-progress sessions: cancel them before archiving it » |
+| Archiver : la formation ne doit faire partie d'**aucun learning path PUBLISHED** | « This training is part of the published learning path "…": archive the learning path first » |
+| Modifier une formation **publiée** : elle doit garder **au moins une leçon** | « A published training must keep at least one lesson » |
 | Modifier une formation archivée | autorisé : elle **repasse en DRAFT** automatiquement |
 
 - Chaque changement de statut **ajoute une ligne** dans `training_status_history` (via `StatusHistoryService`) : rien n'est écrasé, on connaît toute la chronologie.
@@ -195,8 +198,8 @@ trainingRepository.save(training);
 | Requête | Attendu |
 |---|---|
 | `GET /api/trainings` | Liste des formations avec libellés et rôles cibles |
-| `PATCH /api/trainings/{id}/publish` | 200 ; à nouveau → 400 « déjà publiée » |
-| `PATCH /api/trainings/{id}/archive` | 200 ; à nouveau → 400 « déjà archivée » ; republication → 200 |
+| `PATCH /api/trainings/{id}/publish` | 200 ; à nouveau → 400 « already published » |
+| `PATCH /api/trainings/{id}/archive` | 200 ; à nouveau → 400 « already archived » ; republication → 200 ; formation avec une session PLANNED → 400 |
 | Modification d'une formation archivée | 200, et le statut repasse à DRAFT |
 | Publication d'une formation sans leçon | 400 |
 | `POST /api/trainings/{id}/duplicate` | 201 + id de la copie (DRAFT, datée du jour) |

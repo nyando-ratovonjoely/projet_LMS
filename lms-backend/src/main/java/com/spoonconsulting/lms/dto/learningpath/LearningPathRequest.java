@@ -10,24 +10,24 @@ import java.util.List;
 // Données envoyées par le formulaire de parcours (toute la structure en une fois)
 public record LearningPathRequest(
 
-        @NotBlank(message = "Le nom du parcours est obligatoire")
-        @Size(max = 200, message = "Nom : 200 caractères maximum")
+        @NotBlank(message = "Learning path name is required")
+        @Size(max = 200, message = "Name: 200 characters maximum")
         String name,
 
         String description,
 
-        @NotEmpty(message = "Le parcours doit contenir au moins une section")
+        @NotEmpty(message = "The learning path must contain at least one section")
         @Valid
         List<SectionRequest> sections
 ) {
 
     // Une section et ses formations, dans l'ordre
     public record SectionRequest(
-            @NotBlank(message = "Le titre de la section est obligatoire")
-            @Size(max = 200, message = "Titre de la section : 200 caractères maximum")
+            @NotBlank(message = "Section title is required")
+            @Size(max = 200, message = "Section title: 200 characters maximum")
             String title,
 
-            @NotEmpty(message = "Chaque section doit contenir au moins une formation")
+            @NotEmpty(message = "Each section must contain at least one training")
             List<Long> trainingIds
     ) {
     }

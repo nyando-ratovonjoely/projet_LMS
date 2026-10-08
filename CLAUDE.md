@@ -80,6 +80,12 @@ historiques manquants, formateurs internes (Salesforce simulé), téléversement
 - Ne pas changer le design (classes Tailwind, HTML) sans demande explicite.
 - Ne pas créer de nouveaux fichiers « utilitaires » ni de nouveaux stores.
 - Ne pas faire de commit : je les fais moi-même.
+- Messages visibles par l'utilisateur (BusinessException, validation, erreurs) : en ANGLAIS.
+  Commentaires du code : en français.
+- Tout id de référence venant du client est vérifié avec `referenceDataService.checkExists(...)`
+  (erreur 400, jamais 500).
+- Emails (formateurs, entreprises) enregistrés en minuscules, unicité sans tenir compte des majuscules.
+- Tests unitaires des règles métier dans `src/test/java/.../service/` (Mockito, sans base).
 
 ## Documentation de référence (dans `docs/`, voir `00_sommaire.md`)
 Lire le document de l'étape concernée avant de modifier un module (`NN_backend_…` / `NN_frontend_…`) :

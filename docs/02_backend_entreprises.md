@@ -141,7 +141,8 @@ Dépendances injectées : `CompanyListViewRepository`, `CompanyRepository`, `Cou
 | Méthode | Rôle |
 |---|---|
 | `copyFields(company, request)` | Recopie les champs simples du formulaire dans l'entité (`.trim()` retire les espaces en trop). Utilisée par la création **et** la modification |
-| `checkCountryAndTaxIds(request)` | **Règles métier** : le pays existe, et chaque identifiant fiscal appartient à ce pays (pas de BRN mauricien pour une entreprise malgache) → sinon `BusinessException` (400) |
+| `checkCountryAndTaxIds(request)` | **Règles métier** : le pays existe ; un même type d'identifiant fiscal n'apparaît **qu'une fois** (`The same tax identifier type cannot be added twice`) ; chaque identifiant fiscal appartient à ce pays (pas de BRN mauricien pour une entreprise malgache) → sinon `BusinessException` (400) |
+| `checkEmailIsFree(email, idActuel)` | l'email n'est pas déjà utilisé par **une autre** entreprise, **majuscules ignorées** (`existsByEmailIgnoreCase…`) → `This email is already used by another company`. L'email est enregistré **en minuscules** |
 | `snapshot(company)` | **Photo** pour l'historique : `LinkedHashMap` champ → valeur texte (`name`, `email`, `phone`, `address`, `countryId`, `brief`, et `taxId_1`, `taxId_2`… pour chaque identifiant fiscal) |
 | `replaceTaxIds(company, requested)` | Remplace les identifiants fiscaux par ceux du formulaire (voir ci-dessous) |
 
@@ -212,7 +213,9 @@ Le controller ne contient **aucune logique** : il délègue tout au service.
 |---|---|
 | Création valide | 201 + entreprise avec son id |
 | Nom vide + email invalide | 400 + `fieldErrors` |
-| BRN (Maurice) pour une entreprise malgache | 400 « ne correspond pas au pays Madagascar » |
+| BRN (Maurice) pour une entreprise malgache | 400 « … does not belong to the country Madagascar » |
+| Même type d'identifiant fiscal deux fois | 400 « The same tax identifier type cannot be added twice » |
+| Email déjà utilisé (même avec d'autres majuscules) | 400 « This email is already used by another company » |
 | Modification email / téléphone / NIF | 200 + historique des 3 champs |
 | Mêmes données renvoyées | 200, **aucune** nouvelle ligne d'historique |
 | Suppression du STAT | historique `taxId_2` : valeur → vide |

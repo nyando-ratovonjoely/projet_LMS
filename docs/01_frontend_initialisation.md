@@ -39,7 +39,7 @@ lms-frontend/
 └── src/
     ├── main.js               # point d'entrée : crée l'application Vue
     ├── App.vue               # composant racine
-    ├── router/index.js       # adresses → pages
+    ├── router/index.js       # adresses → pages (« / » et les adresses inconnues → /dashboard)
     ├── layouts/MainLayout.vue    # cadre commun (menu + contenu)
     ├── components/           # morceaux d'écran réutilisables (ex : HistoryTable.vue)
     ├── services/             # appels à l'API (une fonction par adresse)
@@ -103,7 +103,7 @@ export function getErrorMessage(error) { ... }   // message d'erreur lisible
 export function getFieldErrors(error) { ... }    // erreurs par champ
 ```
 - **`api`** : axios préconfiguré. On écrit `api.get('/companies')` au lieu de l'adresse complète.
-- **`getErrorMessage`** : lit le `message` renvoyé par le backend (ex : « Entreprise introuvable avec l'id 99 »). Si le serveur ne répond pas : « Impossible de contacter le serveur ».
+- **`getErrorMessage`** : lit le `message` renvoyé par le backend (ex : « Company not found (id 99) »). Si le serveur ne répond pas : « Unable to reach the server ». Tous les messages sont en anglais, comme l'interface.
 - **`getFieldErrors`** : lit `fieldErrors` (ex : `{ email: "L'email n'est pas valide" }`).
 
 Ces deux fonctions suffisent pour tout le projet, parce que le backend renvoie **toujours le même format d'erreur** (`ErrorResponse`).

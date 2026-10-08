@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return build(HttpStatus.BAD_REQUEST,
-                "Valeur invalide pour le paramètre '" + ex.getName() + "' : " + ex.getValue());
+                "Invalid value for parameter '" + ex.getName() + "': " + ex.getValue());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -43,26 +43,26 @@ public class GlobalExceptionHandler {
                 .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(), "Validation error",
-                "Certains champs sont invalides", errors, Instant.now());
+                "Some fields are invalid", errors, Instant.now());
         return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleIntegrity(DataIntegrityViolationException ex) {
         return build(HttpStatus.CONFLICT,
-                "Opération refusée : contrainte de base de données (doublon ou donnée liée)");
+                "Operation refused: database constraint (duplicate or linked data)");
     }
 
     // Adresse qui n'existe pas (ex : /favicon.ico demandé par le navigateur)
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException ex) {
-        return build(HttpStatus.NOT_FOUND, "Adresse introuvable");
+        return build(HttpStatus.NOT_FOUND, "Address not found");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleOther(Exception ex) {
         log.error("Erreur inattendue", ex);
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Une erreur interne est survenue");
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An internal error occurred");
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message) {

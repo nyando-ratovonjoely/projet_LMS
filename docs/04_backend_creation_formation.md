@@ -116,7 +116,9 @@ TrainingRequest
 | `@Size(max = …)` | identique aux colonnes SQL (200, 255, 500, 131072…) |
 | **`@Valid` sur chaque liste** | la validation **descend dans tous les niveaux** |
 
-Exemple d'erreur imbriquée : `modules[0].lessons[1].title` → « Le titre de la leçon est obligatoire ».
+Exemple d'erreur imbriquée : `modules[0].lessons[1].title` → « Lesson title is required ».
+
+**Contrôle des références (`checkReferences`)** : catégorie, mode, niveau, fournisseur, rôles cibles, compétences et leurs niveaux, types de leçon et de pièce jointe doivent **exister** ; sinon 400 `Invalid <champ> (id n)` (ex : `Invalid lesson type (id 42)`).
 
 ---
 

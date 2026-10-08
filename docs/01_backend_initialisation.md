@@ -200,6 +200,10 @@ Classe mère (`@MappedSuperclass`) avec `createdAt` et `updatedAt` (`Instant`), 
 | `DataIntegrityViolationException` | 409 | la base refuse (doublon, donnée liée) |
 | `Exception` | 500 | erreur imprévue : message générique, détail uniquement dans les logs |
 
+**Langue des messages :** tout ce que l'utilisateur voit (règles métier, validation, erreurs) est en **anglais**, comme l'interface. Les commentaires du code restent en français. Exemples : `Training not found (id 5)`, `Some fields are invalid`, `An internal error occurred`.
+
+**Ids de référence venant du client :** ils sont vérifiés avec `referenceDataService.checkExists(...)`. Un id inconnu (ex : `deliveryModeId: 99`) donne une **400** claire (`Invalid delivery mode (id 99)`), jamais une 500.
+
 **Pourquoi des fichiers séparés ?** Chaque exception a un **sens** précis (introuvable ≠ règle métier), donc un code HTTP différent. Le handler centralise tout : les services font juste `throw`, sans `try/catch` dans les controllers. **Sécurité :** aucun détail technique n'est envoyé à l'utilisateur.
 
 ---
@@ -218,6 +222,7 @@ Classe mère (`@MappedSuperclass`) avec `createdAt` et `updatedAt` (`Instant`), 
 - **Tri par méthode nommée** (`findAllByOrderByNameAsc()`) plutôt que `findAll(Sort.by("name"))` : Spring vérifie le nom du champ **au démarrage**, une faute est donc détectée tout de suite.
 - **`getId(refType, code)`** : renvoie l'id d'une valeur de référence à partir de son code (ex : `getId("actionTypes", "CREATE")`). Méthode unique utilisée par tous les services : aucun id écrit en dur.
 - **`getCode(refType, id)`** : l'inverse (ex : `getCode("lessonTypes", 1)` → `THEORY`), utilisé pour lire le code d'un statut ou d'un type de leçon.
+- **`checkExists(refType, id, libellé)`** : vérifie qu'un id envoyé par le client existe dans la liste ; sinon `BusinessException` (400) `Invalid <libellé> (id n)`.
 
 ---
 
@@ -257,7 +262,28 @@ Un changement de statut va **uniquement** dans l'historique des statuts : les ph
 
 ---
 
-## 1.13 Problèmes rencontrés
+## 1.13 Les tests
+
+| Type | Où | Ce qui est testé |
+|---|---|---|
+| Tests manuels de l'API | `lms-backend/requests/*.http` (REST Client, avec variables `@...`) | chaque adresse : cas valides, erreurs de validation, règles métier, 404 |
+| Test de démarrage | `LmsBackendApplicationTests` | l'application démarre (Flyway + validation Hibernate) ; **nécessite la base** (`DB_PASSWORD`) |
+| **Tests unitaires des règles métier** | `src/test/java/.../service/TrainingServiceTest`, `TrainingSessionServiceTest` | 4 règles, **sans base de données** |
+
+**Tests unitaires (JUnit 5 + Mockito)** : les repositories et les autres services sont remplacés par des **faux objets** (`@Mock`) ; le vrai service est construit avec ces faux objets (`@InjectMocks`). Chaque test vérifie le **message exact** de l'erreur et qu'**aucune donnée n'a été enregistrée** (`verify(..., never())`).
+
+| Test | Règle |
+|---|---|
+| `publish_trainingWithoutLesson_isRefused` | une formation sans leçon ne peut pas être publiée |
+| `archive_alreadyArchivedTraining_isRefused` | une formation archivée ne peut pas être archivée à nouveau |
+| `cancel_completedSession_isRefused` | une session terminée ne peut pas être annulée |
+| `create_endDateBeforeStartDate_isRefused` | la date de fin doit être ≥ la date de début |
+
+Lancement : `.\mvnw.cmd test "-Dtest=*ServiceTest"` (sans base) ou `.\mvnw.cmd test` (tous, avec la base). Mockito et JUnit 5 sont fournis par les starters de test de Spring Boot.
+
+---
+
+## 1.14 Problèmes rencontrés
 
 | Problème | Cause | Solution |
 |---|---|---|
@@ -272,7 +298,7 @@ Un changement de statut va **uniquement** dans l'historique des statuts : les ph
 
 ---
 
-## 1.14 Commandes utiles (dans `lms-backend/`)
+## 1.15 Commandes utiles (dans `lms-backend/`)
 
 | Action | Commande |
 |---|---|
@@ -285,7 +311,7 @@ Un changement de statut va **uniquement** dans l'historique des statuts : les ph
 
 ---
 
-## 1.15 Questions possibles du jury
+## 1.16 Questions possibles du jury
 
 **Pourquoi `ddl-auto: validate` et pas `update` ?** `update` laisse Hibernate modifier la base tout seul, sans trace. Avec `validate`, la structure est décidée uniquement par les migrations Flyway, versionnées et rejouables.
 
@@ -298,3 +324,5 @@ Un changement de statut va **uniquement** dans l'historique des statuts : les ph
 **Pourquoi TIMESTAMPTZ ?** Pour un historique fiable sur plusieurs fuseaux horaires : chaque date est un instant absolu.
 
 **Pourquoi des vues SQL ?** Centraliser les jointures dans la base, simplifier le Java, répondre à l'exigence de l'école.
+
+**Comment avez-vous testé les règles métier ?** Avec des fichiers `.http` pour chaque adresse de l'API, et des tests unitaires JUnit 5 + Mockito qui vérifient les règles principales sans base de données (message exact et aucune donnée enregistrée).
