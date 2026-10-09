@@ -81,6 +81,38 @@ public class LearningPathService {
         return saved.getId();
     }
 
+        // ---------- MODIFICATION ----------
+
+    // Modification d'un parcours (même id, même date de création), avec historique
+    @Transactional
+    public void update(Long id, LearningPathRequest request) {
+        // 1. Trouver le parcours + son statut avant la modification
+        LearningPath path = findLearningPath(id);
+        String statusBefore = statusHistoryService.getLearningPathStatusCode(id);
+
+        // 2. Mêmes règles qu'à la création
+        checkTrainings(request.sections());
+
+        // 3. Photo avant
+        Map<String, String> before = snapshot(path);
+
+        // 4. Informations + structure remplacée (anciennes sections supprimées tout de suite avec flush)
+        path.setName(request.name().trim());
+        path.setDescription(request.description());
+        path.getSections().clear();
+        learningPathRepository.flush();
+        addSections(path, request.sections());
+        learningPathRepository.save(path);
+
+        // 5. Photo après + historique du contenu
+        auditService.logUpdate(AuditedEntity.LEARNING_PATH, id, before, snapshot(path));
+
+        // 6. Règle : un parcours archivé qui est modifié repasse en brouillon
+        if (statusBefore.equals("ARCHIVED")) {
+            statusHistoryService.changeLearningPathStatus(id, "DRAFT");
+        }
+    }
+    
     // ---------- STATUTS ----------
 
     // Publie (DRAFT → PUBLISHED) ou republie (ARCHIVED → PUBLISHED) un parcours

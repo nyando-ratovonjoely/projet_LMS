@@ -24,3 +24,7 @@ export async function publishLearningPath(id) {
 export async function archiveLearningPath(id) {
   await api.patch(`/learning-paths/${id}/archive`)
 }
+
+export async function updateLearningPath(id, data) {
+  await api.put(`/learning-paths/${id}`, data)
+}

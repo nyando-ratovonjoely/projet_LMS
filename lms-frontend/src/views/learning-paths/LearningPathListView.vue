@@ -268,7 +268,14 @@ const archive = async (path) => {
             </template>
 
             <!-- Actions -->
-            <div class="pt-2 flex justify-end gap-3">
+            <div class="pt-2 flex justify-end items-center gap-3">
+              <!-- Modifier : disponible pour tous les statuts -->
+              <RouterLink
+                :to="`/learning-paths/${path.id}/edit`"
+                class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-3 py-1.5 rounded-lg cursor-pointer"
+              >
+                Edit
+              </RouterLink>
               <button
                 v-if="path.statusCode === 'DRAFT'"
                 @click="publish(path)"

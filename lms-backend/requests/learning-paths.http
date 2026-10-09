@@ -58,3 +58,43 @@ PATCH http://localhost:8080/api/learning-paths/1/archive
 
 ### 10. Republier (200)
 PATCH http://localhost:8080/api/learning-paths/1/publish
+
+### 11. Modifier le parcours : nouveau nom, sections réorganisées (200)
+PUT http://localhost:8080/api/learning-paths/1
+Content-Type: application/json
+
+{
+  "name": "Onboarding Consultant v2",
+  "description": "Parcours mis à jour",
+  "sections": [
+    { "title": "Approfondissement", "trainingIds": [2] },
+    { "title": "Fondamentaux", "trainingIds": [1] }
+  ]
+}
+
+### 12. Vérifier : sections dans le nouvel ordre
+GET http://localhost:8080/api/learning-paths/1
+
+### 13. Historique : Update avec name, description et structure
+GET http://localhost:8080/api/history/LEARNING_PATH/1
+
+### 14. Même formation deux fois (400)
+PUT http://localhost:8080/api/learning-paths/1
+Content-Type: application/json
+
+{
+  "name": "Doublon",
+  "sections": [
+    { "title": "A", "trainingIds": [1] },
+    { "title": "B", "trainingIds": [1] }
+  ]
+}
+
+### 15. Parcours inexistant (404)
+PUT http://localhost:8080/api/learning-paths/999
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "sections": [ { "title": "A", "trainingIds": [1] } ]
+}

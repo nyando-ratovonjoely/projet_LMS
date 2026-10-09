@@ -24,7 +24,7 @@ const routes = [
   { path: '/sessions/:id/edit', name: 'session-edit', component: () => import('../views/sessions/SessionCreateView.vue'), props: true },
   { path: '/learning-paths', name: 'learning-path-list', component: () => import('../views/learning-paths/LearningPathListView.vue') },
   { path: '/learning-paths/new', name: 'learning-path-create', component: () => import('../views/learning-paths/LearningPathCreateView.vue') },
-
+  { path: '/learning-paths/:id/edit', name: 'learning-path-edit', component: () => import('../views/learning-paths/LearningPathCreateView.vue'), props: true },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]
 
