@@ -16,6 +16,7 @@ import java.util.List;
 import com.spoonconsulting.lms.dto.learningpath.LearningPathDetailDto;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 
 @RestController
 @RequestMapping("/api/learning-paths")
@@ -53,5 +54,11 @@ public class LearningPathController {
     @PatchMapping("/{id}/archive")
     public void archive(@PathVariable Long id) {
         learningPathService.archive(id);
+    }
+
+    // PUT /api/learning-paths/5 → modifier le parcours 5
+    @PutMapping("/{id}")
+    public void update(@PathVariable Long id, @Valid @RequestBody LearningPathRequest request) {
+        learningPathService.update(id, request);
     }
 }
