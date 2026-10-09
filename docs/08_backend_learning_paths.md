@@ -10,7 +10,7 @@ Parcours « Onboarding Consultant »
  └── Section 2 « Approfondissement » → Formation C
 ```
 
-Fonctionnalités réalisées : **création**, **liste**, **détail**, **publication / republication**, **archivage**, avec historique du contenu et **historique des statuts**.
+Fonctionnalités réalisées : **création**, **liste**, **détail**, **modification**, **publication / republication**, **archivage**, avec historique du contenu et **historique des statuts**.
 
 **Tables utilisées :**
 
@@ -29,6 +29,7 @@ Fonctionnalités réalisées : **création**, **liste**, **détail**, **publicat
 | Liste | `GET /api/learning-paths` | 200 |
 | Détail (sections et formations) | `GET /api/learning-paths/{id}` | 200 (404 si inexistant) |
 | Création | `POST /api/learning-paths` | 201 (renvoie l'id) |
+| Modification | `PUT /api/learning-paths/{id}` | 200 (404 si inexistant) |
 | Publication / republication | `PATCH /api/learning-paths/{id}/publish` | 200 (400 si règle non respectée) |
 | Archivage | `PATCH /api/learning-paths/{id}/archive` | 200 (400 si déjà archivé) |
 | Historique du contenu | `GET /api/history/LEARNING_PATH/{id}` | 200 |
@@ -100,6 +101,7 @@ Dépendances : `LearningPathRepository`, `LearningPathListViewRepository`, `Trai
 | `getById(id)` | `readOnly` | `findLearningPath` (404) → `LearningPathDetailDto.from(path, statusId)` |
 | `create(request)` | oui | 1. `checkTrainings` · 2. parcours + `addSections` · 3. `save` · 4. statut **DRAFT** · 5. `logCreate` · renvoie l'id |
 | `publish(id)` | oui | trouver (404) · règles de publication · ligne **PUBLISHED** dans l'historique des statuts |
+| `update(id, request)` | oui | trouver (404) + statut avant · `checkTrainings` · **photo avant** · nom, description · `sections.clear()` + **`flush()`** + `addSections` · `save` · **photo après** + `logUpdate` · si le parcours était **ARCHIVED** → ligne **DRAFT** |
 | `archive(id)` | oui | trouver (404) · refus si déjà archivé · ligne **ARCHIVED** |
 
 ### Méthodes privées
@@ -112,6 +114,22 @@ Dépendances : `LearningPathRepository`, `LearningPathListViewRepository`, `Trai
 | `structureText(path)` | résumé de la structure avec les **titres** : `Fondamentaux (Salesforce Basics, Data Model) \| Approfondissement (Apex)` |
 | `findLearningPath(id)` | trouve le parcours ou lance `ResourceNotFoundException` (404) |
 | `trainingTitle(trainingId)` | titre d'une formation, ou `#id` si elle n'existe plus |
+
+### La modification (`update`)
+
+```java
+path.getSections().clear();      // orphanRemoval → suppression des anciennes sections (et de leurs formations)
+learningPathRepository.flush();  // suppression exécutée tout de suite en base
+addSections(path, request.sections());   // recréation dans l'ordre du formulaire
+```
+
+| Point | Explication |
+|---|---|
+| Même parcours | même id, même date de création ; seul `updated_at` change |
+| Structure **remplacée** | même principe que les modules d'une formation (étape 5) : plus simple que de comparer section par section |
+| **Pourquoi `flush()`** | sans lui, la nouvelle « section 1 » serait insérée avant la suppression de l'ancienne → violation de la contrainte `(learning_path_id, position)` |
+| Photo avant **avant** le `clear()` | sinon l'ancienne structure serait déjà perdue pour l'historique |
+| Aucune règle réécrite | `checkTrainings`, `addSections` et `snapshot` sont ceux de la création |
 
 ---
 
@@ -127,12 +145,15 @@ Dépendances : `LearningPathRepository`, `LearningPathListViewRepository`, `Trai
 | Publication | pas déjà publié | « This learning path is already published » |
 | Publication | **toutes ses formations doivent encore être publiées** (une formation a pu être archivée depuis la création du parcours) | « Cannot publish: the training "…" is no longer published » |
 | Archivage | pas déjà archivé | « This learning path is already archived » |
+| Modification | **mêmes règles qu'à la création** (formations publiées, pas de doublon, sections complètes) | mêmes messages |
+| Modification | un parcours **archivé** qui est modifié **repasse en DRAFT** ; un parcours publié reste publié | — |
 
 **Cycle de vie** (identique aux formations) :
 ```
   DRAFT ──publier──► PUBLISHED ──archiver──► ARCHIVED
     │                    ▲                       │
     └──archiver──► ARCHIVED     └──── republier ─┘
+  (un parcours ARCHIVED modifié repasse en DRAFT)
 ```
 Les statuts sont lus et changés uniquement par `StatusHistoryService` (`changeLearningPathStatus`, `getLearningPathStatusId`, `getLearningPathStatusCode`) : **chaque changement ajoute une ligne** dans `learning_path_status_history`.
 
@@ -173,6 +194,7 @@ Le détail renvoie des **ids** de formations : le frontend affiche titres, caté
 | `getAll` | `@GetMapping` |
 | `getById` | `@GetMapping("/{id}")` + `@PathVariable` |
 | `create` | `@PostMapping` + `@ResponseStatus(CREATED)` + `@Valid @RequestBody` |
+| `update` | `@PutMapping("/{id}")` + `@Valid @RequestBody` |
 | `publish` | `@PatchMapping("/{id}/publish")` (publication et republication) |
 | `archive` | `@PatchMapping("/{id}/archive")` |
 
@@ -192,7 +214,11 @@ Le détail renvoie des **ids** de formations : le frontend affiche titres, caté
 | Archiver, archiver à nouveau, republier | 200, 400, 200 |
 | Publier un parcours dont une formation a été archivée | 400 « … is no longer published » |
 | Parcours 999 | 404 |
-| Historique | Create avec `name`, `description`, `structure` |
+| Modification (nom, sections réorganisées) | 200 ; le détail montre le nouvel ordre |
+| Modification avec une formation en double | 400 |
+| Modification d'un parcours inexistant | 404 |
+| Archiver puis modifier | le statut repasse à DRAFT |
+| Historique | Create, puis Update avec seulement les champs modifiés (`name`, `description`, `structure`) |
 
 Vérification en base : `learning_path_section_training` (formations et positions), `v_learning_path_current_status` (statut actuel), `learning_path_status_history` (chronologie).
 
@@ -211,3 +237,5 @@ Vérification en base : `learning_path_section_training` (formations et position
 **Comment le KPI « Formations Covered » évite-t-il les doublons ?** La vue renvoie les ids des formations de chaque parcours ; le frontend les place dans un ensemble (`Set`), qui ne garde chaque id qu'une fois.
 
 **Pourquoi archiver plutôt que supprimer ?** Un parcours retiré peut être republié ; le supprimer ferait perdre sa structure et son historique.
+
+**Comment modifiez-vous un parcours sans tout casser ?** Le parcours garde son id ; ses sections sont supprimées puis recréées dans le nouvel ordre, dans une seule transaction. L'historique enregistre l'ancienne et la nouvelle structure.

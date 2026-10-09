@@ -6,6 +6,7 @@
 
 - **Créer** un parcours : nom, description, sections ordonnées, formations publiées glissées dans les sections.
 - **Lister** les parcours en accordéon : statut, compteurs, durée totale ; le contenu (sections → formations) s'affiche en dépliant une carte.
+- **Modifier** un parcours avec le même formulaire (pré-rempli).
 - **Publier / republier** et **archiver** un parcours.
 
 ```
@@ -18,8 +19,9 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 
 | Fichier | Action | Rôle |
 |---|---|---|
-| `services/learningPathService.js` | créé | `createLearningPath`, `getLearningPaths`, `getLearningPath`, `publishLearningPath`, `archiveLearningPath` |
-| `views/learning-paths/LearningPathCreateView.vue` | réécrit | formulaire de création branché sur l'API |
+| `services/learningPathService.js` | créé | `createLearningPath`, `updateLearningPath`, `getLearningPaths`, `getLearningPath`, `publishLearningPath`, `archiveLearningPath` |
+| `router/index.js` | complété | route `/learning-paths/:id/edit` (même composant que `/learning-paths/new`) |
+| `views/learning-paths/LearningPathCreateView.vue` | réécrit | formulaire de **création et de modification** branché sur l'API |
 | `views/learning-paths/LearningPathListView.vue` | réécrit | liste en accordéon branchée sur l'API |
 | `stores/learningPaths.js` | supprimé | Pinia n'est plus utilisé par ces pages |
 
@@ -34,6 +36,7 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 | `getLearningPaths()` | `GET /learning-paths` | la liste |
 | `getLearningPath(id)` | `GET /learning-paths/{id}` | le détail (sections et ids des formations) |
 | `createLearningPath(data)` | `POST /learning-paths` | l'id créé |
+| `updateLearningPath(id, data)` | `PUT /learning-paths/{id}` | rien |
 | `publishLearningPath(id)` | `PATCH /learning-paths/{id}/publish` | rien |
 | `archiveLearningPath(id)` | `PATCH /learning-paths/{id}/archive` | rien |
 
@@ -72,7 +75,20 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 | `addFormationByClick(id)` | clic dans le catalogue → ajout à la **dernière** section |
 | `removeFormationFromSection(si, id)` | retire une formation d'une section |
 | `buildRequest()` | `{ name, description, sections: [{ title, trainingIds }] }` = format de `LearningPathRequest` |
-| `handleSubmit()` | `createLearningPath` → message vert « created as DRAFT (id X) » et formulaire vidé ; sinon liste des erreurs |
+| `fillForm(path)` | modification : détail de l'API → formulaire (chaque section reçoit une `key` et une **copie** de ses `trainingIds`) ; garde le statut et les dates dans `pathInfo` |
+| `handleSubmit()` | création : `createLearningPath` → message vert « created as DRAFT (id X) » et formulaire vidé ; modification : `updateLearningPath` → retour à la liste ; sinon liste des erreurs |
+
+### Le mode modification
+| Élément | Comportement |
+|---|---|
+| `isEditMode` | `!!route.params.id` : `/learning-paths/5/edit` = modification |
+| Titre | « Edit Learning Path » / « Create Learning Path » |
+| Sous-titre | statut · « Created … · Last updated … » (`pathInfo`, `formatDate`) |
+| Avertissement | si ARCHIVED : « Saving your changes will move it back to DRAFT » |
+| Formation plus publiée | affichée dans sa section avec son statut en rouge : « ARCHIVED (remove it to save) » (le backend refuserait l'enregistrement) |
+| Bouton | « Update Learning Path » / « Create Learning Path » |
+
+**Piège rencontré :** la route `/learning-paths/:id/edit` avait été écrite avec `component: LearningPathCreateView`, un nom jamais importé → `ReferenceError` et page blanche. Toutes les routes du projet utilisent `() => import('...')`, qui charge la page seulement à l'ouverture et n'a pas besoin de nom.
 
 **Le frontend applique les mêmes règles que le backend** (formations publiées, pas de doublon, sections complètes) pour guider l'admin ; le backend les garantit.
 
@@ -109,6 +125,7 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 ### Les actions
 | Bouton | Visible si | Action |
 |---|---|---|
+| **Edit** | toujours | ouvre `/learning-paths/{id}/edit` |
 | **Publish** | DRAFT | `publishLearningPath` |
 | **Republish** | ARCHIVED | `publishLearningPath` (même adresse) |
 | **Archive this path** | non archivé | confirmation, puis `archiveLearningPath` |
@@ -155,6 +172,11 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 2. Un clic le déplie : ses sections et formations sont chargées.
 3. **Publish** → PUBLISHED. **Archive this path** → disparaît de la vue par défaut. Filtre « Archived Only » → **Republish**.
 
+**Modifier un parcours**
+1. Déplier → **Edit** → « Edit Learning Path », statut et dates en haut, formulaire pré-rempli.
+2. Renommer, réordonner les sections, déplacer une formation → **Update Learning Path** → retour à la liste.
+3. Parcours archivé : avertissement jaune ; après l'enregistrement, il repasse en DRAFT.
+
 ---
 
 ## 8.8 Questions possibles du jury
@@ -166,3 +188,5 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 **Comment l'ordre est-il conservé ?** L'ordre des sections et des formations dans le formulaire est envoyé tel quel ; le backend enregistre une position pour chaque élément et relit toujours dans cet ordre.
 
 **Que voit l'admin si une formation du parcours a été archivée ?** Son statut s'affiche en rouge dans l'accordéon, et la publication est refusée avec un message qui la nomme.
+
+**Pourquoi le même formulaire pour créer et modifier ?** Les champs et les règles sont identiques ; l'id dans l'adresse indique le mode. Une seule page évite de dupliquer le glisser-déposer.
