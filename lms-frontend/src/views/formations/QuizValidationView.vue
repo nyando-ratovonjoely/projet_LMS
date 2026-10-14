@@ -1,234 +1,286 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
+import { getErrorMessage, getFieldErrors } from '../../services/api'
+import { getTraining } from '../../services/trainingService'
+import { getQuiz, generateQuiz, updateQuiz, validateQuiz } from '../../services/quizService'
 
 const route = useRoute()
-const formationsStore = useFormationsStore()
+const trainingId = route.params.id
 
-const formation = computed(() => formationsStore.getFormationById(route.params.id) || null)
+// ----- Données de la page -----
+const training = ref(null)
+const quiz = ref(null)
+const questions = ref([])     // copie modifiable : { statement, answers: [4 textes], correctIndex }
+const savedJson = ref('')     // état enregistré (pour savoir s'il y a des modifications)
+const loading = ref(true)
+const working = ref(false)    // génération / enregistrement / validation en cours
+const errorMessage = ref('')
+const fieldErrors = ref({})
+const successMessage = ref('')
 
-// Number of questions / duration computed from the formation's duration
-const quizQuestionsCount = computed(() => Math.max(5, Math.round((formation.value?.numberOfDays || 1) * 5)))
-const quizDurationMinutes = computed(() => quizQuestionsCount.value * 2)
+// Lettres des réponses
+const letters = ['A', 'B', 'C', 'D']
 
-// idle -> generating -> review -> validated
-const quizMode = ref(formation.value?.quiz ? 'validated' : 'idle')
-const draftQuiz = ref(null)
-
-const buildDraftQuestions = (f) => {
-  const lessonTitles = (f.modules || []).flatMap(m => (m.lessons || []).map(l => l.title)).filter(Boolean)
-  const count = quizQuestionsCount.value
-  return Array.from({ length: count }, (_, i) => {
-    const topic = lessonTitles[i % lessonTitles.length] || f.title
-    return {
-      id: `q-${Date.now()}-${i}`,
-      text: `Which statement best reflects a key idea from "${topic}"?`,
-      correctOptionId: 'a',
-      options: [
-        { id: 'a', text: 'Option A – to be refined' },
-        { id: 'b', text: 'Option B – to be refined' },
-        { id: 'c', text: 'Option C – to be refined' },
-        { id: 'd', text: 'Option D – to be refined' }
-      ]
-    }
-  })
+// Charge le quiz et prépare une copie modifiable des questions
+const loadQuiz = async () => {
+  quiz.value = await getQuiz(trainingId)
+  const copy = []
+  for (const q of quiz.value.questions) {
+    copy.push({
+      statement: q.statement,
+      answers: q.answers.map(a => a.text),
+      correctIndex: q.answers.findIndex(a => a.correct)
+    })
+  }
+  questions.value = copy
+  savedJson.value = JSON.stringify(copy)
 }
 
-const handleGenerateQuiz = () => {
-  quizMode.value = 'generating'
-  setTimeout(() => {
-    draftQuiz.value = { questions: buildDraftQuestions(formation.value) }
-    quizMode.value = 'review'
-  }, 1200)
-}
-
-const handleEditQuiz = () => {
-  draftQuiz.value = { questions: formation.value.quiz.questions.map(q => ({ ...q, options: q.options.map(o => ({ ...o })) })) }
-  quizMode.value = 'review'
-}
-
-const handleDiscardDraft = () => {
-  draftQuiz.value = null
-  quizMode.value = formation.value?.quiz ? 'validated' : 'idle'
-}
-
-const addQuestion = () => {
-  draftQuiz.value.questions.push({
-    id: `q-${Date.now()}`,
-    text: '',
-    correctOptionId: 'a',
-    options: [
-      { id: 'a', text: '' },
-      { id: 'b', text: '' },
-      { id: 'c', text: '' },
-      { id: 'd', text: '' }
-    ]
-  })
-}
-
-const removeQuestion = (questionId) => {
-  draftQuiz.value.questions = draftQuiz.value.questions.filter(q => q.id !== questionId)
-}
-
-const canValidateQuiz = computed(() => {
-  if (!draftQuiz.value || draftQuiz.value.questions.length === 0) return false
-  return draftQuiz.value.questions.every(q =>
-    q.text.trim() && q.options.every(o => o.text.trim()) && q.correctOptionId
-  )
+onMounted(async () => {
+  try {
+    training.value = await getTraining(trainingId)
+    await loadQuiz()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
 })
 
-const handleValidateQuiz = () => {
-  if (!canValidateQuiz.value) return
-  const quiz = {
-    questions: draftQuiz.value.questions,
-    questionsCount: quizQuestionsCount.value,
-    durationMinutes: quizDurationMinutes.value,
-    validatedAt: new Date().toISOString()
+// ----- États -----
+const statusCode = computed(() => quiz.value?.statusCode ?? '')
+const isEditable = computed(() => statusCode.value === 'GENERATED')
+const hasChanges = computed(() => JSON.stringify(questions.value) !== savedJson.value)
+
+const formatDate = (date) => new Date(date).toLocaleString()
+
+// Couleur du badge selon le statut
+const statusClass = (code) => ({
+  'bg-ink/10 text-ink/60 border-ink/20': code === 'NOT_GENERATED',
+  'bg-gold/15 text-gold-dark border-gold/30': code === 'GENERATED',
+  'bg-primary/10 text-primary border-primary/30': code === 'VALIDATED'
+})
+
+// Remet les messages à zéro avant une action
+const resetMessages = () => {
+  errorMessage.value = ''
+  fieldErrors.value = {}
+  successMessage.value = ''
+}
+
+// ----- Actions -----
+
+// Générer le quiz (une seule fois)
+const generate = async () => {
+  if (!confirm('Generate the quiz with AI? This can only be done once for this training.')) return
+  resetMessages()
+  working.value = true
+  try {
+    await generateQuiz(trainingId)
+    await loadQuiz()
+    successMessage.value = 'Quiz generated. Review the questions, then validate the quiz.'
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    working.value = false
   }
-  formationsStore.saveQuiz({ formationId: formation.value.id, quiz })
-  draftQuiz.value = null
-  quizMode.value = 'validated'
+}
+
+// Enregistrer les corrections
+const save = async () => {
+  resetMessages()
+  working.value = true
+  try {
+    await updateQuiz(trainingId, { questions: questions.value })
+    await loadQuiz()
+    successMessage.value = 'Changes saved.'
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    fieldErrors.value = getFieldErrors(error)
+  } finally {
+    working.value = false
+  }
+}
+
+// Valider le quiz (en enregistrant d'abord les corrections éventuelles)
+const validate = async () => {
+  if (!confirm('Validate this quiz? It will become final and can no longer be modified.')) return
+  resetMessages()
+  working.value = true
+  try {
+    if (hasChanges.value) {
+      await updateQuiz(trainingId, { questions: questions.value })
+    }
+    await validateQuiz(trainingId)
+    await loadQuiz()
+    successMessage.value = 'Quiz validated.'
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    fieldErrors.value = getFieldErrors(error)
+  } finally {
+    working.value = false
+  }
 }
 </script>
 
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
-    <div v-if="!formation" class="flex-1 flex items-center justify-center text-sm text-ink/50">
-      Formation not found.
-    </div>
+    <!-- Top Bar -->
+    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+      <div class="flex items-center gap-4">
+        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="space-y-0.5 min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
+            AI Quiz
+          </h1>
+          <p class="hidden sm:block text-xs font-normal text-ink/60 truncate">
+            {{ training ? training.title : 'Loading...' }}
+          </p>
+        </div>
+      </div>
 
-    <template v-else>
-      <!-- Top Bar -->
-      <header class="bg-white border-b border-mist px-6 sm:px-12 py-6 sticky top-0 z-10 shadow-xs">
-        <div class="flex items-center gap-4 mb-4">
-          <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <RouterLink :to="`/formations/${formation.id}`" class="text-ink/70 hover:text-primary-dark text-xs font-semibold flex items-center gap-2 cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Back to Formation
-          </RouterLink>
+      <RouterLink :to="`/formations/${trainingId}`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Back to Formation
+      </RouterLink>
+    </header>
+
+    <main class="p-6 sm:p-10 max-w-4xl w-full mx-auto space-y-6">
+
+      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        Loading...
+      </div>
+
+      <template v-else-if="quiz">
+
+        <!-- Messages -->
+        <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
+          {{ successMessage }}
+        </div>
+        <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+          <p>{{ errorMessage }}</p>
+          <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
+            <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
+          </ul>
         </div>
 
-        <div>
-          <p class="text-[11px] font-semibold text-ink/50">{{ formation.title }}</p>
-          <h1 class="text-lg font-bold text-primary-dark leading-snug mt-1">Quiz Validation</h1>
+        <!-- Résumé du quiz -->
+        <div class="bg-white rounded-xl border border-mist shadow-xs p-6 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <span :class="statusClass(statusCode)" class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider">
+            {{ statusCode.replace('_', ' ') }}
+          </span>
+          <div>
+            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Questions</p>
+            <p class="text-sm font-bold text-primary-dark">{{ quiz.numberOfQuestions }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Duration</p>
+            <p class="text-sm font-bold text-primary-dark">{{ quiz.durationMinutes }} min</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Lessons</p>
+            <p class="text-sm font-bold text-primary-dark">{{ quiz.totalLessonMinutes }} min</p>
+          </div>
+          <div v-if="quiz.generatedAt">
+            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Generated</p>
+            <p class="text-sm font-bold text-primary-dark">{{ formatDate(quiz.generatedAt) }}</p>
+          </div>
         </div>
-      </header>
 
-      <main class="p-6 sm:p-10 max-w-3xl w-full mx-auto space-y-6">
-
-        <!-- STATE 1: nothing generated yet -->
-        <div v-if="quizMode === 'idle'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+        <!-- Pas encore de quiz : génération -->
+        <div v-if="statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
           <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
           <p class="text-xs text-ink/60 max-w-md mx-auto">
-            Based on this formation's duration ({{ formation.numberOfDays }} day(s)), the AI will draft
-            <strong>{{ quizQuestionsCount }} questions</strong> with a suggested passing time of
-            <strong>{{ quizDurationMinutes }} minutes</strong>. You'll be able to edit everything before validating.
+            Based on {{ quiz.totalLessonMinutes }} minutes of lessons (2 questions per hour, at least 5),
+            the AI will propose {{ quiz.numberOfQuestions }} multiple-choice questions for a {{ quiz.durationMinutes }}-minute quiz.
+            The quiz can be generated only once. You will then review and validate it.
           </p>
-          <button @click="handleGenerateQuiz" class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
-            Generate Quiz with AI
+          <p v-if="quiz.totalLessonMinutes === 0" class="text-xs text-coral font-semibold">
+            Add at least one lesson to this training before generating its quiz.
+          </p>
+          <button
+            v-else
+            @click="generate"
+            :disabled="working"
+            class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait"
+          >
+            {{ working ? 'Generating... (this can take a few seconds)' : 'Generate Quiz with AI' }}
           </button>
         </div>
 
-        <!-- STATE 2: generation in progress (simulated) -->
-        <div v-else-if="quizMode === 'generating'" class="bg-white rounded-xl border border-mist shadow-xs p-10 text-center space-y-3">
-          <div class="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto"></div>
-          <p class="text-xs font-semibold text-ink/60">AI is drafting {{ quizQuestionsCount }} questions...</p>
+        <!-- Quiz validé : lecture seule -->
+        <div v-if="statusCode === 'VALIDATED'" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
+          ✅ This quiz is validated and final. It can no longer be modified.
         </div>
 
-        <!-- STATE 3: editable quiz, pending validation -->
-        <div v-else-if="quizMode === 'review'" class="space-y-4">
-          <div class="bg-gold/10 border border-gold/30 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
-            <p class="text-xs font-semibold text-gold-dark">
-              🤖 AI proposal — review and edit each question, then validate to save the quiz.
-            </p>
-            <span class="text-sm font-extrabold text-gold-dark bg-white border border-gold/40 px-4 py-2 rounded-lg shadow-xs whitespace-nowrap">
-              📝 {{ draftQuiz.questions.length }} questions · ⏱️ {{ quizDurationMinutes }} min
-            </span>
+        <!-- Questions -->
+        <div v-for="(question, qi) in questions" :key="qi" class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
+          <div class="flex items-start gap-3">
+            <span class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">{{ qi + 1 }}</span>
+            <textarea
+              v-model="question.statement"
+              :disabled="!isEditable"
+              rows="2"
+              class="flex-1 border border-mist rounded-lg p-2.5 text-xs font-semibold text-primary-dark focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:bg-cream/40"
+            ></textarea>
           </div>
 
-          <div v-for="(q, qi) in draftQuiz.questions" :key="q.id" class="bg-white rounded-xl border border-mist shadow-xs p-5 space-y-3">
-            <div class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{{ qi + 1 }}</span>
-              <input v-model="q.text" type="text" placeholder="Question text..." class="flex-1 border border-mist rounded-lg p-2.5 text-xs font-semibold text-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"/>
-              <button type="button" @click="removeQuestion(q.id)" class="text-coral p-1 cursor-pointer flex-shrink-0" title="Remove question">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
-            </div>
-
-            <div class="pl-9 space-y-2">
-              <div v-for="opt in q.options" :key="opt.id" class="flex items-center gap-2">
-                <input
-                  type="radio"
-                  :name="'correct-' + q.id"
-                  :value="opt.id"
-                  v-model="q.correctOptionId"
-                  class="text-primary focus:ring-primary"
-                  title="Mark as correct answer"
-                />
-                <input
-                  v-model="opt.text"
-                  type="text"
-                  placeholder="Option text..."
-                  :class="q.correctOptionId === opt.id ? 'border-primary bg-primary/5' : 'border-mist'"
-                  class="flex-1 border rounded-lg p-2 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <button type="button" @click="addQuestion" class="w-full border border-dashed border-primary-dark/30 hover:border-primary-dark hover:bg-cream text-xs font-bold text-primary-dark rounded-lg px-4 py-3 cursor-pointer transition-all">
-            + Add Question
-          </button>
-
-          <div class="flex items-center justify-end gap-3 pt-2 pb-8">
-            <button type="button" @click="handleDiscardDraft" class="px-5 py-2.5 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">
-              Cancel
-            </button>
-            <button
-              type="button"
-              @click="handleValidateQuiz"
-              :disabled="!canValidateQuiz"
-              :class="canValidateQuiz ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
-              class="text-white px-6 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all"
+          <div class="space-y-2 pl-10">
+            <label
+              v-for="(answer, ai) in question.answers"
+              :key="ai"
+              :class="question.correctIndex === ai ? 'border-primary bg-primary/5' : 'border-mist'"
+              class="flex items-center gap-3 border rounded-lg px-3 py-2"
             >
-              Validate Quiz
-            </button>
+              <!-- Bonne réponse : un seul bouton radio coché par question -->
+              <input
+                type="radio"
+                :name="`correct-${qi}`"
+                :value="ai"
+                v-model="question.correctIndex"
+                :disabled="!isEditable"
+                class="accent-primary cursor-pointer"
+              />
+              <span class="text-[10px] font-bold text-ink/50 w-4">{{ letters[ai] }}</span>
+              <input
+                v-model="question.answers[ai]"
+                :disabled="!isEditable"
+                type="text"
+                class="flex-1 bg-transparent text-xs text-ink focus:outline-none disabled:text-ink/80"
+              />
+              <span v-if="question.correctIndex === ai" class="text-[10px] font-bold text-primary uppercase">Correct</span>
+            </label>
           </div>
         </div>
 
-        <!-- STATE 4: quiz validated -->
-        <div v-else-if="quizMode === 'validated'" class="space-y-4">
-          <div class="bg-primary/10 border border-primary/30 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
-            <p class="text-xs font-bold text-primary">✅ Quiz validated</p>
-            <span class="text-sm font-extrabold text-primary bg-white border border-primary/40 px-4 py-2 rounded-lg shadow-xs whitespace-nowrap">
-              📝 {{ formation.quiz.questions.length }} questions · ⏱️ {{ formation.quiz.durationMinutes }} min
-            </span>
-            <div class="flex items-center gap-3">
-              <button @click="handleEditQuiz" class="text-xs font-bold text-primary hover:underline cursor-pointer">Edit</button>
-              <button @click="handleGenerateQuiz" class="text-xs font-bold text-primary hover:underline cursor-pointer">Regenerate with AI</button>
-            </div>
-          </div>
-
-          <div v-for="(q, qi) in formation.quiz.questions" :key="q.id" class="bg-white rounded-xl border border-mist shadow-xs p-5">
-            <p class="text-xs font-semibold text-primary-dark mb-2">{{ qi + 1 }}. {{ q.text }}</p>
-            <div class="pl-4 space-y-1">
-              <p
-                v-for="opt in q.options"
-                :key="opt.id"
-                :class="opt.id === q.correctOptionId ? 'text-primary font-semibold' : 'text-ink/70'"
-                class="text-xs flex items-center gap-1.5"
-              >
-                <span>{{ opt.id === q.correctOptionId ? '✅' : '○' }}</span> {{ opt.text }}
-              </p>
-            </div>
-          </div>
+        <!-- Actions (quiz généré, non validé) -->
+        <div v-if="isEditable" class="flex items-center justify-end gap-3 pb-8">
+          <span v-if="hasChanges" class="text-[11px] text-gold-dark font-semibold">Unsaved changes</span>
+          <button
+            @click="save"
+            :disabled="working || !hasChanges"
+            class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-5 py-2.5 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Save Changes
+          </button>
+          <button
+            @click="validate"
+            :disabled="working"
+            class="bg-primary hover:bg-primary-dark text-white px-6 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+          >
+            Validate Quiz
+          </button>
         </div>
 
-      </main>
-    </template>
+      </template>
+
+      <div v-else class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage || 'Quiz not found.' }}
+      </div>
+    </main>
   </MainLayout>
 </template>
