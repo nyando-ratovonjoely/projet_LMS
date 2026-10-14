@@ -2,11 +2,13 @@ package com.spoonconsulting.lms.service;
 
 import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
 import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
+import com.spoonconsulting.lms.entity.status.QuizStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingSessionStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingStatusHistory;
 import com.spoonconsulting.lms.repository.status.CompanyStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.LearningPathStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.QuizStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingSessionStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
@@ -27,6 +29,7 @@ public class StatusHistoryService {
     private final ReferenceDataService referenceDataService;
     private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
     private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
+    private final QuizStatusHistoryRepository quizStatusHistoryRepository;
 
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
@@ -132,6 +135,24 @@ public class StatusHistoryService {
         return referenceDataService.getCode("sessionStatuses", statusId);
     }
 
+        // ---------- QUIZ (GENERATED / VALIDATED) ----------
+
+    @Transactional
+    public void changeQuizStatus(Long quizId, String statusCode) {
+        Short statusId = referenceDataService.getId("quizStatuses", statusCode);
+        quizStatusHistoryRepository.save(new QuizStatusHistory(quizId, statusId, currentAdminId()));
+    }
+
+    // Code du statut actuel d'un quiz
+    @Transactional(readOnly = true)
+    public String getQuizStatusCode(Long quizId) {
+        Short statusId = quizStatusHistoryRepository
+                .findFirstByQuizIdOrderByChangedAtDescIdDesc(quizId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour le quiz " + quizId))
+                .getStatusId();
+        return referenceDataService.getCode("quizStatuses", statusId);
+    }
+    
     // ---------- ADMIN ----------
 
     // À remplacer par l'admin connecté (étape authentification)

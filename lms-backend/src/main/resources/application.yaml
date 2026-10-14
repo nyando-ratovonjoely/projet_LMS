@@ -17,3 +17,8 @@ spring:
     enabled: true
 server:
   port: 8080
+# Fournisseur d'IA pour la génération des quiz
+# fake = fausse IA (questions d'exemple, sans Internet) ; gemini = API Gemini (plus tard)
+lms:
+  ai:
+    provider: fake
