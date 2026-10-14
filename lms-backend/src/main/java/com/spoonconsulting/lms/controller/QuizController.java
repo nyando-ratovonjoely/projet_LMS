@@ -1,0 +1,51 @@
+package com.spoonconsulting.lms.controller;
+
+import com.spoonconsulting.lms.dto.quiz.QuizDto;
+import com.spoonconsulting.lms.dto.quiz.QuizUpdateRequest;
+import com.spoonconsulting.lms.service.QuizService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+// Le quiz est rattaché à une formation : /api/trainings/{trainingId}/quiz
+@RestController
+@RequestMapping("/api/trainings/{trainingId}/quiz")
+@RequiredArgsConstructor
+public class QuizController {
+
+    private final QuizService quizService;
+
+    // GET → le quiz (ou NOT_GENERATED avec le nombre de questions et la durée prévus)
+    @GetMapping
+    public QuizDto get(@PathVariable Long trainingId) {
+        return quizService.getByTraining(trainingId);
+    }
+
+    // POST .../generate → générer le quiz avec l'IA (une seule fois)
+    @PostMapping("/generate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void generate(@PathVariable Long trainingId) {
+        quizService.generate(trainingId);
+    }
+
+    // PUT → corrections de l'admin (quiz non validé)
+    @PutMapping
+    public void update(@PathVariable Long trainingId, @Valid @RequestBody QuizUpdateRequest request) {
+        quizService.update(trainingId, request);
+    }
+
+    // PATCH .../validate → valider le quiz (définitif)
+    @PatchMapping("/validate")
+    public void validate(@PathVariable Long trainingId) {
+        quizService.validate(trainingId);
+    }
+}
