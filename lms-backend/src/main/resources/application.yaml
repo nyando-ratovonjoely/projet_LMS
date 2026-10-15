@@ -17,3 +17,12 @@ spring:
     enabled: true
 server:
   port: 8080
+# Fournisseur d'IA pour la génération des quiz
+# fake = fausse IA (questions d'exemple, sans Internet) ; gemini = API Gemini
+lms:
+  ai:
+    provider: gemini
+    gemini:
+      api-key: ${LMS_GEMINI_API_KEY:}
+      model: gemini-3.8-flash
+      url: https://generativelanguage.googleapis.com/v1beta/models

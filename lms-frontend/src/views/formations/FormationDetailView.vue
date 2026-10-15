@@ -1,15 +1,16 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getHistory } from '../../services/historyService'
+import { getQuiz, generateQuiz } from '../../services/quizService'
 
 const route = useRoute()
-
+const router = useRouter()
 // ----- Données de la page -----
 const formation = ref(null)    // formation complète venant de l'API
 const refs = ref(null)         // listes de référence (libellés)
@@ -30,6 +31,7 @@ onMounted(async () => {
     competences.value = await getCompetencies()
     trainers.value = await getTrainers()
     await loadFormation()
+    await loadQuiz()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
@@ -219,6 +221,28 @@ const trainerName = (id) => {
 
 const formatDateTime = (date) => new Date(date).toLocaleString()
 
+// ----- Quiz -----
+const quiz = ref(null)              // quiz de la formation (ou NOT_GENERATED)
+const generatingQuiz = ref(false)
+
+const loadQuiz = async () => {
+  quiz.value = await getQuiz(route.params.id)
+}
+
+// Générer le quiz (une seule fois), puis ouvrir la page de relecture
+const generate = async () => {
+  if (!confirm('Generate the quiz with AI? This can only be done once for this training.')) return
+  errorMessage.value = ''
+  generatingQuiz.value = true
+  try {
+    await generateQuiz(formation.value.id)
+    router.push(`/formations/${formation.value.id}/quiz-validation`)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    generatingQuiz.value = false
+  }
+}
 </script>
 
 <template>
@@ -557,15 +581,49 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
           </div>
         </div>
         <!-- ===================== QUIZ (génération IA : inchangée) ===================== -->
+        <!-- ===================== QUIZ ===================== -->
         <div v-else-if="activeTab === 'quiz'" class="space-y-4">
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+          <div v-if="!quiz" class="text-xs text-ink/40 italic">Loading...</div>
+
+          <!-- Pas encore de quiz -->
+          <div v-else-if="quiz.statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
             <p class="text-xs text-ink/60 max-w-md mx-auto">
-              The number of questions and the time allowed are calculated automatically from this formation's duration
-              ({{ formation.numberOfDays }} day(s)). The AI proposes the questions — the admin reviews and validates before saving.
+              Based on {{ quiz.totalLessonMinutes }} minutes of lessons, the AI will propose
+              {{ quiz.numberOfQuestions }} questions for a {{ quiz.durationMinutes }}-minute quiz.
+              It can be generated only once; you will then review and validate it.
             </p>
+            <p v-if="quiz.totalLessonMinutes === 0" class="text-xs text-coral font-semibold">
+              Add at least one lesson to this training before generating its quiz.
+            </p>
+            <p v-else-if="statusCode === 'ARCHIVED'" class="text-xs text-coral font-semibold">
+              An archived training cannot get a quiz.
+            </p>
+            <button
+              v-else
+              @click="generate"
+              :disabled="generatingQuiz"
+              class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait"
+            >
+              {{ generatingQuiz ? 'Generating...' : 'Generate Quiz with AI' }}
+            </button>
+          </div>
+
+          <!-- Quiz généré, à relire -->
+          <div v-else-if="quiz.statusCode === 'GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+            <p class="text-sm font-bold text-gold-dark">Quiz generated — waiting for review</p>
+            <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
-              Generate Quiz with AI
+              Review &amp; Validate Quiz
+            </RouterLink>
+          </div>
+
+          <!-- Quiz validé -->
+          <div v-else class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+            <p class="text-sm font-bold text-primary">✅ Quiz validated</p>
+            <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
+            <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block border border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
+              View Quiz
             </RouterLink>
           </div>
         </div>
