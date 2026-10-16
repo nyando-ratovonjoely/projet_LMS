@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
+import java.io.IOException;
 
 // Rangement des PDF sur le disque du serveur (dossier "lms.files.dir").
 // C'est le SEUL endroit qui sait où et comment les fichiers sont stockés.
@@ -92,6 +93,16 @@ public class FileStorageService {
             throw new ResourceNotFoundException("File", storedName);
         }
         return new FileSystemResource(path);
+    }
+
+    // Contenu d'un PDF à partir de son adresse (ex : "/files/3f2a....pdf"), pour l'envoyer à l'IA
+    public byte[] readPdf(String fileUrl) {
+        String storedName = fileUrl.substring(fileUrl.lastIndexOf('/') + 1);
+        try {
+            return loadPdf(storedName).getContentAsByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException("Erreur lors de la lecture du fichier " + storedName, e);
+        }
     }
 
     // ---------- UTILITAIRE ----------

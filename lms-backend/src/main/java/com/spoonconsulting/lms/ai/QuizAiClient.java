@@ -9,6 +9,7 @@ import java.util.List;
 // (fausse IA, Gemini, Claude...) sans toucher aux règles de gestion.
 public interface QuizAiClient {
 
-    // Génère "numberOfQuestions" questions QCM (4 réponses, 1 correcte) à partir du contenu de la formation
-    List<QuestionData> generateQuestions(String trainingContent, int numberOfQuestions);
+    // Génère "numberOfQuestions" questions QCM (4 réponses, 1 correcte)
+    // à partir du contenu de la formation et de ses documents PDF (liste vide si aucun)
+    List<QuestionData> generateQuestions(String trainingContent, List<byte[]> pdfDocuments, int numberOfQuestions);
 }

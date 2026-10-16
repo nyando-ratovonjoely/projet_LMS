@@ -4,10 +4,12 @@ import com.spoonconsulting.lms.ai.QuizAiClient;
 import com.spoonconsulting.lms.dto.quiz.QuestionData;
 import com.spoonconsulting.lms.dto.quiz.QuizUpdateRequest;
 import com.spoonconsulting.lms.entity.Lesson;
+import com.spoonconsulting.lms.entity.LessonAttachment;
 import com.spoonconsulting.lms.entity.Quiz;
 import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.TrainingModule;
 import com.spoonconsulting.lms.exception.BusinessException;
+import com.spoonconsulting.lms.file.FileStorageService;
 import com.spoonconsulting.lms.repository.QuizRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import org.junit.jupiter.api.Test;
@@ -25,13 +27,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Tests unitaires des règles du quiz, SANS base de données et SANS vraie IA (mocks Mockito)
+// Tests unitaires des règles du quiz, SANS base de données, SANS fichiers et SANS vraie IA (mocks Mockito)
 @ExtendWith(MockitoExtension.class)
 class QuizServiceTest {
 
@@ -41,6 +44,7 @@ class QuizServiceTest {
     @Mock private StatusHistoryService statusHistoryService;
     @Mock private AuditService auditService;
     @Mock private QuizAiClient quizAiClient;
+    @Mock private FileStorageService fileStorageService;
 
     @InjectMocks private QuizService quizService;
 
@@ -80,7 +84,7 @@ class QuizServiceTest {
         assertEquals("A quiz has already been generated for this training", error.getMessage());
 
         // L'IA n'a même pas été appelée
-        verify(quizAiClient, never()).generateQuestions(anyString(), anyInt());
+        verify(quizAiClient, never()).generateQuestions(anyString(), anyList(), anyInt());
     }
 
     // Règle : une formation sans leçon ne peut pas avoir de quiz
@@ -101,7 +105,7 @@ class QuizServiceTest {
         when(quizRepository.existsByTrainingId(1L)).thenReturn(false);
         when(statusHistoryService.getTrainingStatusCode(1L)).thenReturn("PUBLISHED");
         when(referenceDataService.getCode("lessonTypes", (short) 1)).thenReturn("THEORY");
-        when(quizAiClient.generateQuestions(anyString(), eq(7))).thenReturn(validQuestions(7));
+        when(quizAiClient.generateQuestions(anyString(), anyList(), eq(7))).thenReturn(validQuestions(7));
         when(quizRepository.save(any(Quiz.class))).thenAnswer(call -> call.getArgument(0));
 
         quizService.generate(1L);
@@ -112,6 +116,30 @@ class QuizServiceTest {
         assertEquals(7, saved.getValue().getNumberOfQuestions());
         assertEquals(11, saved.getValue().getDurationMinutes());
         assertEquals(7, saved.getValue().getQuestions().size());
+    }
+
+    // Les PDF importés de la formation sont bien envoyés à l'IA
+    @Test
+    void generate_sendsUploadedPdfsToAi() {
+        Training training = trainingWithLesson(60);
+        LessonAttachment pdf = new LessonAttachment();
+        pdf.setName("course.pdf");
+        pdf.setFileUrl("/files/course.pdf");
+        training.getModules().get(0).getLessons().get(0).getAttachments().add(pdf);
+
+        byte[] pdfContent = "%PDF-test".getBytes();
+        when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
+        when(quizRepository.existsByTrainingId(1L)).thenReturn(false);
+        when(statusHistoryService.getTrainingStatusCode(1L)).thenReturn("PUBLISHED");
+        when(referenceDataService.getCode("lessonTypes", (short) 1)).thenReturn("THEORY");
+        when(fileStorageService.readPdf("/files/course.pdf")).thenReturn(pdfContent);
+        when(quizAiClient.generateQuestions(anyString(), anyList(), eq(5))).thenReturn(validQuestions(5));
+        when(quizRepository.save(any(Quiz.class))).thenAnswer(call -> call.getArgument(0));
+
+        quizService.generate(1L);
+
+        // L'IA a reçu exactement ce PDF
+        verify(quizAiClient).generateQuestions(anyString(), eq(List.of(pdfContent)), eq(5));
     }
 
     // Règle : un quiz validé ne peut plus être modifié
