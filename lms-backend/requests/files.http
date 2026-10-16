@@ -1,0 +1,111 @@
+@baseUrl = http://localhost:8080/api
+
+### 1. Envoyer un vrai PDF (201 → fileUrl)
+POST {{baseUrl}}/files
+Content-Type: multipart/form-data; boundary=Boundary
+
+--Boundary
+Content-Disposition: form-data; name="file"; filename="test.pdf"
+Content-Type: application/pdf
+
+< ./test.pdf
+--Boundary--
+
+### 2. Envoyer un faux PDF (400 : not a valid PDF)
+POST {{baseUrl}}/files
+Content-Type: multipart/form-data; boundary=Boundary
+
+--Boundary
+Content-Disposition: form-data; name="file"; filename="faux.pdf"
+Content-Type: application/pdf
+
+< ./faux.pdf
+--Boundary--
+
+### 3. Demander un fichier qui n'a pas le format "uuid.pdf" (404)
+GET {{baseUrl}}/files/application.yaml
+
+
+### ---------- Branchement aux formations ----------
+# Ids de ta base (repris de la formation n°1) et adresse de ton PDF (test 1)
+@fileTypeId = 1
+@categoryId = 2
+@modeId = 1
+@levelId = 1
+@providerId = 1
+@lessonTypeId = 1
+@fileUrl = /files/f8d38156-23e7-487d-b89b-6d94db0352e2.pdf
+
+### 4. Créer une formation avec un PDF importé (201 → id de la formation)
+POST {{baseUrl}}/trainings
+Content-Type: application/json
+
+{
+  "title": "PDF Import Test",
+  "description": "Training used to test the PDF import",
+  "categoryId": {{categoryId}},
+  "numberOfDays": 0.5,
+  "deliveryModeId": {{modeId}},
+  "levelId": {{levelId}},
+  "providerTypeId": {{providerId}},
+  "targetRoleIds": [],
+  "competencies": [],
+  "modules": [
+    {
+      "title": "Module 1",
+      "lessons": [
+        {
+          "title": "Lesson 1",
+          "lessonTypeId": {{lessonTypeId}},
+          "durationMinutes": 30,
+          "attachments": [
+            {
+              "attachmentTypeId": {{fileTypeId}},
+              "name": "test.pdf",
+              "fileExtension": "PDF",
+              "externalLink": null,
+              "fileUrl": "{{fileUrl}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+### 5. Lire le détail de la formation créée
+# REMPLACE 999 par le nombre reçu au test 4
+GET {{baseUrl}}/trainings/13
+
+### 6. Créer avec une fausse adresse de fichier (400 : Invalid PDF file)
+POST {{baseUrl}}/trainings
+Content-Type: application/json
+
+{
+  "title": "Bad File Test",
+  "categoryId": {{categoryId}},
+  "numberOfDays": 0.5,
+  "deliveryModeId": {{modeId}},
+  "levelId": {{levelId}},
+  "providerTypeId": {{providerId}},
+  "modules": [
+    {
+      "title": "Module 1",
+      "lessons": [
+        {
+          "title": "Lesson 1",
+          "lessonTypeId": {{lessonTypeId}},
+          "durationMinutes": 30,
+          "attachments": [
+            {
+              "attachmentTypeId": {{fileTypeId}},
+              "name": "x.pdf",
+              "fileExtension": "PDF",
+              "fileUrl": "https://site.com/x.pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

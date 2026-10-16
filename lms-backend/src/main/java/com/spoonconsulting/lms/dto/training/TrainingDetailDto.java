@@ -43,12 +43,13 @@ public record TrainingDetailDto(
                             List<AttachmentDto> attachments) {
     }
 
+    // fileUrl : adresse du PDF importé (vide pour un lien ou un ancien fichier sans import)
     public record AttachmentDto(Long id, Short attachmentTypeId, String name,
-                                String fileExtension, String externalLink) {
+                                String fileExtension, String externalLink, String fileUrl) {
     }
 
     // Convertit la formation (et toute sa structure) en DTO
-    public static TrainingDetailDto from(Training training, Short statusId) {        
+    public static TrainingDetailDto from(Training training, Short statusId) {
         List<CompetencyDto> competencies = new ArrayList<>();
         for (TrainingCompetency c : training.getCompetencies()) {
             competencies.add(new CompetencyDto(c.getCompetencyId(), c.getCompetencyLevelId()));
@@ -61,7 +62,7 @@ public record TrainingDetailDto(
                 List<AttachmentDto> attachments = new ArrayList<>();
                 for (LessonAttachment a : lesson.getAttachments()) {
                     attachments.add(new AttachmentDto(a.getId(), a.getAttachmentTypeId(), a.getName(),
-                            a.getFileExtension(), a.getExternalLink()));
+                            a.getFileExtension(), a.getExternalLink(), a.getFileUrl()));
                 }
                 lessons.add(new LessonDto(lesson.getId(), lesson.getTitle(), lesson.getLessonTypeId(),
                         lesson.getDurationMinutes(), attachments));

@@ -1,0 +1,108 @@
+package com.spoonconsulting.lms.file;
+
+import com.spoonconsulting.lms.exception.BusinessException;
+import com.spoonconsulting.lms.exception.ResourceNotFoundException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.UUID;
+
+// Rangement des PDF sur le disque du serveur (dossier "lms.files.dir").
+// C'est le SEUL endroit qui sait où et comment les fichiers sont stockés.
+@Service
+public class FileStorageService {
+
+    // Taille maximum d'un PDF : 10 Mo
+    private static final long MAX_SIZE = 10 * 1024 * 1024;
+
+    // Nom d'un fichier rangé : un identifiant aléatoire (UUID) + ".pdf"
+    private static final String STORED_NAME_PATTERN = "[0-9a-f\\-]{36}\\.pdf";
+
+    private final Path folder;
+
+    // Le dossier vient de application.yaml ; il est créé s'il n'existe pas
+    public FileStorageService(@Value("${lms.files.dir}") String dir) {
+        this.folder = Paths.get(dir).toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(folder);
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossible de créer le dossier des fichiers : " + folder, e);
+        }
+    }
+
+    // ---------- ENVOI ----------
+
+    // Vérifie le PDF, le range sous un nom aléatoire, et renvoie son adresse
+    public UploadedFileDto storePdf(MultipartFile file) {
+        // Règle 1 : un fichier doit être envoyé
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException("Please choose a PDF file");
+        }
+
+        // Le nom d'origine (sans chemin), pour l'afficher
+        String originalName = file.getOriginalFilename() == null
+                ? "document.pdf"
+                : Paths.get(file.getOriginalFilename()).getFileName().toString();
+
+        // Règle 2 : extension .pdf
+        if (!originalName.toLowerCase().endsWith(".pdf")) {
+            throw new BusinessException("Only PDF files are accepted");
+        }
+
+        // Règle 3 : 10 Mo maximum
+        if (file.getSize() > MAX_SIZE) {
+            throw new BusinessException("The file is too large (10 MB maximum)");
+        }
+
+        // Règle 4 : le contenu doit vraiment être un PDF (signature "%PDF-")
+        if (!hasPdfSignature(file)) {
+            throw new BusinessException("This file is not a valid PDF");
+        }
+
+        // Rangement sous un nom aléatoire (pas de collision, adresse impossible à deviner)
+        String storedName = UUID.randomUUID() + ".pdf";
+        try (InputStream in = file.getInputStream()) {
+            Files.copy(in, folder.resolve(storedName));
+        } catch (IOException e) {
+            throw new IllegalStateException("Erreur lors de l'enregistrement du fichier", e);
+        }
+
+        return new UploadedFileDto("/files/" + storedName, originalName, "PDF", file.getSize());
+    }
+
+    // ---------- LECTURE ----------
+
+    // Renvoie le PDF demandé (erreur 404 s'il n'existe pas)
+    public Resource loadPdf(String storedName) {
+        // Sécurité : seul un nom au format "uuid.pdf" est accepté (pas de "../", pas d'autre fichier)
+        if (!storedName.matches(STORED_NAME_PATTERN)) {
+            throw new ResourceNotFoundException("File", storedName);
+        }
+        Path path = folder.resolve(storedName);
+        if (!Files.exists(path)) {
+            throw new ResourceNotFoundException("File", storedName);
+        }
+        return new FileSystemResource(path);
+    }
+
+    // ---------- UTILITAIRE ----------
+
+    // Un vrai PDF commence toujours par les 5 caractères "%PDF-"
+    private boolean hasPdfSignature(MultipartFile file) {
+        try (InputStream in = file.getInputStream()) {
+            byte[] header = in.readNBytes(5);
+            return new String(header, StandardCharsets.US_ASCII).equals("%PDF-");
+        } catch (IOException e) {
+            return false;
+        }
+    }
+}
