@@ -1,0 +1,4 @@
+@baseUrl = http://localhost:8080/api
+
+### 1. Les employés actifs lus dans Salesforce (200 → 5 employés)
+GET {{baseUrl}}/salesforce/employees

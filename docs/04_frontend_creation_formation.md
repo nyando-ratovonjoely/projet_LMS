@@ -8,7 +8,7 @@ Permettre à l'admin de **créer une formation complète** depuis une seule page
 FormationFormView.vue  →  trainingService / referenceService  →  api.js  →  API Spring Boot
 ```
 
-**Périmètre actuel :** création uniquement. La modification et la liste des formations viendront ensuite. Les fichiers ne sont pas encore téléversés : seuls leur **nom** et leur **extension** sont envoyés.
+**Périmètre actuel :** création uniquement. La modification et la liste des formations viendront ensuite. Les PDF sont maintenant réellement importés (étape 12) : le PDF est envoyé dès qu'il est choisi, et la pièce jointe garde son adresse `fileUrl`.
 
 ---
 
@@ -20,7 +20,7 @@ FormationFormView.vue  →  trainingService / referenceService  →  api.js  →
 | `services/referenceService.js` | complété | `getCompetencies()` → `GET /competencies` |
 | `views/formations/FormationFormView.vue` | réécrit | Formulaire complet branché sur l'API |
 | `data/targetRoles.js` | n'est plus utilisé par cette page | Rôles cibles venant de la base |
-| `stores/formations.js` | n'est plus utilisé par cette page | Encore utilisé par la liste (maquette) |
+| `stores/formations.js` | n'est plus utilisé par cette page | supprimé à l'étape 11 (Pinia retiré) |
 
 **Réutilisés :** `api.js` (`getErrorMessage`, `getFieldErrors`), `getReferences()`.
 
@@ -155,6 +155,6 @@ Chaque liste déroulante fait un `v-for` sur une liste de `refs` (`value` = id, 
 
 **À quoi sert `key` sur les modules et leçons ?** Vue en a besoin pour savoir quel élément afficher quand on ajoute ou supprime dans une liste ; chaque élément a une clé unique grâce à `nextKey`.
 
-**Pourquoi les fichiers ne sont-ils pas envoyés ?** Le téléversement réel (stockage + `file_url`) est une étape à part ; pour l'instant, on enregistre les informations du document (nom, extension) pour construire la structure de la formation.
+**Comment les fichiers sont-ils envoyés ?** Par le module d'import (étape 12) : le PDF part dès qu'il est choisi, et le formulaire n'enregistre que l'adresse renvoyée (`fileUrl`).
 
 **Comment les erreurs des leçons sont-elles affichées ?** Le backend renvoie une erreur par champ (ex : `modules[0].lessons[1].title`) ; la page affiche la liste de tous les messages en haut du formulaire.

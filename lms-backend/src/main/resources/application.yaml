@@ -5,6 +5,8 @@ spring:
     url: jdbc:postgresql://localhost:5432/lms_db
     username: postgres
     password: ${DB_PASSWORD}
+  config:
+    import: optional:file:./config/secrets.yaml
   jpa:
     hibernate:
       ddl-auto: validate
@@ -32,3 +34,8 @@ lms:
       url: https://generativelanguage.googleapis.com/v1beta/models
   files:
     dir: uploads
+  salesforce:
+    api-version: v62.0
+    domain: ""
+    client-id: ""
+    client-secret: ""

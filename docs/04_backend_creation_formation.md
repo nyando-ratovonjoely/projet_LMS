@@ -4,7 +4,7 @@
 
 Créer une **formation complète** en une seule fois : informations générales, public cible, compétences, et toute la structure **modules → leçons → pièces jointes**. La formation est créée au statut **DRAFT** (brouillon).
 
-**Pièces jointes :** pas encore de vrai téléversement. Pour un **fichier**, on enregistre seulement son **nom** et son **extension** (`file_url` reste vide) ; pour un **lien**, on enregistre l'adresse.
+**Pièces jointes :** pour un **lien**, on enregistre l'adresse ; pour un **PDF**, on enregistre son nom, son extension et son adresse **`file_url`**, renvoyée par le module d'import (**étape 12**). À l'origine, seuls le nom et l'extension étaient enregistrés.
 
 **Tables utilisées :**
 
@@ -104,7 +104,7 @@ TrainingRequest
  ├── competencies : List<CompetencyRequest>   (competencyId, competencyLevelId)
  └── modules      : List<ModuleRequest>        (title, lessons)
       └── lessons : List<LessonRequest>        (title, lessonTypeId, durationMinutes, attachments)
-           └── attachments : List<AttachmentRequest> (attachmentTypeId, name, fileExtension, externalLink)
+           └── attachments : List<AttachmentRequest> (attachmentTypeId, name, fileExtension, externalLink, fileUrl)
 ```
 
 | Validation | Règle |
@@ -204,4 +204,4 @@ Reçoit tout le formulaire, déclenche la validation en profondeur, renvoie **20
 
 **Pourquoi le statut DRAFT ?** Une formation se construit d'abord en brouillon ; la publication (PUBLISHED) sera une action séparée, avec ses propres règles.
 
-**Où sont stockés les fichiers ?** Pas encore : seuls le nom et l'extension sont enregistrés. La colonne `file_url` est prévue pour le vrai téléversement.
+**Où sont stockés les fichiers ?** Dans le module d'import (étape 12) : la formation n'enregistre que l'adresse du PDF (`file_url`), vérifiée par `@Pattern`.

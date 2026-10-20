@@ -65,8 +65,21 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
 server:
   port: 8080
+lms:
+  ai:
+    provider: gemini        # fake | gemini (étape 11)
+    gemini:
+      api-key: ${LMS_GEMINI_API_KEY:}
+      model: gemini-3.5-flash
+      url: https://generativelanguage.googleapis.com/v1beta/models
+  files:
+    dir: uploads            # dossier des PDF importés (étape 12)
 ```
 
 | Réglage | Pourquoi |
@@ -76,11 +89,18 @@ server:
 | `open-in-view: false` | Les accès à la base restent dans les services (transactions maîtrisées), jamais dans les controllers |
 | `time_zone: UTC` | Les dates circulent toujours en UTC entre Java et PostgreSQL |
 | `flyway.enabled: true` | Les migrations s'exécutent automatiquement au démarrage |
+| `servlet.multipart` | Taille maximum d'un envoi de fichier (étape 12) |
+| `lms.ai` | Fournisseur d'IA du quiz, clé (variable `LMS_GEMINI_API_KEY`), modèle (étape 11) |
+| `lms.files.dir` | Dossier de rangement des PDF, ignoré par Git (étape 12) |
 
 Variable d'environnement (une seule fois, puis redémarrer VS Code) :
 ```powershell
 [Environment]::SetEnvironmentVariable("DB_PASSWORD", "mot_de_passe", "User")
 ```
+
+Même principe pour la clé de l'IA (étape 11) : `setx LMS_GEMINI_API_KEY "…"`.
+
+**Packages ajoutés ensuite :** `ai/` (interface `QuizAiClient` et ses implémentations, étape 11) et `file/` (module d'import des PDF, étape 12).
 
 ---
 

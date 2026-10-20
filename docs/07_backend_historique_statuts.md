@@ -1,6 +1,6 @@
 # 7. Backend – Historique des statuts (refonte de conception, migration V4)
 
-*Refonte appliquée aux entreprises, formateurs et formations ; tables déjà prêtes pour les sessions, quiz et learning paths.*
+*Refonte appliquée aux entreprises, formateurs et formations ; tables déjà prêtes pour les sessions, quiz et learning paths, utilisées ensuite aux étapes 8 (learning paths), 9 (sessions) et 11 (quiz : GENERATED → VALIDATED).*
 
 ## 7.1 Le problème de départ
 
