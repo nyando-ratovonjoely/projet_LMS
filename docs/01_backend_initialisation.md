@@ -100,7 +100,9 @@ Variable d'environnement (une seule fois, puis redémarrer VS Code) :
 
 Même principe pour la clé de l'IA (étape 11) : `setx LMS_GEMINI_API_KEY "…"`.
 
-**Packages ajoutés ensuite :** `ai/` (interface `QuizAiClient` et ses implémentations, étape 11) et `file/` (module d'import des PDF, étape 12).
+**Packages ajoutés ensuite :** `ai/` (interface `QuizAiClient` et ses implémentations, étape 11), `file/` (module d'import des PDF, étape 12), `security/` (connexion de l'admin, étape 13) et `salesforce/` (lecture des employés, étape 14).
+
+**Les secrets** (identifiant et secret Salesforce, admin initial) sont dans `config/secrets.yaml`, **exclu de Git**, importé par `spring.config.import: optional:file:./config/secrets.yaml` ; un modèle sans valeurs (`config/secrets.example.yaml`) est versionné. Voir étape 13.
 
 ---
 
@@ -268,7 +270,7 @@ Classe mère (`@MappedSuperclass`) avec `createdAt` et `updatedAt` (`Instant`), 
 - **Photo (`snapshot`)** : une `LinkedHashMap` « nom du champ → valeur en texte », faite par chaque service métier.
 - **`@Transactional`** : l'historique est écrit **dans la même transaction** que la modification → jamais de modification sans trace.
 - **Entités** : `AdminActionHistory` (avec `@OneToMany` + `cascade` vers ses changements), `AdminActionFieldChange`. **Enum** `AuditedEntity` (COMPANY, TRAINER…) pour éviter les fautes de frappe.
-- **`admin_id`** reste vide pour l'instant : rempli après l'authentification.
+- **`admin_id`** est rempli avec l'admin connecté depuis l'étape 13 (`CurrentAdminService`).
 - **Endpoint :** `GET /api/history/{entité}/{id}`.
 
 ### Deux historiques séparés

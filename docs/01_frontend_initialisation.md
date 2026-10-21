@@ -44,7 +44,7 @@ lms-frontend/
     ├── components/           # morceaux d'écran réutilisables (ex : HistoryTable.vue)
     ├── services/             # appels à l'API (une fonction par adresse)
     ├── views/                # les pages, rangées par module
-    └── data/                 # seulement internalEmployees.js (simulation de Salesforce)
+    (plus de dossier data/ : toutes les données viennent de l'API)
 ```
 
 ---
@@ -79,7 +79,7 @@ lms-frontend/
 | Pinia (`stores/`) | Partager les fausses données entre la liste et le formulaire | Inutile : chaque page recharge ses données depuis l'API |
 | `services/` | n'existait pas | Contient tous les appels à l'API |
 
-**État final :** tous les modules (entreprises, formateurs, formations, learning paths, sessions, dashboard) sont branchés sur l'API. Le quiz IA a été branché à l'étape 11 : `stores/formations.js` et `data/formations.js` ont été supprimés et **Pinia retiré** (`main.js`, `npm uninstall pinia`). Reste volontairement : `data/internalEmployees.js` (simulation de Salesforce).
+**État final :** tous les modules (entreprises, formateurs, formations, learning paths, sessions, dashboard) sont branchés sur l'API. Le quiz IA a été branché à l'étape 11 : `stores/formations.js` et `data/formations.js` ont été supprimés et **Pinia retiré** (`main.js`, `npm uninstall pinia`). La simulation de Salesforce (`data/internalEmployees.js`) a été supprimée à l'étape 14 : **plus aucune donnée en dur**. Depuis l'étape 13, `api.js` envoie le cookie de session (`withCredentials`) et renvoie vers `/login` sur une erreur 401.
 
 **Règle :** une donnée métier (pays, codes MG/MU, identifiants fiscaux…) n'existe **qu'à un seul endroit : la base**. Le frontend ne l'écrit jamais en dur.
 

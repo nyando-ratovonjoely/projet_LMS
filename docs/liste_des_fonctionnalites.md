@@ -27,7 +27,7 @@
 - ✅ Désactiver / réactiver un formateur
 - ✅ Voir l'historique des modifications d'un formateur
 - ⬜ Exporter la liste (CSV)
-- ⬜ Ajouter un formateur interne depuis Salesforce
+- ✅ Ajouter un formateur interne depuis Salesforce (et modifier sa spécialité)
 
 ## 4. Formations
 - ✅ Créer une formation (informations, public cible, compétences, modules, leçons, pièces jointes)
@@ -74,7 +74,7 @@
 - ⬜ Empêcher qu'un formateur soit sur deux sessions en même temps
 
 ## 8. Authentification
-- ⬜ Se connecter (email et mot de passe)
-- ⬜ Se déconnecter
-- ⬜ Accès aux pages réservé aux admins connectés
-- ⬜ Voir quel admin a fait chaque action dans les historiques
+- ✅ Se connecter avec son compte Salesforce
+- ✅ Se déconnecter
+- ✅ Accès aux pages et à l'API réservé aux admins connectés
+- ✅ Voir quel admin a fait chaque action dans les historiques

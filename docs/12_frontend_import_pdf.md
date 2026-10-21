@@ -52,7 +52,7 @@ Tout ce qui concerne les fichiers côté frontend est dans **`fileService.js`**,
 | `@click.self="closePreview"` | un clic sur le fond gris ferme la fenêtre, pas un clic dans le PDF |
 | « Open in new tab » | lecture en plein écran |
 
-**À prévoir avec l'authentification :** le navigateur ouvre le PDF **sans** passer par axios (aperçu, nouvel onglet), donc sans jeton : l'adresse `/api/files/**` devra recevoir un traitement particulier.
+**Avec l'authentification (étape 13) :** l'adresse `/api/files/**` est protégée comme le reste de l'API. L'aperçu et le nouvel onglet fonctionnent quand même : le navigateur envoie le cookie de session, le frontend et le backend étant sur le même site (`localhost`).
 
 ## 12.6 Tests
 

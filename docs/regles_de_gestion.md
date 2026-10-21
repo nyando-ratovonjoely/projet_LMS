@@ -25,6 +25,15 @@
 
 ---
 
+## Connexion de l'admin
+
+1. L'admin se connecte **avec son compte Salesforce** : le LMS ne stocke aucun mot de passe.
+2. Seuls les admins **enregistrés dans le LMS** (par leur email) peuvent entrer ; un autre compte Salesforce est refusé.
+3. Sans connexion, **aucune donnée** n'est accessible (API et PDF compris).
+4. Chaque action est enregistrée avec **l'admin qui l'a faite**.
+
+---
+
 ## Formateurs
 
 1. Le prénom, le nom, l'email, le pays et la spécialité sont obligatoires.
@@ -34,6 +43,15 @@
 5. Un nouveau formateur est **actif**.
 6. Un formateur peut être désactivé ou réactivé à tout moment.
 7. Un formateur désactivé reste affecté aux formations et sessions où il était déjà, mais ne peut plus être affecté à de nouvelles.
+
+---
+
+### Formateurs internes (Salesforce)
+- Un formateur interne est un **employé actif** de l'entreprise dans Salesforce (avec un numéro d'employé).
+- Ses informations (nom, email, téléphone, pays) viennent de **Salesforce** ; seule sa **spécialité** est saisie et modifiable dans le LMS.
+- Un employé ne peut devenir formateur **qu'une seule fois**.
+- Son **pays** doit exister dans le LMS, et son email ne doit pas être déjà utilisé.
+- Un formateur interne n'a **pas d'entreprise**.
 
 ---
 

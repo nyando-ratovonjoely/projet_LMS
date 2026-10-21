@@ -20,7 +20,7 @@ Page (.vue)  →  Service (.js)  →  api.js (axios)  →  API Spring Boot
 | `views/trainers/TrainerFormView.vue` | créé | Création (interne/externe) et modification (externe) |
 | `views/trainers/TrainerCreateView.vue` | **supprimé** | Remplacé par `TrainerFormView` |
 | `stores/trainers.js` | **supprimé** | Pinia n'est plus utilisé |
-| `data/internalEmployees.js` | conservé | **Maquette** de l'annuaire Salesforce (partie interne) |
+| `data/internalEmployees.js` | conservé, puis **supprimé à l'étape 14** | maquette de l'annuaire Salesforce, remplacée par les vrais employés |
 | `router/index.js` | modifié | `/trainers/new` et `/trainers/:id/edit` → `TrainerFormView` |
 
 **Réutilisés du module Entreprises :** `api.js`, `companyService.getCompanies()`, `referenceService.getCountries()`, le composant `HistoryTable.vue`.
@@ -89,7 +89,7 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 | `historyLabels` | Noms lisibles : `firstName` → « First Name », `companyId` → « Company »… |
 | `formatHistoryValue(field, value)` | Valeurs lisibles : id du pays → nom, **id de l'entreprise → nom**, `true`/`false` → Active/Inactive |
 
-**Pourquoi Edit seulement pour les externes ?** Les données d'un interne viendront de Salesforce ; le backend refuse d'ailleurs de les modifier via `/external`.
+**Pourquoi Edit seulement pour les externes (à cette étape) ?** Les données d'un interne viennent de Salesforce. Depuis l'étape 14, *Edit* est disponible pour tous : pour un interne, seule la spécialité est modifiable.
 
 ---
 
@@ -125,7 +125,7 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 | `handleSubmit()` | `createExternalTrainer` ou `updateExternalTrainer` → succès : retour à la liste ; échec : **reste sur la page** et affiche les erreurs (ex : « Cet email est déjà utilisé ») |
 | `handleEmployeeSelect()` | Partie interne : remplit prénom, nom, email et pays (Maurice) à partir de l'employé choisi |
 
-### La partie « Internal Staff » (maquette)
+### La partie « Internal Staff » (maquette à cette étape ; branchée sur Salesforce à l'étape 14)
 - Liste des employés venant de `data/internalEmployees.js`, qui **simule l'annuaire Salesforce**.
 - Prénom et nom remplis automatiquement, en lecture seule (`disabled readonly`).
 - **Bouton d'enregistrement désactivé** : l'enregistrement d'un interne sera branché avec l'intégration Salesforce.
@@ -170,7 +170,7 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 
 **Pourquoi la liste des entreprises n'affiche-t-elle que les actives ?** C'est une règle métier : on ne rattache pas un nouveau formateur à un partenaire désactivé. Le frontend l'applique pour guider l'admin, le backend la garantit.
 
-**D'où viennent les employés internes ?** Pour l'instant d'une maquette (`data/internalEmployees.js`) qui simule Salesforce ; l'intégration réelle est l'étape suivante.
+**D'où viennent les employés internes ?** De Salesforce, depuis l'étape 14 (la maquette `data/internalEmployees.js` a été supprimée).
 
 **Comment l'historique affiche-t-il le nom de l'entreprise ?** Le backend enregistre `companyId` ; la page charge les entreprises et `formatHistoryValue` remplace l'id par le nom.
 
