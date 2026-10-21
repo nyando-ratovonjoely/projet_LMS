@@ -1,7 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { loadCurrentAdmin } from '../services/authService'
 
 const routes = [
   { path: '/', redirect: '/dashboard' },
+
+  // Seule page accessible sans être connecté
+  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
 
   { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
 
@@ -34,6 +38,16 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 }
   }
+})
+
+// Avant chaque page : seul un admin connecté peut entrer
+router.beforeEach(async (to) => {
+  const admin = await loadCurrentAdmin() // un seul appel à /auth/me par chargement
+  if (to.name === 'login') {
+    return admin ? '/dashboard' : true   // déjà connecté → tableau de bord
+  }
+  if (to.meta.public) return true
+  return admin ? true : '/login'
 })
 
 export default router

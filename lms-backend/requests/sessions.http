@@ -1,4 +1,12 @@
 ###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
+###############################################################
 # Tests de l'API Sessions
 # Avant de lancer : adapte les variables ci-dessous à ta base
 #   - GET /api/trainings    → id d'une formation PUBLISHED et d'une DRAFT
@@ -37,6 +45,7 @@
 
 ### 0.1 Salles (avec leur pays et leur capacité)
 GET {{baseUrl}}/rooms
+Cookie: JSESSIONID={{session}}
 
 
 ###############################################################
@@ -45,6 +54,7 @@ GET {{baseUrl}}/rooms
 
 ### 1. Session en présentiel avec un formateur (201 → id)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -60,6 +70,7 @@ Content-Type: application/json
 
 ### 1.2 Session virtuelle avec lien (201)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -74,6 +85,7 @@ Content-Type: application/json
 
 ### 1.3 Session hybride (lien + lieu) (201)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -95,6 +107,7 @@ Content-Type: application/json
 
 ### 2.1 Champs obligatoires manquants (400 + fieldErrors)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -103,6 +116,7 @@ Content-Type: application/json
 
 ### 2.2 Session virtuelle sans lien (400)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -114,6 +128,7 @@ Content-Type: application/json
 
 ### 2.3 Date de fin avant la date de début (400)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -126,6 +141,7 @@ Content-Type: application/json
 
 ### 2.4 Présentiel sans salle (400)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -137,6 +153,7 @@ Content-Type: application/json
 
 ### 2.5 Salle d'un autre pays (400) : salle de Madagascar avec le pays Maurice
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -150,6 +167,7 @@ Content-Type: application/json
 
 ### 2.6 Plus de places que la capacité de la salle (400)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -164,6 +182,7 @@ Content-Type: application/json
 
 ### 2.7 Formation non publiée (400)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -176,6 +195,7 @@ Content-Type: application/json
 
 ### 2.8 Formateur inexistant (400)
 POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -194,12 +214,15 @@ Content-Type: application/json
 
 ### 3.1 Liste (statut, formateurs, lieu, statusComment)
 GET {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 
 ### 3.2 Détail d'une session
 GET {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 
 ### 3.3 Session inexistante (404)
 GET {{baseUrl}}/sessions/999
+Cookie: JSESSIONID={{session}}
 
 
 ###############################################################
@@ -208,6 +231,7 @@ GET {{baseUrl}}/sessions/999
 
 ### 4.1 Modifier les dates et les places (200)
 PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -223,6 +247,7 @@ Content-Type: application/json
 
 ### 4.2 Passer en virtuel (le lieu est retiré automatiquement) (200)
 PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -239,6 +264,7 @@ Content-Type: application/json
 
 ### 4.3 Changer de formation (400 : la formation d'une session ne peut pas être changée)
 PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -251,6 +277,7 @@ Content-Type: application/json
 
 ### 4.4 Historique du contenu (Create, puis Update avec les champs modifiés)
 GET {{baseUrl}}/history/TRAINING_SESSION/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 
 
 ###############################################################
@@ -259,6 +286,7 @@ GET {{baseUrl}}/history/TRAINING_SESSION/{{sessionId}}
 
 ### 5.1 Annuler sans motif (400)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -267,6 +295,7 @@ Content-Type: application/json
 
 ### 5.2 Annuler avec motif (200)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -275,6 +304,7 @@ Content-Type: application/json
 
 ### 5.3 Annuler à nouveau (400 : déjà annulée)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -283,6 +313,7 @@ Content-Type: application/json
 
 ### 5.4 Modifier une session annulée (400 : seule une session planifiée peut être modifiée)
 PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -295,6 +326,7 @@ Content-Type: application/json
 
 ### 5.5 Vérifier : statusCode = CANCELLED et statusComment = "Formateur indisponible"
 GET {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
 
 ###############################################################
 # 6. REPLANIFICATION (CANCELLED → PLANNED)
@@ -302,12 +334,15 @@ GET {{baseUrl}}/sessions
 
 ### 6.1 Replanifier la session annulée (200)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+Cookie: JSESSIONID={{session}}
 
 ### 6.2 Replanifier à nouveau (400 : seule une session annulée peut être replanifiée)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+Cookie: JSESSIONID={{session}}
 
 ### 6.3 La session est de nouveau modifiable (200)
 PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -320,6 +355,7 @@ Content-Type: application/json
 
 ### 6.4 Annuler une deuxième fois, avec un autre motif (200)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -328,3 +364,4 @@ Content-Type: application/json
 
 ### 6.5 Replanifier une deuxième fois (200)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+Cookie: JSESSIONID={{session}}

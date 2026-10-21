@@ -1,4 +1,13 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
 @baseUrl = http://localhost:8080/api
 
 ### 1. Les employés actifs lus dans Salesforce (200 → 5 employés)
 GET {{baseUrl}}/salesforce/employees
+Cookie: JSESSIONID={{session}}
