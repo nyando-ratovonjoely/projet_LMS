@@ -63,7 +63,7 @@ Content-Type: application/json
   "specialty": "Data Engineering & AI"
 }
 
-### 5. Modifier le formateur INTERNE Aina Rakoto (400 : pas un externe)
+### 5. Modifier le formateur INTERNE Aina Rakoto (400 : internes gérés dans Salesforce)
 # Remplace 1 par l'id d'Aina Rakoto (voir /api/trainers)
 PUT http://localhost:8080/api/trainers/external/1
 Cookie: JSESSIONID={{session}}
@@ -92,4 +92,71 @@ Cookie: JSESSIONID={{session}}
 
 ### S3. Réactiver (200)
 PATCH http://localhost:8080/api/trainers/3/activate
+Cookie: JSESSIONID={{session}}
+
+
+###############################################################
+# FORMATEURS INTERNES (employés lus dans Salesforce)
+# @employeeId : un "salesforceId" reçu au test I1
+# @internalTrainerId : l'id reçu au test I2
+# @externalTrainerId : l'id d'un formateur externe
+###############################################################
+@employeeId = 005XXXXXXXXXXXXXXX
+@internalTrainerId = 10
+@externalTrainerId = 3
+
+### I1. Employés Salesforce pas encore formateurs (200)
+GET http://localhost:8080/api/trainers/internal/candidates
+Cookie: JSESSIONID={{session}}
+
+### I2. Créer un formateur interne (201)
+POST http://localhost:8080/api/trainers/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "salesforceEmployeeId": "{{employeeId}}",
+  "specialty": "Salesforce Development"
+}
+
+### I3. Le même employé une 2e fois (400 : already registered as a trainer)
+POST http://localhost:8080/api/trainers/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "salesforceEmployeeId": "{{employeeId}}",
+  "specialty": "Salesforce Development"
+}
+
+### I4. Spécialité vide (400 : Specialty is required)
+POST http://localhost:8080/api/trainers/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "salesforceEmployeeId": "{{employeeId}}",
+  "specialty": ""
+}
+
+### I5. Modifier la spécialité de l'interne (200, historique Update)
+PUT http://localhost:8080/api/trainers/{{internalTrainerId}}/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "specialty": "Salesforce Architecture"
+}
+
+### I6. Modifier un EXTERNE via l'adresse des internes (400 : Only an internal trainer can be updated here)
+PUT http://localhost:8080/api/trainers/{{externalTrainerId}}/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "specialty": "Test"
+}
+
+### I7. Historique de l'interne (Create puis Update)
+GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
 Cookie: JSESSIONID={{session}}

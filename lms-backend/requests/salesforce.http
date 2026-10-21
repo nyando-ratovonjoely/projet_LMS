@@ -4,10 +4,13 @@
 # 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
 # 3. La coller ci-dessous après "@session = "
 ###############################################################
-@session = 
+@session =
 
 @baseUrl = http://localhost:8080/api
 
-### 1. Les employés actifs lus dans Salesforce (200 → 5 employés)
-GET {{baseUrl}}/salesforce/employees
+# L'adresse de test /api/salesforce/employees a été supprimée :
+# Salesforce est maintenant lu par l'adresse des formateurs internes (voir trainers.http).
+
+### 1. Employés actifs de Salesforce pas encore formateurs (200 → Andry, Brian, Camille, Fanja, Priya)
+GET {{baseUrl}}/trainers/internal/candidates
 Cookie: JSESSIONID={{session}}
