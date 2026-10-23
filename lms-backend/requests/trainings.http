@@ -119,3 +119,12 @@ Cookie: JSESSIONID={{session}}
 ### S7. Archiver à nouveau (200), avant de tester la modification
 PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
 Cookie: JSESSIONID={{session}}
+
+### PDF. Fiche PDF de la formation (200, application/pdf)
+# Le vrai test se fait dans le navigateur (détail de la formation → Export PDF).
+GET http://localhost:8080/api/trainings/{{trainingId}}/export/pdf
+Cookie: JSESSIONID={{session}}
+
+### PDF-404. Formation inexistante (404)
+GET http://localhost:8080/api/trainings/999999/export/pdf
+Cookie: JSESSIONID={{session}}

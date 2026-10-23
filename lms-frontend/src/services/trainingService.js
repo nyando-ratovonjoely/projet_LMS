@@ -26,6 +26,12 @@ export async function getTraining(id) {
   return response.data
 }
 
+// Fiche PDF de la formation, reçue comme un fichier binaire (Blob)
+export async function exportTrainingPdf(id) {
+  const response = await api.get(`/trainings/${id}/export/pdf`, { responseType: 'blob' })
+  return response.data
+}
+
 export async function updateTraining(id, data) {
   await api.put(`/trainings/${id}`, data)
 }

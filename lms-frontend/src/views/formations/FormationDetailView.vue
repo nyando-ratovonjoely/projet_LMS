@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer } from '../../services/trainingService'
+import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer, exportTrainingPdf } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getHistory } from '../../services/historyService'
@@ -256,6 +256,29 @@ const generate = async () => {
     generatingQuiz.value = false
   }
 }
+
+// ----- Export de la fiche PDF de la formation -----
+const exportingPdf = ref(false)
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+const exportPdf = async () => {
+  errorMessage.value = ''
+  exportingPdf.value = true
+  try {
+    const blob = await exportTrainingPdf(formation.value.id)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `training-${formation.value.id}.pdf`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    // Avec responseType 'blob', le corps d'erreur n'est pas du JSON lisible : message générique
+    errorMessage.value = 'Export failed. Please try again.'
+  } finally {
+    exportingPdf.value = false
+  }
+}
 </script>
 
 <template>
@@ -306,6 +329,14 @@ const generate = async () => {
             <RouterLink :to="`/formations/${formation.id}/edit`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer">
               Edit Course
             </RouterLink>
+            <button
+              type="button"
+              @click="exportPdf"
+              :disabled="exportingPdf"
+              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ exportingPdf ? 'Exporting...' : 'Export PDF' }}
+            </button>
             <button
               v-if="statusCode === 'DRAFT'"
               @click="publish"
