@@ -19,7 +19,7 @@ Navigateur (Vue.js, port 5173)  →  API Spring Boot (port 8080)  →  PostgreSQ
 | **Tailwind CSS** | Mise en forme avec des classes (`p-4`, `text-xs`…) | Pas de fichier CSS à écrire pour chaque page |
 | **Vue Router** | Associe une adresse (`/companies`) à une page | Navigation sans recharger la page |
 | **axios** | Fait les appels HTTP vers l'API | Transforme le JSON automatiquement, gère les erreurs simplement |
-| **Pinia** | « Boîte » de données partagée entre pages | Utilisée pour les maquettes ; **n'est plus utilisée** par les modules branchés sur l'API |
+| ~~Pinia~~ | « Boîte » de données partagée entre pages | Utilisée pour les maquettes ; **retirée du projet** (étape 11) |
 
 **Lancement :**
 ```powershell
@@ -44,8 +44,7 @@ lms-frontend/
     ├── components/           # morceaux d'écran réutilisables (ex : HistoryTable.vue)
     ├── services/             # appels à l'API (une fonction par adresse)
     ├── views/                # les pages, rangées par module
-    ├── stores/               # Pinia (maquettes, disparaît module par module)
-    └── data/                 # fausses données (maquettes, disparaît module par module)
+    (plus de dossier data/ : toutes les données viennent de l'API)
 ```
 
 ---
@@ -80,7 +79,7 @@ lms-frontend/
 | Pinia (`stores/`) | Partager les fausses données entre la liste et le formulaire | Inutile : chaque page recharge ses données depuis l'API |
 | `services/` | n'existait pas | Contient tous les appels à l'API |
 
-**État final :** tous les modules (entreprises, formateurs, formations, learning paths, sessions, dashboard) sont branchés sur l'API. Restent volontairement : `data/internalEmployees.js` (simulation de Salesforce) et `stores/formations.js` (maquette du quiz IA, à brancher). Pinia sera retiré de `main.js` quand ce dernier store aura disparu.
+**État final :** tous les modules (entreprises, formateurs, formations, learning paths, sessions, dashboard) sont branchés sur l'API. Le quiz IA a été branché à l'étape 11 : `stores/formations.js` et `data/formations.js` ont été supprimés et **Pinia retiré** (`main.js`, `npm uninstall pinia`). La simulation de Salesforce (`data/internalEmployees.js`) a été supprimée à l'étape 14 : **plus aucune donnée en dur**. Depuis l'étape 13, `api.js` envoie le cookie de session (`withCredentials`) et renvoie vers `/login` sur une erreur 401.
 
 **Règle :** une donnée métier (pays, codes MG/MU, identifiants fiscaux…) n'existe **qu'à un seul endroit : la base**. Le frontend ne l'écrit jamais en dur.
 

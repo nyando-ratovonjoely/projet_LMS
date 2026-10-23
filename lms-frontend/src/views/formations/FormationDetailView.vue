@@ -8,9 +8,11 @@ import { getTrainers } from '../../services/trainerService'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getHistory } from '../../services/historyService'
 import { getQuiz, generateQuiz } from '../../services/quizService'
+import { fileLink } from '../../services/fileService'
 
 const route = useRoute()
 const router = useRouter()
+
 // ----- Données de la page -----
 const formation = ref(null)    // formation complète venant de l'API
 const refs = ref(null)         // listes de référence (libellés)
@@ -24,7 +26,7 @@ const loadFormation = async () => {
   formation.value = await getTraining(route.params.id)
 }
 
-// Au chargement : listes de référence, compétences, formateurs, puis la formation
+// Au chargement : listes de référence, compétences, formateurs, puis la formation et son quiz
 onMounted(async () => {
   try {
     refs.value = await getReferences()
@@ -114,6 +116,17 @@ const toggleLesson = (lessonId) => {
   } else {
     openLessonIds.value.push(lessonId)
   }
+}
+
+// ----- Aperçu d'un PDF (fenêtre dans la page) -----
+const previewFile = ref(null)   // { name, url } du PDF affiché, ou null si la fenêtre est fermée
+
+const openPreview = (attachment) => {
+  previewFile.value = { name: attachment.name, url: fileLink(attachment.fileUrl) }
+}
+
+const closePreview = () => {
+  previewFile.value = null
 }
 
 // ----- Formateurs -----
@@ -443,7 +456,8 @@ const generate = async () => {
                 </div>
                 <div v-for="att in lesson.attachments" :key="att.id" class="flex items-center gap-2 bg-white border border-mist rounded-lg px-3 py-2">
                   <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
-                  <!-- Lien : cliquable -->
+
+                  <!-- Lien externe : s'ouvre dans un nouvel onglet -->
                   <a
                     v-if="att.externalLink"
                     :href="att.externalLink"
@@ -453,8 +467,19 @@ const generate = async () => {
                   >
                     {{ att.name }}
                   </a>
-                  <!-- Fichier : seulement le nom (pas encore téléversé) -->
-                  <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded yet">
+
+                  <!-- PDF importé : s'affiche dans la page -->
+                  <button
+                    v-else-if="att.fileUrl"
+                    type="button"
+                    @click="openPreview(att)"
+                    class="text-xs font-medium text-primary hover:underline break-all text-left cursor-pointer"
+                  >
+                    {{ att.name }} <span class="text-[9px] uppercase text-ink/40">(PDF)</span>
+                  </button>
+
+                  <!-- Ancien fichier (avant l'import) : seulement le nom -->
+                  <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded">
                     {{ att.name }} <span class="text-[9px] uppercase text-ink/40">({{ att.fileExtension }})</span>
                   </span>
                 </div>
@@ -580,7 +605,7 @@ const generate = async () => {
             </div>
           </div>
         </div>
-        <!-- ===================== QUIZ (génération IA : inchangée) ===================== -->
+
         <!-- ===================== QUIZ ===================== -->
         <div v-else-if="activeTab === 'quiz'" class="space-y-4">
           <div v-if="!quiz" class="text-xs text-ink/40 italic">Loading...</div>
@@ -625,6 +650,25 @@ const generate = async () => {
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block border border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
               View Quiz
             </RouterLink>
+          </div>
+        </div>
+
+        <!-- Fenêtre d'aperçu d'un PDF -->
+        <div v-if="previewFile"
+             class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
+             @click.self="closePreview">
+          <div class="bg-white rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-lg overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3 border-b border-mist">
+              <p class="text-sm font-bold text-primary-dark truncate">📄 {{ previewFile.name }}</p>
+              <div class="flex items-center gap-4 flex-shrink-0">
+                <a :href="previewFile.url" target="_blank" rel="noopener" class="text-xs font-semibold text-primary hover:underline">
+                  Open in new tab
+                </a>
+                <button @click="closePreview" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+              </div>
+            </div>
+            <!-- Le navigateur affiche le PDF avec son lecteur intégré -->
+            <iframe :src="previewFile.url" class="flex-1 w-full" title="PDF preview"></iframe>
           </div>
         </div>
 

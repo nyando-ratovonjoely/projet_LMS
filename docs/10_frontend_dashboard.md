@@ -17,7 +17,7 @@ DashboardView.vue  →  dashboardService.getDashboard()  →  GET /api/dashboard
 | `services/dashboardService.js` | créé | `getDashboard()` |
 | `views/DashboardView.vue` | réécrit | page branchée sur l'API, design inchangé |
 
-Après cette étape, plus aucune page n'utilise Pinia ni `data/`, sauf les deux exceptions volontaires (quiz IA en maquette, simulation Salesforce).
+Après cette étape, plus aucune page n'utilise Pinia ni `data/`, sauf les deux exceptions volontaires de l'époque (quiz IA en maquette, simulation Salesforce). Le quiz IA a été branché à l'étape 11, et Pinia retiré : seule reste la simulation Salesforce.
 
 ---
 

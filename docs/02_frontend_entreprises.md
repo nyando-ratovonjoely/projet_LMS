@@ -107,7 +107,7 @@ Composant **générique**, réutilisable pour les formateurs, formations, sessio
 | `isFirstRowOfAction(index)` | Une action peut modifier plusieurs champs : date, action et auteur affichés **une seule fois** |
 | `badgeClass(code)` | Couleur du badge : Create, Update, Delete |
 
-Colonnes : **Date · Action · By · Field · Old value (barrée) · New value**. « By » affiche « — » tant que l'authentification n'est pas faite.
+Colonnes : **Date · Action · By · Field · Old value (barrée) · New value**. « By » affiche le nom de l'admin connecté depuis l'étape 13 (« — » pour les actions plus anciennes).
 
 **Pourquoi les libellés sont dans la page et non dans le composant ?** Ils sont propres aux entreprises ; le composant reste générique.
 

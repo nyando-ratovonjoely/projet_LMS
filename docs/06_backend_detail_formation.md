@@ -12,7 +12,8 @@ Fournir au frontend tout ce qu'il faut pour afficher une formation complète, et
 | Publish | `PATCH /api/trainings/{id}/publish` (existant) |
 | Trainers | **nouveau** : affectation et retrait des formateurs |
 | Sessions | pas encore développé |
-| Quiz (génération IA) | inchangé (maquette) |
+| Quiz (génération IA) | branché à l'**étape 11** (`/api/trainings/{id}/quiz`) |
+| PDF des leçons | `fileUrl` renvoyé dans le détail ; ouverture par `/api/files/…` (**étape 12**) |
 
 ## 6.2 Ce qui est réutilisé
 

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-// Fausse IA : renvoie des questions d'exemple, sans appel externe.
+// Fausse IA : renvoie des questions d'exemple, sans appel externe (les PDF sont ignorés).
 // Utilisée quand lms.ai.provider = fake (valeur par défaut).
 // Sert au développement, et de plan de secours sans Internet (démonstration).
 @Component
@@ -15,7 +15,7 @@ import java.util.List;
 public class FakeQuizAiClient implements QuizAiClient {
 
     @Override
-    public List<QuestionData> generateQuestions(String trainingContent, int numberOfQuestions) {
+    public List<QuestionData> generateQuestions(String trainingContent, List<byte[]> pdfDocuments, int numberOfQuestions) {
         List<QuestionData> questions = new ArrayList<>();
         for (int i = 1; i <= numberOfQuestions; i++) {
             questions.add(new QuestionData(

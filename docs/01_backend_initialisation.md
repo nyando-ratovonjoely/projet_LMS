@@ -65,8 +65,21 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
 server:
   port: 8080
+lms:
+  ai:
+    provider: gemini        # fake | gemini (étape 11)
+    gemini:
+      api-key: ${LMS_GEMINI_API_KEY:}
+      model: gemini-3.5-flash
+      url: https://generativelanguage.googleapis.com/v1beta/models
+  files:
+    dir: uploads            # dossier des PDF importés (étape 12)
 ```
 
 | Réglage | Pourquoi |
@@ -76,11 +89,20 @@ server:
 | `open-in-view: false` | Les accès à la base restent dans les services (transactions maîtrisées), jamais dans les controllers |
 | `time_zone: UTC` | Les dates circulent toujours en UTC entre Java et PostgreSQL |
 | `flyway.enabled: true` | Les migrations s'exécutent automatiquement au démarrage |
+| `servlet.multipart` | Taille maximum d'un envoi de fichier (étape 12) |
+| `lms.ai` | Fournisseur d'IA du quiz, clé (variable `LMS_GEMINI_API_KEY`), modèle (étape 11) |
+| `lms.files.dir` | Dossier de rangement des PDF, ignoré par Git (étape 12) |
 
 Variable d'environnement (une seule fois, puis redémarrer VS Code) :
 ```powershell
 [Environment]::SetEnvironmentVariable("DB_PASSWORD", "mot_de_passe", "User")
 ```
+
+Même principe pour la clé de l'IA (étape 11) : `setx LMS_GEMINI_API_KEY "…"`.
+
+**Packages ajoutés ensuite :** `ai/` (interface `QuizAiClient` et ses implémentations, étape 11), `file/` (module d'import des PDF, étape 12), `security/` (connexion de l'admin, étape 13) et `salesforce/` (lecture des employés, étape 14).
+
+**Les secrets** (identifiant et secret Salesforce, admin initial) sont dans `config/secrets.yaml`, **exclu de Git**, importé par `spring.config.import: optional:file:./config/secrets.yaml` ; un modèle sans valeurs (`config/secrets.example.yaml`) est versionné. Voir étape 13.
 
 ---
 
@@ -248,7 +270,7 @@ Classe mère (`@MappedSuperclass`) avec `createdAt` et `updatedAt` (`Instant`), 
 - **Photo (`snapshot`)** : une `LinkedHashMap` « nom du champ → valeur en texte », faite par chaque service métier.
 - **`@Transactional`** : l'historique est écrit **dans la même transaction** que la modification → jamais de modification sans trace.
 - **Entités** : `AdminActionHistory` (avec `@OneToMany` + `cascade` vers ses changements), `AdminActionFieldChange`. **Enum** `AuditedEntity` (COMPANY, TRAINER…) pour éviter les fautes de frappe.
-- **`admin_id`** reste vide pour l'instant : rempli après l'authentification.
+- **`admin_id`** est rempli avec l'admin connecté depuis l'étape 13 (`CurrentAdminService`).
 - **Endpoint :** `GET /api/history/{entité}/{id}`.
 
 ### Deux historiques séparés

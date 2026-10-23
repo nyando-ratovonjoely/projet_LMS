@@ -5,6 +5,7 @@ import com.spoonconsulting.lms.dto.quiz.QuestionData;
 import com.spoonconsulting.lms.dto.quiz.QuizDto;
 import com.spoonconsulting.lms.dto.quiz.QuizUpdateRequest;
 import com.spoonconsulting.lms.entity.Lesson;
+import com.spoonconsulting.lms.entity.LessonAttachment;
 import com.spoonconsulting.lms.entity.Quiz;
 import com.spoonconsulting.lms.entity.QuizAnswer;
 import com.spoonconsulting.lms.entity.QuizQuestion;
@@ -13,6 +14,7 @@ import com.spoonconsulting.lms.entity.TrainingModule;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
+import com.spoonconsulting.lms.file.FileStorageService;
 import com.spoonconsulting.lms.repository.QuizRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,12 +37,16 @@ public class QuizService {
     private static final int MIN_QUESTIONS = 5;
     private static final double MINUTES_PER_QUESTION = 1.5;
 
+    // Taille maximum des PDF envoyés à l'IA pour une génération (10 Mo au total)
+    private static final long MAX_PDF_BYTES = 10 * 1024 * 1024;
+
     private final QuizRepository quizRepository;
     private final TrainingRepository trainingRepository;
     private final ReferenceDataService referenceDataService;
     private final StatusHistoryService statusHistoryService;
     private final AuditService auditService;
     private final QuizAiClient quizAiClient;
+    private final FileStorageService fileStorageService;
 
     // ---------- LECTURE ----------
 
@@ -80,9 +86,10 @@ public class QuizService {
             throw new BusinessException("The training must have at least one lesson to generate a quiz");
         }
 
-        // Règle 4 : calcul du nombre de questions, puis appel à l'IA
+        // Règle 4 : calcul du nombre de questions, puis appel à l'IA (texte de la formation + ses PDF)
         int count = numberOfQuestions(totalMinutes);
-        List<QuestionData> questions = quizAiClient.generateQuestions(trainingContent(training), count);
+        List<QuestionData> questions = quizAiClient.generateQuestions(
+                trainingContent(training), collectPdfs(training), count);
 
         // Règle 5 : la réponse de l'IA doit être complète et correcte (sinon rien n'est enregistré)
         checkQuestions(questions, count, "The AI response is not valid: ");
@@ -210,7 +217,38 @@ public class QuizService {
         }
     }
 
-    // Contenu de la formation envoyé à l'IA (texte simple)
+    // ---------- CONTENU ENVOYÉ À L'IA ----------
+
+    // PDF importés de la formation, dans l'ordre des leçons, dans la limite de 10 Mo au total
+    private List<byte[]> collectPdfs(Training training) {
+        List<byte[]> pdfs = new ArrayList<>();
+        long totalSize = 0;
+        for (TrainingModule module : training.getModules()) {
+            for (Lesson lesson : module.getLessons()) {
+                for (LessonAttachment attachment : lesson.getAttachments()) {
+                    // Seuls les PDF importés ont un contenu (pas les liens, ni les anciens fichiers)
+                    if (attachment.getFileUrl() == null) {
+                        continue;
+                    }
+                    byte[] content;
+                    try {
+                        content = fileStorageService.readPdf(attachment.getFileUrl());
+                    } catch (ResourceNotFoundException e) {
+                        continue;   // fichier absent du disque : on l'ignore
+                    }
+                    // Limite de taille atteinte : on garde les PDF déjà pris
+                    if (totalSize + content.length > MAX_PDF_BYTES) {
+                        return pdfs;
+                    }
+                    pdfs.add(content);
+                    totalSize += content.length;
+                }
+            }
+        }
+        return pdfs;
+    }
+
+    // Contenu de la formation envoyé à l'IA (texte simple), avec le nom des PDF de chaque leçon
     private String trainingContent(Training training) {
         StringBuilder text = new StringBuilder();
         text.append("Title: ").append(training.getTitle()).append("\n");
@@ -230,6 +268,12 @@ public class QuizService {
                 text.append("  - Lesson: ").append(lesson.getTitle())
                         .append(" (").append(referenceDataService.getCode("lessonTypes", lesson.getLessonTypeId()))
                         .append(", ").append(lesson.getDurationMinutes()).append(" min)\n");
+                // Les PDF de la leçon (leur contenu est joint à la requête)
+                for (LessonAttachment attachment : lesson.getAttachments()) {
+                    if (attachment.getFileUrl() != null) {
+                        text.append("    - PDF document: ").append(attachment.getName()).append("\n");
+                    }
+                }
             }
         }
         return text.toString();

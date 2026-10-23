@@ -12,6 +12,7 @@ import com.spoonconsulting.lms.repository.status.QuizStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingSessionStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
+import com.spoonconsulting.lms.security.CurrentAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class StatusHistoryService {
     private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
     private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
     private final QuizStatusHistoryRepository quizStatusHistoryRepository;
+    private final CurrentAdminService currentAdminService;
 
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
@@ -155,8 +157,8 @@ public class StatusHistoryService {
     
     // ---------- ADMIN ----------
 
-    // À remplacer par l'admin connecté (étape authentification)
+    // L'admin connecté (null si le changement ne vient pas d'un admin)
     private Long currentAdminId() {
-        return null;
+        return currentAdminService.getCurrentAdminId();
     }
 }

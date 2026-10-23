@@ -5,6 +5,8 @@ spring:
     url: jdbc:postgresql://localhost:5432/lms_db
     username: postgres
     password: ${DB_PASSWORD}
+  config:
+    import: optional:file:./config/secrets.yaml
   jpa:
     hibernate:
       ddl-auto: validate
@@ -15,14 +17,55 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  # Connexion de l'admin avec Salesforce (OAuth 2.0 + OpenID Connect).
+  # On réutilise les clés lms.salesforce.* (valeurs réelles dans config/secrets.yaml).
+  security:
+    oauth2:
+      client:
+        registration:
+          salesforce:
+            client-id: ${lms.salesforce.client-id}
+            client-secret: ${lms.salesforce.client-secret}
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid, profile, email
+        provider:
+          # Adresses explicites (pas d'issuer-uri) pour éviter les problèmes
+          # de correspondance d'émetteur avec le "My Domain" de Salesforce
+          salesforce:
+            authorization-uri: ${lms.salesforce.domain}/services/oauth2/authorize
+            token-uri: ${lms.salesforce.domain}/services/oauth2/token
+            user-info-uri: ${lms.salesforce.domain}/services/oauth2/userinfo
+            jwk-set-uri: ${lms.salesforce.domain}/id/keys
+            user-name-attribute: email
 server:
   port: 8080
 # Fournisseur d'IA pour la génération des quiz
 # fake = fausse IA (questions d'exemple, sans Internet) ; gemini = API Gemini
 lms:
+  # Adresse du frontend (redirection après la connexion Salesforce)
+  frontend-url: http://localhost:5173
+  # Premier admin créé au démarrage s'il n'existe pas (valeurs réelles dans config/secrets.yaml)
+  security:
+    initial-admin:
+      email: ""
+      first-name: ""
+      last-name: ""
   ai:
     provider: gemini
     gemini:
       api-key: ${LMS_GEMINI_API_KEY:}
       model: gemini-3.8-flash
       url: https://generativelanguage.googleapis.com/v1beta/models
+  files:
+    dir: uploads
+  salesforce:
+    api-version: v62.0
+    domain: ""
+    client-id: ""
+    client-secret: ""

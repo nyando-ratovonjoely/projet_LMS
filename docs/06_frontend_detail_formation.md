@@ -9,10 +9,10 @@ Afficher **toute une formation** avec les vraies données de la base, la **publi
 | Onglet | État |
 |---|---|
 | **Overview** | branché : mode, niveau, fournisseur, places, public cible, outline, outcomes, compétences |
-| **Modules** | branché : modules, leçons (type, durée), pièces jointes |
+| **Modules** | branché : modules, leçons (type, durée), pièces jointes ; **aperçu des PDF** dans la page (étape 12) |
 | **Trainers** | branché : affectation, retrait, historique des affectations |
 | **Sessions** | **pas encore branché** : message « Session management will be available soon » |
-| **Quiz** | **inchangé** : bouton vers la page de génération IA (maquette) |
+| **Quiz** | branché à l'**étape 11** : état du quiz, génération, relecture, validation |
 
 ## 6.2 Fichiers
 
@@ -21,6 +21,7 @@ Afficher **toute une formation** avec les vraies données de la base, la **publi
 | `services/trainingService.js` | ajout de `assignTrainer(trainingId, trainerId)` et `unassignTrainer(trainingId, trainerId)` |
 | `views/formations/FormationDetailView.vue` | réécrit : données réelles, plus de Pinia |
 | `services/historyService.js` | réutilisé (`getHistory`) pour l'historique des affectations |
+| `services/quizService.js`, `services/fileService.js` | ajoutés aux étapes 11 et 12 (onglet Quiz, aperçu des PDF) |
 
 ## 6.3 Les données de la page
 
@@ -75,13 +76,13 @@ Mode, niveau, fournisseur, places, public cible (badges), outline, outcomes, tab
 ### Modules
 - Modules et leçons dans l'ordre (`position`), avec leur numéro (1.1, 1.2…).
 - Une leçon se **déplie** au clic (`toggleLesson(lesson.id)`) : ses pièces jointes s'affichent.
-- **Lien** → cliquable (`target="_blank"`, nouvel onglet). **Fichier** → nom + extension, non cliquable (pas encore téléversé).
+- **Lien** → cliquable (`target="_blank"`, nouvel onglet). **PDF importé** → ouvre une **fenêtre d'aperçu** (étape 12). **Ancien fichier** (sans `fileUrl`) → nom + extension, non cliquable.
 
 ### Sessions
 Message « bientôt disponible » : module non encore développé.
 
 ### Quiz
-Inchangé : bouton « Generate Quiz with AI » vers la page de génération (maquette).
+Voir l'**étape 11** : NOT_GENERATED (valeurs prévues + génération), GENERATED (relecture), VALIDATED (consultation).
 
 ## 6.6 L'onglet Trainers
 
@@ -150,6 +151,6 @@ En cas de refus (règle métier), le message du backend s'affiche en haut de la 
 
 **Pourquoi recharger la formation après chaque action ?** Pour afficher l'état réel de la base, y compris si le backend a refusé l'action.
 
-**Pourquoi les fichiers ne sont-ils pas cliquables ?** Ils ne sont pas encore téléversés : seul leur nom est enregistré. Les liens externes, eux, sont cliquables.
+**Comment les PDF s'affichent-ils ?** Dans une fenêtre d'aperçu (`iframe`), avec le lecteur intégré du navigateur (étape 12). Les anciens fichiers, créés avant l'import, n'ont que leur nom.
 
 **Comment l'onglet Trainers applique-t-il la règle « formation publiée » ?** Il affiche un message si la formation n'est pas publiée (`statusCode !== 'PUBLISHED'`) ; la règle est de toute façon garantie par le backend.

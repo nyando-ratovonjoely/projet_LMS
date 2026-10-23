@@ -1,5 +1,14 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
 ### 1. Créer un parcours (201 → id)
 POST http://localhost:8080/api/learning-paths
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -13,6 +22,7 @@ Content-Type: application/json
 
 ### 2. Section vide et nom vide (400 + détail)
 POST http://localhost:8080/api/learning-paths
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -22,6 +32,7 @@ Content-Type: application/json
 
 ### 3. Même formation deux fois (400)
 POST http://localhost:8080/api/learning-paths
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -34,6 +45,7 @@ Content-Type: application/json
 
 ### 4. Formation non publiée (400)
 POST http://localhost:8080/api/learning-paths
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -43,24 +55,31 @@ Content-Type: application/json
 
 ### 5. Historique du parcours créé (remplace 1 par l'id reçu au test 1)
 GET http://localhost:8080/api/history/LEARNING_PATH/1
+Cookie: JSESSIONID={{session}}
 
 ### 6. Liste (avec trainingIds)
 GET http://localhost:8080/api/learning-paths
+Cookie: JSESSIONID={{session}}
 
 ### 7. Détail (sections et trainingIds dans l'ordre)
 GET http://localhost:8080/api/learning-paths/1
+Cookie: JSESSIONID={{session}}
 
 ### 8. Publier (200), puis à nouveau (400)
 PATCH http://localhost:8080/api/learning-paths/1/publish
+Cookie: JSESSIONID={{session}}
 
 ### 9. Archiver (200), puis à nouveau (400)
 PATCH http://localhost:8080/api/learning-paths/1/archive
+Cookie: JSESSIONID={{session}}
 
 ### 10. Republier (200)
 PATCH http://localhost:8080/api/learning-paths/1/publish
+Cookie: JSESSIONID={{session}}
 
 ### 11. Modifier le parcours : nouveau nom, sections réorganisées (200)
 PUT http://localhost:8080/api/learning-paths/1
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -74,12 +93,15 @@ Content-Type: application/json
 
 ### 12. Vérifier : sections dans le nouvel ordre
 GET http://localhost:8080/api/learning-paths/1
+Cookie: JSESSIONID={{session}}
 
 ### 13. Historique : Update avec name, description et structure
 GET http://localhost:8080/api/history/LEARNING_PATH/1
+Cookie: JSESSIONID={{session}}
 
 ### 14. Même formation deux fois (400)
 PUT http://localhost:8080/api/learning-paths/1
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -92,6 +114,7 @@ Content-Type: application/json
 
 ### 15. Parcours inexistant (404)
 PUT http://localhost:8080/api/learning-paths/999
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {

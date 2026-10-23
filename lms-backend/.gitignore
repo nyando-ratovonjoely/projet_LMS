@@ -33,3 +33,6 @@ build/
 .vscode/
 
 backup_*.sql
+
+uploads/
+config/secrets.yaml

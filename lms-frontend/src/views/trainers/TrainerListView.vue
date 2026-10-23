@@ -103,6 +103,7 @@ const historyLabels = {
   countryId: 'Country',
   companyId: 'Company',
   specialty: 'Specialty',
+  salesforceEmployeeId: 'Salesforce ID',
   active: 'Status'
 }
 
@@ -266,6 +267,14 @@ const formatHistoryValue = (field, value) => {
                   >
                     {{ trainer.trainerTypeLabel }}
                   </span>
+                  <!-- Interne importé depuis Salesforce -->
+                  <span
+                    v-if="trainer.salesforceEmployeeId"
+                    class="ml-1.5 bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold inline-block"
+                    :title="`Salesforce ID: ${trainer.salesforceEmployeeId}`"
+                  >
+                    Salesforce
+                  </span>
                 </td>
 
                 <!-- Pays -->
@@ -309,8 +318,8 @@ const formatHistoryValue = (field, value) => {
                   <button @click="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
+                  <!-- Le formulaire de modification s'adapte au type (interne : spécialité seulement) -->
                   <RouterLink
-                    v-if="trainer.trainerTypeCode === 'EXTERNAL'"
                     :to="`/trainers/${trainer.id}/edit`"
                     class="text-primary font-semibold text-xs hover:underline cursor-pointer ml-3"
                   >

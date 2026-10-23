@@ -1,0 +1,162 @@
+# Projet LMS – Règles de gestion par module
+
+---
+
+## Règles générales (tous les modules)
+
+1. On ne supprime jamais un élément : on le **désactive**, l'**archive** ou l'**annule**. Tout est réversible.
+2. Chaque création et chaque modification est enregistrée dans l'**historique du contenu**, avec seulement les champs modifiés (ancienne et nouvelle valeur).
+3. Chaque changement de statut est enregistré dans l'**historique des statuts** : une nouvelle ligne est ajoutée, rien n'est écrasé.
+4. Le statut actuel d'un élément est toujours **le dernier statut enregistré**.
+5. On ne peut pas passer un élément au statut qu'il a déjà (ex : publier une formation déjà publiée).
+6. Toute valeur choisie dans une liste (pays, catégorie, mode, niveau…) doit **exister** dans la base.
+7. Les emails sont enregistrés **en minuscules**, et leur unicité ne tient pas compte des majuscules.
+
+---
+
+## Entreprises
+
+1. Le nom, l'email et le pays sont obligatoires.
+2. L'email d'une entreprise est **unique**.
+3. Les identifiants fiscaux dépendent du **pays** de l'entreprise (ex : NIF et STAT à Madagascar, BRN et TAN à Maurice).
+4. Un même type d'identifiant fiscal ne peut être saisi **qu'une seule fois** par entreprise.
+5. Une nouvelle entreprise est **active**.
+6. Une entreprise peut être désactivée ou réactivée à tout moment.
+
+---
+
+## Connexion de l'admin
+
+1. L'admin se connecte **avec son compte Salesforce** : le LMS ne stocke aucun mot de passe.
+2. Seuls les admins **enregistrés dans le LMS** (par leur email) peuvent entrer ; un autre compte Salesforce est refusé.
+3. Sans connexion, **aucune donnée** n'est accessible (API et PDF compris).
+4. Chaque action est enregistrée avec **l'admin qui l'a faite**.
+
+---
+
+## Formateurs
+
+1. Le prénom, le nom, l'email, le pays et la spécialité sont obligatoires.
+2. L'email d'un formateur est **unique**.
+3. Un formateur **externe** doit être rattaché à une entreprise.
+4. Cette entreprise doit être **active** (sauf si c'est déjà son entreprise actuelle).
+5. Un nouveau formateur est **actif**.
+6. Un formateur peut être désactivé ou réactivé à tout moment.
+7. Un formateur désactivé reste affecté aux formations et sessions où il était déjà, mais ne peut plus être affecté à de nouvelles.
+
+---
+
+### Formateurs internes (Salesforce)
+- Un formateur interne est un **employé actif** de l'entreprise dans Salesforce (avec un numéro d'employé).
+- Ses informations (nom, email, téléphone, pays) viennent de **Salesforce** ; seule sa **spécialité** est saisie et modifiable dans le LMS.
+- Un employé ne peut devenir formateur **qu'une seule fois**.
+- Son **pays** doit exister dans le LMS, et son email ne doit pas être déjà utilisé.
+- Un formateur interne n'a **pas d'entreprise**.
+
+---
+
+## Formations
+
+### Création et modification
+1. Le titre, la catégorie, le nombre de jours, le mode, le niveau et le fournisseur sont obligatoires.
+2. Le nombre de jours est supérieur à 0, avec une décimale au maximum (ex : 0,5).
+3. Une compétence ne peut être ajoutée **qu'une seule fois** par formation.
+4. Chaque module et chaque leçon ont un titre ; chaque leçon a un type et une durée d'au moins 1 minute.
+5. Une pièce jointe de type **lien** doit avoir une adresse.
+6. Une nouvelle formation est en **brouillon (DRAFT)**.
+7. Une formation **publiée** doit toujours garder **au moins une leçon**.
+8. Une formation **archivée** qui est modifiée **repasse en brouillon**.
+
+### Publication
+9. Une formation déjà publiée ne peut pas être publiée à nouveau.
+10. Une formation **sans aucune leçon** ne peut pas être publiée.
+11. Une formation archivée peut être **republiée** (mêmes règles).
+
+### Archivage
+12. Une formation déjà archivée ne peut pas être archivée à nouveau.
+13. Une formation qui a des sessions **planifiées ou en cours** ne peut pas être archivée.
+14. Une formation qui fait partie d'un **learning path publié** ne peut pas être archivée.
+
+### Duplication
+15. La copie reprend **tout** le contenu (informations, public cible, compétences, modules, leçons, pièces jointes).
+16. La copie est en **brouillon**, avec le titre « (Copy) » et la date du jour.
+17. Les formateurs affectés **ne sont pas copiés**.
+
+### Affectation des formateurs
+18. Les formateurs ne peuvent être affectés qu'à une formation **publiée**.
+19. Le formateur doit être **actif**.
+20. Un formateur ne peut être affecté **qu'une seule fois** à la même formation.
+
+---
+
+## Learning paths
+
+1. Le nom est obligatoire ; un parcours contient **au moins une section**.
+2. Chaque section a un titre et **au moins une formation**.
+3. Seules les formations **publiées** peuvent être ajoutées.
+4. Une formation ne peut apparaître **qu'une seule fois** dans tout le parcours.
+5. Les sections et les formations gardent l'**ordre** choisi.
+6. Un nouveau parcours est en **brouillon**.
+7. Un parcours **archivé** qui est modifié **repasse en brouillon**.
+8. Un parcours ne peut être publié que si **toutes ses formations sont encore publiées**.
+9. Un parcours archivé peut être **republié** (mêmes règles).
+
+---
+
+## Sessions
+
+### Création et modification
+1. La formation, la date de début, la date de fin et le mode sont obligatoires.
+2. Seules les formations **publiées** peuvent avoir des sessions.
+3. La date de début **ne peut pas être passée**.
+4. La date de fin est **égale ou postérieure** à la date de début.
+5. Le nombre de places ne dépasse pas celui prévu par la formation.
+6. En **présentiel** ou en **hybride** : le pays et la salle sont obligatoires, la salle doit être **dans ce pays**, et les places ne dépassent pas sa **capacité**.
+7. En **virtuel** ou en **hybride** : le lien de réunion est obligatoire.
+8. Chaque formateur doit être **actif**, et ne peut être ajouté **qu'une fois** à la session.
+9. Une nouvelle session est **planifiée (PLANNED)**.
+10. Seule une session **planifiée** peut être modifiée.
+11. La formation d'une session **ne peut pas être changée**.
+
+### Annulation et replanification
+12. Un **motif** est obligatoire pour annuler une session.
+13. Une session **terminée** ou **déjà annulée** ne peut pas être annulée.
+14. Seule une session **annulée** peut être replanifiée.
+15. Une session ne peut être replanifiée que si sa formation est **encore publiée**.
+16. Une session peut être annulée et replanifiée **autant de fois que nécessaire** ; chaque motif est conservé.
+
+---
+
+## Import des PDF
+
+1. Seuls les fichiers **PDF** sont acceptés (extension `.pdf` **et** contenu commençant par `%PDF-`).
+2. Un PDF fait **10 Mo maximum**.
+3. Le PDF est rangé sous un **nom aléatoire** ; on ne peut ouvrir un fichier que par ce nom exact.
+4. Une pièce jointe de formation ne peut pointer que vers un PDF **importé par l'application** (adresse `/files/…pdf`).
+5. Un PDF reste attaché à la formation lorsqu'elle est **modifiée** ; une formation **dupliquée** pointe vers le même PDF.
+
+---
+
+## Quiz IA
+
+1. Une formation a **un seul quiz**, généré **une seule fois** (pas de régénération).
+2. La formation doit avoir **au moins une leçon**, et ne pas être **archivée**.
+3. **Nombre de questions** = 2 par heure de durée réelle des leçons (somme des minutes), **au moins 5**.
+4. **Durée du quiz** = 1,5 minute par question, arrondie au-dessus.
+5. Chaque question a **4 réponses**, dont **exactement une** correcte.
+6. La réponse de l'IA est **vérifiée** avant d'être enregistrée ; si elle est invalide, rien n'est enregistré.
+7. L'IA se base sur le texte de la formation et sur ses **PDF importés** (10 Mo maximum au total).
+8. Tant qu'il n'est pas validé (**GENERATED**), l'admin peut corriger le quiz, sans changer le nombre de questions.
+9. Un quiz **validé** (**VALIDATED**) est **définitif** : il ne peut plus être modifié.
+10. La version proposée par l'IA et chaque correction de l'admin sont conservées dans l'**historique**.
+
+---
+
+## Dashboard
+
+1. Les formations, parcours et sessions **archivés ou annulés** ne sont pas comptés dans les totaux.
+2. Seuls les formateurs et entreprises **actifs** sont comptés comme actifs.
+3. La charge d'un formateur = nombre de **formations** affectées + nombre de **sessions non annulées**.
+4. Une formation présente dans plusieurs parcours n'est comptée **qu'une fois**.
+5. Les « prochaines sessions » sont les sessions **planifiées** qui commencent aujourd'hui ou plus tard.
+6. L'alerte concerne les sessions **planifiées ou en cours** qui n'ont **aucun formateur**.

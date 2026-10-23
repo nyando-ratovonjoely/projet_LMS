@@ -17,11 +17,13 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-// Génération des questions par l'API Gemini (Google).
+// Génération des questions par l'API Gemini (Google), à partir du texte de la formation et de ses PDF.
 // Utilisée quand lms.ai.provider = gemini.
 @Component
 @ConditionalOnProperty(name = "lms.ai.provider", havingValue = "gemini")
@@ -54,19 +56,33 @@ public class GeminiQuizAiClient implements QuizAiClient {
     }
 
     @Override
-    public List<QuestionData> generateQuestions(String trainingContent, int numberOfQuestions) {
+    public List<QuestionData> generateQuestions(String trainingContent, List<byte[]> pdfDocuments, int numberOfQuestions) {
         // La clé doit être configurée
         if (apiKey == null || apiKey.isBlank()) {
             throw new BusinessException("The AI service is not configured (missing API key)");
         }
 
-        // 1. La requête : la consigne + le format de réponse imposé (JSON)
+        // 1. Le contenu envoyé : d'abord les PDF, puis la consigne
+        String prompt = prompt(trainingContent, numberOfQuestions, !pdfDocuments.isEmpty());
+        List<Map<String, Object>> parts = new ArrayList<>();
+        for (byte[] pdf : pdfDocuments) {
+            // Un PDF est envoyé encodé en texte (Base64), avec son type
+            parts.add(Map.of("inline_data", Map.of(
+                    "mime_type", "application/pdf",
+                    "data", Base64.getEncoder().encodeToString(pdf))));
+        }
+        parts.add(Map.of("text", prompt));
+
+        // La requête : le contenu + le format de réponse imposé (JSON)
         Map<String, Object> body = Map.of(
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt(trainingContent, numberOfQuestions))))),
+                "contents", List.of(Map.of("parts", parts)),
                 "generationConfig", Map.of(
                         "responseMimeType", "application/json",
                         "responseSchema", questionSchema(),
                         "temperature", 0.7));
+
+        // Journal détaillé (niveau DEBUG) : la consigne et le nombre de PDF (pas leur contenu, trop long)
+        log.debug("Gemini prompt ({} PDF document(s)): {}", pdfDocuments.size(), prompt);
 
         // 2. L'appel à Gemini (jusqu'à 3 essais si le modèle est surchargé)
         String rawResponse = null;
@@ -99,6 +115,7 @@ public class GeminiQuizAiClient implements QuizAiClient {
                 throw new BusinessException("The AI service is unavailable. Please try again later");
             }
         }
+        log.debug("Gemini response: {}", rawResponse);
 
         // 3. La réponse : JSON de Gemini → texte des questions → liste de QuestionData
         try {
@@ -122,14 +139,20 @@ public class GeminiQuizAiClient implements QuizAiClient {
 
     // ---------- LA CONSIGNE ----------
 
-    private String prompt(String trainingContent, int numberOfQuestions) {
+    // Avec des PDF : les questions portent surtout sur les documents ; sinon, sur le texte de la formation
+    private String prompt(String trainingContent, int numberOfQuestions, boolean hasDocuments) {
+        String source = hasDocuments
+                ? "- Base the questions mainly on the attached PDF documents (the course materials). "
+                  + "Use the training description below only as context.\n"
+                : "- Base the questions only on the training content below.\n";
         return "You are an expert trainer. Create exactly " + numberOfQuestions
                 + " multiple-choice questions to assess what participants learned in the training below.\n"
                 + "Rules:\n"
                 + "- Each question has a clear statement and exactly 4 answers.\n"
                 + "- Exactly one answer is correct; give its position in correctIndex (0 to 3).\n"
                 + "- Vary the position of the correct answer.\n"
-                + "- Base the questions only on the training content. No trick questions.\n"
+                + source
+                + "- No trick questions.\n"
                 + "- Write in English.\n\n"
                 + "Training content:\n" + trainingContent;
     }

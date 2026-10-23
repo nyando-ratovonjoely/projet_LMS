@@ -332,6 +332,7 @@ public class TrainingService {
             attachment.setName(a.name().trim());
             attachment.setFileExtension(a.fileExtension());
             attachment.setExternalLink(a.externalLink());
+            attachment.setFileUrl(a.fileUrl());
             attachment.setPosition(position++);
             lesson.getAttachments().add(attachment);
         }

@@ -3,7 +3,7 @@
 ## 3.1 Objectif
 
 Gérer les **formateurs** de Spoon Consulting :
-- **Internes** : employés Spoon (données issues de Salesforce, identifiant `salesforce_employee_id`) → *enregistrement prévu avec l'intégration Salesforce*
+- **Internes** : employés Spoon (données issues de Salesforce, identifiant `salesforce_employee_id`) → **importés depuis Salesforce : voir l'étape 14**
 - **Externes** : consultants rattachés à une **entreprise partenaire** (`company_id`)
 
 Fonctionnalités réalisées : liste, détail, création et modification d'un **externe**, activation/désactivation (interne ou externe), **historique champ par champ**.
@@ -191,7 +191,7 @@ Préfixe `@RequestMapping("/api/trainers")`. Chaque méthode appelle le service,
 
 ## 3.10 Données de test
 
-Les formateurs internes ne pouvant pas encore être créés par l'interface, deux formateurs de test ont été ajoutés en SQL :
+À cette étape, les formateurs internes ne pouvant pas encore être créés par l'interface, deux formateurs de test ont été ajoutés en SQL (ils ont été **désactivés** après l'étape 14, puisqu'ils n'ont pas d'Id Salesforce) :
 ```sql
 INSERT INTO trainer (trainer_type_id, first_name, ..., country_id, ...)
 VALUES ((SELECT id FROM trainer_type WHERE code = 'INTERNAL'), 'Aina', ...,

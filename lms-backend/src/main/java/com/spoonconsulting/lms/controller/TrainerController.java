@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.spoonconsulting.lms.dto.trainer.ExternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.TrainerDetailDto;
+import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
+import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
+import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,6 +53,26 @@ public class TrainerController {
     public TrainerDetailDto updateExternal(@PathVariable Long id,
                                            @Valid @RequestBody ExternalTrainerRequest request) {
         return trainerService.updateExternal(id, request);
+    }
+
+    // GET /api/trainers/internal/candidates → employés Salesforce actifs pas encore formateurs
+    @GetMapping("/internal/candidates")
+    public List<SalesforceEmployee> getInternalCandidates() {
+        return trainerService.getInternalCandidates();
+    }
+
+    // POST /api/trainers/internal → créer un formateur interne à partir d'un employé Salesforce
+    @PostMapping("/internal")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TrainerDetailDto createInternal(@Valid @RequestBody InternalTrainerRequest request) {
+        return trainerService.createInternal(request);
+    }
+
+    // PUT /api/trainers/5/internal → modifier la spécialité du formateur interne 5
+    @PutMapping("/{id}/internal")
+    public TrainerDetailDto updateInternal(@PathVariable Long id,
+                                           @Valid @RequestBody InternalTrainerUpdateRequest request) {
+        return trainerService.updateInternal(id, request);
     }
 
     // PATCH /api/trainers/5/deactivate → désactiver le formateur 5

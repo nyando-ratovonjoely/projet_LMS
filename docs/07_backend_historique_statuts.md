@@ -1,6 +1,6 @@
 # 7. Backend – Historique des statuts (refonte de conception, migration V4)
 
-*Refonte appliquée aux entreprises, formateurs et formations ; tables déjà prêtes pour les sessions, quiz et learning paths.*
+*Refonte appliquée aux entreprises, formateurs et formations ; tables déjà prêtes pour les sessions, quiz et learning paths, utilisées ensuite aux étapes 8 (learning paths), 9 (sessions) et 11 (quiz : GENERATED → VALIDATED).*
 
 ## 7.1 Le problème de départ
 
@@ -64,7 +64,7 @@ Le statut était une **colonne** de l'élément :
 | `id` | identifiant de la ligne |
 | `<élément>_id` | élément concerné (clé étrangère, `ON DELETE CASCADE`) |
 | `<statut>_id` | nouveau statut (clé étrangère, `ON DELETE RESTRICT`) |
-| `admin_id` | admin à l'origine du changement (`ON DELETE SET NULL`, vide jusqu'à l'authentification) |
+| `admin_id` | admin à l'origine du changement (`ON DELETE SET NULL`, rempli depuis l'étape 13) |
 | `changed_at` | date et heure du changement (`TIMESTAMPTZ`) |
 | `comment` | facultatif (ex : motif d'annulation d'une session) |
 
@@ -204,7 +204,7 @@ Les vues `v_company_list`, `v_trainer_list` et `v_training_list` renvoient **les
 | `changeCompanyStatus(id, code)` / `isCompanyActive(id)` | entreprise |
 | `changeTrainerStatus(id, code)` / `isTrainerActive(id)` | formateur |
 | `changeTrainingStatus(id, code)` / `getTrainingStatusId(id)` / `getTrainingStatusCode(id)` | formation |
-| `currentAdminId()` (privée) | admin connecté — à compléter à l'étape authentification |
+| `currentAdminId()` (privée) | admin connecté, via `CurrentAdminService` (étape 13) |
 
 - `change...` **ajoute** une ligne ; `is...` / `get...` lisent la **dernière** ligne.
 - Les ids des statuts sont lus à partir de leur code (`getId`), et inversement (`getCode`) : rien en dur.

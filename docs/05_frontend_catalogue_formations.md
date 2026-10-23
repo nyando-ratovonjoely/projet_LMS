@@ -23,7 +23,7 @@ FormationListView.vue / FormationFormView.vue  →  trainingService / referenceS
 | `services/trainingService.js` | complété | `getTrainings`, `getTraining`, `updateTraining`, `publishTraining`, `duplicateTraining` |
 | `views/formations/FormationListView.vue` | réécrit | Catalogue branché sur l'API |
 | `views/formations/FormationFormView.vue` | complété | Mode modification, statut et dates en haut, retour au catalogue |
-| `stores/formations.js` | n'est plus utilisé par ces pages | Encore utilisé par la page du quiz IA (maquette) |
+| `stores/formations.js` | n'est plus utilisé par ces pages | supprimé à l'étape 11, quand la page du quiz IA a été branchée |
 
 ---
 
