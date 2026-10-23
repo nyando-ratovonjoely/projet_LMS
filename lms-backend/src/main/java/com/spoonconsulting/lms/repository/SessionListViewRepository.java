@@ -21,4 +21,9 @@ public interface SessionListViewRepository extends JpaRepository<SessionListView
 
     // Une formation a-t-elle des sessions parmi certains statuts ? (ex : PLANNED, IN_PROGRESS)
     boolean existsByTrainingIdAndStatusCodeIn(Long trainingId, List<String> statusCodes);
+
+    // Export Excel : sessions parmi certains statuts, pas encore terminées (fin >= date),
+    // triées par date de début puis par titre de la formation
+    List<SessionListView> findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc(
+            List<String> statusCodes, LocalDate date);
 }

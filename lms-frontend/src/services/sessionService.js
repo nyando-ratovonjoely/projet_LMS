@@ -28,3 +28,9 @@ export async function cancelSession(id, reason) {
 export async function replanSession(id) {
   await api.patch(`/sessions/${id}/replan`)
 }
+
+// Fichier Excel des sessions à venir, reçu comme un fichier binaire (Blob)
+export async function exportUpcomingSessions() {
+  const response = await api.get('/sessions/export', { responseType: 'blob' })
+  return response.data
+}

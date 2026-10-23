@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
-import { getSessions, cancelSession, replanSession } from '../../services/sessionService'
+import { getSessions, cancelSession, replanSession, exportUpcomingSessions } from '../../services/sessionService'
 
 // ----- Données venant de l'API -----
 const sessions = ref([])
@@ -138,6 +138,37 @@ const replan = async (session) => {
 }
 
 const canReplan = (session) => session.statusCode === 'CANCELLED'
+
+// ----- Export Excel des sessions à venir -----
+const exporting = ref(false)
+
+// Nom du fichier avec la date locale du jour, ex : upcoming-sessions-2026-10-23.xlsx
+const exportFileName = () => {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `upcoming-sessions-${now.getFullYear()}-${month}-${day}.xlsx`
+}
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+const exportToExcel = async () => {
+  errorMessage.value = ''
+  exporting.value = true
+  try {
+    const blob = await exportUpcomingSessions()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = exportFileName()
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    // Avec responseType 'blob', le corps d'erreur n'est pas du JSON lisible : message générique
+    errorMessage.value = 'Export failed. Please try again.'
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -159,13 +190,26 @@ const canReplan = (session) => session.statusCode === 'CANCELLED'
         </div>
       </div>
 
-      <RouterLink
-        to="/sessions/new"
-        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
-      >
-        <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Create Session</span>
-      </RouterLink>
+      <div class="flex items-center gap-3">
+        <!-- Export Excel des sessions à venir (bouton secondaire) -->
+        <button
+          type="button"
+          @click="exportToExcel"
+          :disabled="exporting"
+          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span class="hidden sm:inline">{{ exporting ? 'Exporting...' : 'Export to Excel' }}</span>
+        </button>
+
+        <RouterLink
+          to="/sessions/new"
+          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Create Session</span>
+        </RouterLink>
+      </div>
     </header>
 
     <!-- Main Body -->
