@@ -68,7 +68,7 @@ Recharge la formation depuis l'API. Appelée au chargement et **après chaque ac
 `tabs` (computed) : Overview, Modules (nombre de modules), Sessions, Trainers (nombre de formateurs affectés), Quiz.
 
 ### En-tête
-Statut (badge), catégorie, durée, **date de création**, titre, description, **Edit Course**, **Publish** (si DRAFT), **Republish** (si ARCHIVED) → `publishTraining` puis `loadFormation` ; **Archive** (si non archivée, après confirmation) → `archiveTraining` puis `loadFormation`. Badge DRAFT / PUBLISHED / ARCHIVED.
+Statut (badge), catégorie, durée, **date de création**, titre, description, **Edit Course**, **Export PDF** (fiche de la formation, étape 15), **Publish** (si DRAFT), **Republish** (si ARCHIVED) → `publishTraining` puis `loadFormation` ; **Archive** (si non archivée, après confirmation) → `archiveTraining` puis `loadFormation`. Badge DRAFT / PUBLISHED / ARCHIVED.
 
 ### Overview
 Mode, niveau, fournisseur, places, public cible (badges), outline, outcomes, tableau des compétences avec leur niveau.

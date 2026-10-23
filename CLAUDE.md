@@ -21,18 +21,40 @@ Package `com.spoonconsulting.lms` : `config`, `controller`, `service`, `reposito
 (+ `repository/status`, `repository/dashboard`), `entity` (+ `entity/view`, `entity/status`,
 `entity/enums`), `dto/<module>`, `exception`.
 
+Modules indépendants (chacun dans son package, derrière une interface quand c'est un service externe) :
+- `ai/` : génération du quiz par IA — interface `QuizAiClient`, implémentations `FakeQuizAiClient`
+  et `GeminiQuizAiClient`, choisies par `lms.ai.provider` (`fake` | `gemini`).
+- `file/` : import des PDF — `FileController`, `FileStorageService`, `UploadedFileDto`.
+- `security/` : connexion de l'admin — `AdminLoginSuccessHandler`, `CurrentAdminService`,
+  `InitialAdminCreator` (+ `config/SecurityConfig`, `controller/AuthController`).
+- `salesforce/` : lecture des employés — interface `SalesforceClient`, implémentation `SalesforceApiClient`.
+- Exports (dans `service/`, un service par export) : `SessionExportService` et `TrainerExportService`
+  (Excel, Apache POI 5.5.1), `TrainingPdfService` (PDF, **OpenPDF 2.0.5** : les versions suivantes exigent Java 21).
+
 ### Frontend : `Page (.vue) → service (src/services/*.js) → api.js (axios) → API`
-- Plus de Pinia pour les pages branchées. Pas de fichier utilitaire partagé.
-- **Aucune donnée en dur** : tout vient de la base via l'API (pays, statuts, salles…).
-- Exceptions volontaires : `src/data/internalEmployees.js` (simulation Salesforce) et
-  `src/stores/formations.js` (encore utilisé par la maquette du quiz IA).
+- **Plus de Pinia, plus de dossier `data/`** : **aucune donnée en dur**, tout vient de l'API.
+- Pas de fichier utilitaire partagé, pas de store.
+- `api.js` : `withCredentials: true` (cookie de session) + intercepteur 401 → `/login`.
+- `authService.js` garde l'admin connecté dans un simple `ref`.
+
+## Configuration et secrets
+- `application.yaml` (sur Git) : tous les réglages, avec des **valeurs vides** pour les secrets.
+- `lms-backend/config/secrets.yaml` (**hors Git**, dans `.gitignore`) : identifiant et secret Salesforce,
+  domaine de l'organisation, admin initial. Importé par `spring.config.import: optional:file:./config/secrets.yaml`.
+- `lms-backend/config/secrets.example.yaml` (sur Git) : modèle **sans vraies valeurs**.
+- **Ne jamais lire, afficher ni modifier les valeurs de `secrets.yaml`.**
+- Clé Gemini : variable d'environnement `LMS_GEMINI_API_KEY` (`lms.ai.gemini.api-key`).
+- Fichiers importés : dossier `lms-backend/uploads/` (hors Git).
+- Lancer le backend **depuis `lms-backend`** (chemins relatifs `./config`, `uploads`).
 
 ## Base de données (Flyway)
 - `V1` structure, `V2` données de référence, `V3` compétences, `V4` historique des statuts,
-  `V5` sessions (salles, mode, lieu, lien), `V6` salles.
+  `V5` sessions (salles, mode, lieu, lien), `V6` salles,
+  `V7` `admin.password` facultatif (connexion par Salesforce),
+  `V8` index unique sur `trainer.salesforce_employee_id`.
 - Vues en fichiers `R__` (répétables, `CREATE OR REPLACE VIEW`) ; une nouvelle colonne de vue
   va **toujours à la fin**.
-- **Ne jamais modifier une migration `V` déjà appliquée** : toute évolution = nouveau fichier `V7…`.
+- **Ne jamais modifier une migration `V` déjà appliquée** : toute évolution = nouveau fichier `V9…`.
 - **Arrêter le backend avant de créer un fichier de migration** (DevTools applique sinon un fichier vide).
 - Sauvegarde : `pg_dump -U postgres -f backup.sql lms_db` (jamais `>` dans PowerShell : UTF-16).
 - `spring.jpa.hibernate.ddl-auto: validate` : les entités doivent correspondre exactement aux tables.
@@ -46,37 +68,81 @@ Package `com.spoonconsulting.lms` : `config`, `controller`, `service`, `reposito
 2. **Deux historiques séparés** : `admin_action_history` (+ `admin_action_field_change`) pour le
    **contenu** (via `AuditService`, photo avant/après, seuls les champs modifiés) ;
    `*_status_history` pour le **cycle de vie**. Un statut n'apparaît jamais dans les photos du contenu.
+   `admin_id` est rempli avec l'admin connecté (`CurrentAdminService`).
 3. **Jamais d'id écrit en dur** : `referenceDataService.getId("type", "CODE")` et `getCode("type", id)`.
 4. **Retirer plutôt que supprimer** : ARCHIVED (formations, learning paths), INACTIVE
    (entreprises, formateurs), CANCELLED (sessions). Tout est réversible.
-5. Une structure (modules/leçons, sections de parcours) est **remplacée** à la modification
-   (`clear()` + `flush()` + recréation).
+5. Une structure (modules/leçons, sections de parcours, questions du quiz) est **remplacée** à la
+   modification (`clear()` + `flush()` + recréation).
 6. Une règle métier = une petite méthode privée dans le service ; `BusinessException` (400),
    `ResourceNotFoundException` (404).
 7. Les listes et statistiques sont calculées par des **vues SQL** (exigence de l'école).
+8. **Services externes derrière une interface** (IA, Salesforce) : l'implémentation peut changer
+   sans toucher aux règles de gestion ; les tests utilisent Mockito.
+9. **On ne fait jamais confiance aux données du navigateur** quand une source officielle existe
+   (ex : un employé est relu dans Salesforce avant de créer le formateur interne).
 
 ## Cycles de vie
 - Formation / learning path : DRAFT → PUBLISHED → ARCHIVED → PUBLISHED (republication) ;
-  une formation ARCHIVED modifiée repasse en DRAFT.
+  une formation ou un parcours ARCHIVED modifié repasse en DRAFT.
 - Entreprise / formateur : ACTIVE ⇄ INACTIVE.
 - Session : PLANNED → IN_PROGRESS → COMPLETED ; PLANNED / IN_PROGRESS → CANCELLED (motif
   obligatoire dans `comment`) ; CANCELLED → PLANNED (replanification), autant de fois que voulu.
-- Quiz : NOT_GENERATED → GENERATED → VALIDATED.
+- Quiz : NOT_GENERATED (pas de ligne) → GENERATED → VALIDATED (définitif).
 
-## État d'avancement (≈ 60 %)
-Terminé : entreprises, formateurs externes, formations (création, catalogue, modification,
-publication, archivage, duplication, détail, affectation de formateurs), learning paths
-(création, liste, publication, archivage), sessions (création, liste, modification,
-annulation, replanification), dashboard (vues `v_dashboard_*`).
+## Modules particuliers
 
-Reste à faire : exports CSV, sessions IN_PROGRESS → COMPLETED, modification des learning paths,
-**quiz IA**, **authentification admin** (BCrypt, `admin_id` dans les historiques), affichage des
-historiques manquants, formateurs internes (Salesforce simulé), téléversement réel des fichiers.
+### Quiz IA (docs étape 11)
+- Un quiz par formation, **généré une seule fois** ; au moins une leçon ; formation non archivée.
+- 2 questions par heure de **durée réelle des leçons** (minimum 5) ; 1,5 min par question.
+- 4 réponses, une seule correcte (`correctIndex`) ; réponse de l'IA **vérifiée** avant enregistrement.
+- GENERATED : corrigeable ; VALIDATED : définitif. Les deux historiques sont tenus.
+- Gemini : modèle dans la configuration, 3 essais en cas de surcharge (503), JSON imposé (`responseSchema`).
+- L'IA reçoit aussi les **PDF importés** de la formation (10 Mo max au total).
+
+### Import des PDF (docs étape 12)
+- PDF uniquement, 10 Mo, signature `%PDF-`, nom aléatoire (UUID), format du nom vérifié à l'ouverture.
+- La formation n'enregistre que l'adresse (`lesson_attachment.file_url`, `@Pattern`).
+
+### Connexion de l'admin (docs étape 13)
+- « Sign in with Salesforce » : OAuth 2.0 Authorization Code + OpenID Connect, **PKCE** obligatoire.
+- Seuls les emails de la table `admin` entrent ; aucun mot de passe stocké.
+- Session `JSESSIONID` ; **toute l'API est protégée** (401), y compris `/api/files/**`.
+- Ouvert sans connexion : `/oauth2/**`, `/login/**`, `/error`.
+- Admin initial créé au démarrage à partir de `secrets.yaml` (`lms.security.initial-admin`).
+- Tests manuels en **fenêtre de navigation privée** ; toujours `localhost` (jamais `127.0.0.1`).
+
+### Exports (docs étape 15)
+- `GET /api/trainers/export` (Excel, tous les formateurs, vue `v_trainer_list`) ;
+  `GET /api/trainings/{id}/export/pdf` (fiche PDF) ; `GET /api/sessions/export` (Excel, PLANNED + IN_PROGRESS
+  dont la date de fin ≥ aujourd'hui, vue `v_session_list`). Vues non modifiées ; les exports ne suivent pas les filtres.
+- Frontend : `responseType: 'blob'` + lien `<a download>` temporaire ; nom du fichier construit côté frontend.
+
+### Formateurs internes (docs étape 14)
+- Employés = Users Salesforce **actifs** avec un `EmployeeNumber`, lus par `SalesforceClient`
+  (flux Client Credentials + requête SOQL).
+- L'admin choisit l'employé et la **spécialité** (pré-remplie avec le poste) ; seule la spécialité
+  est modifiable dans le LMS ; un employé ne devient formateur qu'une fois ; pays trouvé par son nom.
+- Les informations sont copiées à l'import (pas de synchronisation automatique).
+
+## État d'avancement (≈ 90 %)
+Terminé : entreprises, formateurs externes et **internes (Salesforce)**, formations (création,
+catalogue, modification, publication, archivage, duplication, détail, affectation de formateurs,
+**PDF importés et aperçu**), learning paths (création, liste, **modification**, publication,
+archivage), sessions (création, liste, modification, annulation, replanification), dashboard,
+**quiz IA** (fausse IA + Gemini, à partir des PDF), **connexion de l'admin avec Salesforce**,
+`admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions à venir en Excel).
+
+Reste à faire : écarts avec le cahier des charges (onglet Sessions de la page détail, fiche détaillée d'un
+formateur avec ses formations), affichage des historiques manquants, finalisation (données de démo, tests,
+revue, vidéo).
+En attente : statuts automatiques des sessions (IN_PROGRESS / COMPLETED selon les dates).
 
 ## Conventions de code
 - Commentaires en français, méthodes courtes, boucles `for` simples (éviter les streams complexes).
 - Records Java pour les DTO (records imbriqués pour les structures).
-- Tests manuels dans `lms-backend/requests/*.http` (REST Client, avec variables `@...`).
+- Tests manuels dans `lms-backend/requests/*.http` (REST Client, avec variables `@...`) ; chaque
+  requête envoie `Cookie: JSESSIONID={{session}}` (valeur copiée dans le navigateur après connexion).
 - Ne pas changer le design (classes Tailwind, HTML) sans demande explicite.
 - Ne pas créer de nouveaux fichiers « utilitaires » ni de nouveaux stores.
 - Ne pas faire de commit : je les fais moi-même.
@@ -84,11 +150,16 @@ historiques manquants, formateurs internes (Salesforce simulé), téléversement
   Commentaires du code : en français.
 - Tout id de référence venant du client est vérifié avec `referenceDataService.checkExists(...)`
   (erreur 400, jamais 500).
-- Emails (formateurs, entreprises) enregistrés en minuscules, unicité sans tenir compte des majuscules.
-- Tests unitaires des règles métier dans `src/test/java/.../service/` (Mockito, sans base).
+- Emails (formateurs, entreprises, admins) enregistrés en minuscules, unicité sans tenir compte des majuscules.
+- Tests unitaires des règles métier dans `src/test/java/.../service/` et `.../security/`
+  (Mockito, sans base ni service externe).
+- Après la modification d'un **record** ou d'une **entité** : arrêt complet du backend +
+  `.\mvnw.cmd clean compile` (DevTools garde sinon l'ancienne version de la classe).
+- Erreurs d'un service externe : message simple pour l'utilisateur, détail dans le journal (`log.error`).
 
 ## Documentation de référence (dans `docs/`, voir `00_sommaire.md`)
 Lire le document de l'étape concernée avant de modifier un module (`NN_backend_…` / `NN_frontend_…`) :
 - 01 initialisation · 02 entreprises · 03 formateurs · 04 création d'une formation
 - 05 catalogue des formations · 06 détail d'une formation · 07 **historique des statuts** (V4)
 - 08 learning paths · 09 sessions · 10 dashboard
+- 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports

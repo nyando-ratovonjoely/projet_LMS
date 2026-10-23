@@ -365,3 +365,10 @@ Content-Type: application/json
 ### 6.5 Replanifier une deuxième fois (200)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
 Cookie: JSESSIONID={{session}}
+
+### EXPORT. Fichier Excel des sessions à venir (200)
+# REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
+# on vérifie ici seulement le statut 200 et les en-têtes Content-Type / Content-Disposition.
+# Le vrai test se fait dans le navigateur (Session List → Export to Excel).
+GET {{baseUrl}}/sessions/export
+Cookie: JSESSIONID={{session}}

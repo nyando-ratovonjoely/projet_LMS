@@ -160,3 +160,10 @@ Content-Type: application/json
 ### I7. Historique de l'interne (Create puis Update)
 GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
 Cookie: JSESSIONID={{session}}
+
+
+### EXPORT. Fichier Excel de tous les formateurs (200)
+# REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
+# on vérifie ici le statut 200 et les en-têtes. Le vrai test se fait dans le navigateur.
+GET http://localhost:8080/api/trainers/export
+Cookie: JSESSIONID={{session}}

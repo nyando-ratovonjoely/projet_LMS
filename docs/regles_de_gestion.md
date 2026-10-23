@@ -152,6 +152,16 @@
 
 ---
 
+## Exports
+
+1. L'export des **formateurs** contient **tous** les formateurs (internes et externes, actifs et inactifs), triés par nom ; un interne a « Spoon Consulting » comme entreprise.
+2. L'export des **sessions à venir** contient les sessions **planifiées ou en cours** dont la **date de fin n'est pas passée**, triées par date de début.
+3. Les exports **ne suivent pas les filtres** de la page.
+4. La **fiche PDF** d'une formation reprend toutes ses informations, sa structure, ses formateurs et l'état de son quiz (sans les questions).
+5. Les exports sont réservés aux **admins connectés**.
+
+---
+
 ## Dashboard
 
 1. Les formations, parcours et sessions **archivés ou annulés** ne sont pas comptés dans les totaux.

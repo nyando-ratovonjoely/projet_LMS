@@ -42,6 +42,12 @@ export async function updateInternalTrainer(id, data) {
   return response.data
 }
 
+// Fichier Excel de tous les formateurs, reçu comme un fichier binaire (Blob)
+export async function exportTrainers() {
+  const response = await api.get('/trainers/export', { responseType: 'blob' })
+  return response.data
+}
+
 export async function activateTrainer(id) {
   await api.patch(`/trainers/${id}/activate`)
 }

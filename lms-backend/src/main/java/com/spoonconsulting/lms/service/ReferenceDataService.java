@@ -81,6 +81,13 @@ public class ReferenceDataService {
                 .getCode();
     }
 
+    // Libellé d'une valeur de référence à partir de son id, ex : getLabel("lessonTypes", 1) → "Theory"
+    public String getLabel(String refType, Short id) {
+        return referenceDataViewRepository.findByRefTypeAndRefId(refType, id)
+                .orElseThrow(() -> new IllegalStateException("Référence manquante : " + refType + " " + id))
+                .getLabel();
+    }
+
     // Règle : un id de référence envoyé par le formulaire doit exister (sinon erreur 400)
     // ex : checkExists("deliveryModes", 99, "delivery mode") → "Invalid delivery mode (id 99)"
     public void checkExists(String refType, Short id, String fieldLabel) {
