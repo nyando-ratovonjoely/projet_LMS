@@ -22,6 +22,9 @@ public interface SessionListViewRepository extends JpaRepository<SessionListView
     // Une formation a-t-elle des sessions parmi certains statuts ? (ex : PLANNED, IN_PROGRESS)
     boolean existsByTrainingIdAndStatusCodeIn(Long trainingId, List<String> statusCodes);
 
+    // Certaines sessions (par leurs ids), les plus récentes et à venir en premier (fiche d'un formateur)
+    List<SessionListView> findByIdInOrderByStartDateDesc(List<Long> ids);
+
     // Les sessions d'un statut (ex : PLANNED), pour les statuts automatiques
     List<SessionListView> findByStatusCode(String statusCode);
 

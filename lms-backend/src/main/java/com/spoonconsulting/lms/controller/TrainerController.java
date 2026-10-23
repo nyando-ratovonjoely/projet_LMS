@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.spoonconsulting.lms.dto.trainer.ExternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.TrainerDetailDto;
+import com.spoonconsulting.lms.dto.trainer.TrainerProfileDto;
 import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
 import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
@@ -52,6 +53,12 @@ public class TrainerController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"trainers-" + LocalDate.now() + ".xlsx\"")
                 .body(file);
+    }
+
+    // GET /api/trainers/5/profile → fiche du formateur 5 (informations, formations, sessions)
+    @GetMapping("/{id}/profile")
+    public TrainerProfileDto getProfile(@PathVariable Long id) {
+        return trainerService.getProfile(id);
     }
 
     // GET /api/trainers/5 → détail du formateur 5

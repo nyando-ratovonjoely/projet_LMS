@@ -12,6 +12,8 @@ const routes = [
   { path: '/trainers', name: 'trainer-list', component: () => import('../views/trainers/TrainerListView.vue') },
   { path: '/trainers/new', name: 'trainer-create', component: () => import('../views/trainers/TrainerFormView.vue') },
   { path: '/trainers/:id/edit', name: 'trainer-edit', component: () => import('../views/trainers/TrainerFormView.vue') },
+  // Fiche d'un formateur ("/trainers/new" reste prioritaire : un chemin exact passe avant ":id")
+  { path: '/trainers/:id', name: 'trainer-detail', component: () => import('../views/trainers/TrainerDetailView.vue'), props: true },
   
   { path: '/companies', name: 'company-list', component: () => import('../views/companies/CompanyListView.vue') },
   { path: '/companies/new', name: 'company-create', component: () => import('../views/companies/CompanyFormView.vue') },

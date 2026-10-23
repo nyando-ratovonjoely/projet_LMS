@@ -12,4 +12,7 @@ public interface TrainingListViewRepository extends JpaRepository<TrainingListVi
 
     // Les 5 formations les plus récemment créées
     List<TrainingListView> findTop5ByOrderByCreatedAtDesc();
+
+    // Certaines formations (par leurs ids), triées par titre (fiche d'un formateur)
+    List<TrainingListView> findByIdInOrderByTitleAsc(List<Long> ids);
 }

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import { getErrorMessage } from '../../services/api'
@@ -81,6 +82,13 @@ const toggleStatus = async (trainer) => {
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
+}
+
+// ----- Fiche du formateur (clic sur la ligne) -----
+const router = useRouter()
+
+const openProfile = (trainer) => {
+  router.push(`/trainers/${trainer.id}`)
 }
 
 // ----- Historique (fenêtre modale) -----
@@ -286,7 +294,13 @@ const exportToExcel = async () => {
               </tr>
             </thead>
             <tbody class="divide-y divide-mist/60 text-sm">
-              <tr v-for="trainer in filteredTrainers" :key="trainer.id" class="hover:bg-cream/50 transition-colors">
+              <!-- Toute la ligne ouvre la fiche du formateur -->
+              <tr
+                v-for="trainer in filteredTrainers"
+                :key="trainer.id"
+                @click="openProfile(trainer)"
+                class="hover:bg-cream/50 transition-colors cursor-pointer"
+              >
                 <!-- Formateur -->
                 <td class="py-4 px-6">
                   <div class="flex items-center gap-3.5">
@@ -294,7 +308,13 @@ const exportToExcel = async () => {
                       {{ trainer.firstName.charAt(0) }}{{ trainer.lastName.charAt(0) }}
                     </div>
                     <div class="min-w-0">
-                      <p class="font-semibold text-primary-dark truncate">{{ trainer.firstName }} {{ trainer.lastName }}</p>
+                      <RouterLink
+                        :to="`/trainers/${trainer.id}`"
+                        @click.stop
+                        class="block font-semibold text-primary-dark truncate hover:underline"
+                      >
+                        {{ trainer.firstName }} {{ trainer.lastName }}
+                      </RouterLink>
                       <p class="text-xs text-ink/50 truncate">{{ trainer.email }}</p>
                       <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium">📞 {{ trainer.phone }}</p>
                     </div>
@@ -359,17 +379,19 @@ const exportToExcel = async () => {
 
                 <!-- Actions -->
                 <td class="py-4 px-6 text-right">
-                  <button @click="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
+                  <!-- @click.stop : les actions de la ligne n'ouvrent pas la fiche -->
+                  <button @click.stop="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
                   <!-- Le formulaire de modification s'adapte au type (interne : spécialité seulement) -->
                   <RouterLink
                     :to="`/trainers/${trainer.id}/edit`"
+                    @click.stop
                     class="text-primary font-semibold text-xs hover:underline cursor-pointer ml-3"
                   >
                     Edit
                   </RouterLink>
-                  <button @click="toggleStatus(trainer)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer ml-3">
+                  <button @click.stop="toggleStatus(trainer)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer ml-3">
                     {{ trainer.active ? 'Disable' : 'Enable' }}
                   </button>
                 </td>

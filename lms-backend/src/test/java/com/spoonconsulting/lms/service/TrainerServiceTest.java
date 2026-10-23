@@ -4,11 +4,20 @@ import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.Trainer;
+import com.spoonconsulting.lms.dto.trainer.TrainerProfileDto;
+import com.spoonconsulting.lms.entity.view.SessionListView;
+import com.spoonconsulting.lms.entity.view.TrainerListView;
+import com.spoonconsulting.lms.entity.view.TrainingListView;
 import com.spoonconsulting.lms.exception.BusinessException;
+import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 import com.spoonconsulting.lms.repository.CompanyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
+import com.spoonconsulting.lms.repository.SessionListViewRepository;
 import com.spoonconsulting.lms.repository.TrainerListViewRepository;
 import com.spoonconsulting.lms.repository.TrainerRepository;
+import com.spoonconsulting.lms.repository.TrainingListViewRepository;
+import com.spoonconsulting.lms.repository.TrainingRepository;
+import com.spoonconsulting.lms.repository.TrainingSessionRepository;
 import com.spoonconsulting.lms.salesforce.SalesforceClient;
 import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import org.junit.jupiter.api.Test;
@@ -18,6 +27,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +55,10 @@ class TrainerServiceTest {
     @Mock private AuditService auditService;
     @Mock private StatusHistoryService statusHistoryService;
     @Mock private SalesforceClient salesforceClient;
+    @Mock private TrainingRepository trainingRepository;
+    @Mock private TrainingSessionRepository trainingSessionRepository;
+    @Mock private TrainingListViewRepository trainingListViewRepository;
+    @Mock private SessionListViewRepository sessionListViewRepository;
 
     @InjectMocks private TrainerService trainerService;
 
@@ -137,5 +151,46 @@ class TrainerServiceTest {
                 () -> trainerService.updateInternal(3L, new InternalTrainerUpdateRequest("Test")));
         assertEquals("Only an internal trainer can be updated here", error.getMessage());
         verify(trainerRepository, never()).save(any());
+    }
+
+    // ---------- FICHE D'UN FORMATEUR ----------
+
+    // Formateur inexistant → 404
+    @Test
+    void getProfile_unknownTrainer_throwsNotFound() {
+        when(trainerListViewRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> trainerService.getProfile(99L));
+    }
+
+    // Formateur avec 2 formations et 1 session : les lignes viennent des vues, formations triées par titre
+    @Test
+    void getProfile_trainerWithTrainingsAndSession_returnsAllRows() {
+        TrainerListView trainer = mock(TrainerListView.class);
+        when(trainer.getId()).thenReturn(5L);
+        when(trainerListViewRepository.findById(5L)).thenReturn(Optional.of(trainer));
+
+        // Formations : ids lus dans training_trainer, lignes lues dans v_training_list (triées par titre)
+        TrainingListView apex = mock(TrainingListView.class);
+        when(apex.getTitle()).thenReturn("Apex Basics");
+        TrainingListView java = mock(TrainingListView.class);
+        when(java.getTitle()).thenReturn("Java Advanced");
+        when(trainingRepository.findIdsByTrainerId(5L)).thenReturn(List.of(2L, 1L));
+        when(trainingListViewRepository.findByIdInOrderByTitleAsc(List.of(2L, 1L))).thenReturn(List.of(apex, java));
+
+        // Session : id lu dans session_trainer, ligne lue dans v_session_list
+        SessionListView session = mock(SessionListView.class);
+        when(session.getId()).thenReturn(7L);
+        when(trainingSessionRepository.findIdsByTrainerId(5L)).thenReturn(List.of(7L));
+        when(sessionListViewRepository.findByIdInOrderByStartDateDesc(List.of(7L))).thenReturn(List.of(session));
+
+        TrainerProfileDto profile = trainerService.getProfile(5L);
+
+        assertEquals(5L, profile.trainer().id());
+        assertEquals(2, profile.trainings().size());
+        assertEquals("Apex Basics", profile.trainings().get(0).title());
+        assertEquals("Java Advanced", profile.trainings().get(1).title());
+        assertEquals(1, profile.sessions().size());
+        assertEquals(7L, profile.sessions().get(0).id());
     }
 }
