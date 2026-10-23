@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTrainers, activateTrainer, deactivateTrainer } from '../../services/trainerService'
+import { getTrainers, activateTrainer, deactivateTrainer, exportTrainers } from '../../services/trainerService'
 import { getCountries, getReferences } from '../../services/referenceService'
 import { getCompanies } from '../../services/companyService'
 
@@ -103,6 +103,7 @@ const historyLabels = {
   countryId: 'Country',
   companyId: 'Company',
   specialty: 'Specialty',
+  salesforceEmployeeId: 'Salesforce ID',
   active: 'Status'
 }
 
@@ -120,6 +121,37 @@ const formatHistoryValue = (field, value) => {
     return value === 'true' ? 'Active' : 'Inactive'
   }
   return value
+}
+
+// ----- Export Excel de tous les formateurs -----
+const exporting = ref(false)
+
+// Nom du fichier avec la date locale du jour, ex : trainers-2026-10-23.xlsx
+const exportFileName = () => {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `trainers-${now.getFullYear()}-${month}-${day}.xlsx`
+}
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+const exportToExcel = async () => {
+  errorMessage.value = ''
+  exporting.value = true
+  try {
+    const blob = await exportTrainers()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = exportFileName()
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    // Avec responseType 'blob', le corps d'erreur n'est pas du JSON lisible : message générique
+    errorMessage.value = 'Export failed. Please try again.'
+  } finally {
+    exporting.value = false
+  }
 }
 </script>
 
@@ -142,13 +174,26 @@ const formatHistoryValue = (field, value) => {
         </div>
       </div>
 
-      <RouterLink
-        to="/trainers/new"
-        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
-      >
-        <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Add New Trainer</span>
-      </RouterLink>
+      <div class="flex items-center gap-3">
+        <!-- Export Excel de tous les formateurs (bouton secondaire) -->
+        <button
+          type="button"
+          @click="exportToExcel"
+          :disabled="exporting"
+          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span class="hidden sm:inline">{{ exporting ? 'Exporting...' : 'Export to Excel' }}</span>
+        </button>
+
+        <RouterLink
+          to="/trainers/new"
+          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Add New Trainer</span>
+        </RouterLink>
+      </div>
     </header>
 
     <!-- Main Body -->
@@ -266,6 +311,14 @@ const formatHistoryValue = (field, value) => {
                   >
                     {{ trainer.trainerTypeLabel }}
                   </span>
+                  <!-- Interne importé depuis Salesforce -->
+                  <span
+                    v-if="trainer.salesforceEmployeeId"
+                    class="ml-1.5 bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold inline-block"
+                    :title="`Salesforce ID: ${trainer.salesforceEmployeeId}`"
+                  >
+                    Salesforce
+                  </span>
                 </td>
 
                 <!-- Pays -->
@@ -309,8 +362,8 @@ const formatHistoryValue = (field, value) => {
                   <button @click="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
+                  <!-- Le formulaire de modification s'adapte au type (interne : spécialité seulement) -->
                   <RouterLink
-                    v-if="trainer.trainerTypeCode === 'EXTERNAL'"
                     :to="`/trainers/${trainer.id}/edit`"
                     class="text-primary font-semibold text-xs hover:underline cursor-pointer ml-3"
                   >

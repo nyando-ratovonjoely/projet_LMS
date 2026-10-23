@@ -1,5 +1,14 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
 ### 1. Créer une formation complète (201 → renvoie l'id)
 POST http://localhost:8080/api/trainings
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -35,6 +44,7 @@ Content-Type: application/json
 
 ### 2. Champs invalides (400 avec le détail, y compris dans les modules)
 POST http://localhost:8080/api/trainings
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -45,51 +55,76 @@ Content-Type: application/json
 
 ### 3. Historique de la formation créée (remplace 1 par l'id renvoyé)
 GET http://localhost:8080/api/history/TRAINING/1
+Cookie: JSESSIONID={{session}}
 
 ### 4. Catalogue
 GET http://localhost:8080/api/trainings
+Cookie: JSESSIONID={{session}}
 
 ### 5. Publier une formation (200)
 PATCH http://localhost:8080/api/trainings/1/publish
+Cookie: JSESSIONID={{session}}
 
 ### 6. Publier à nouveau (400 : déjà publiée)
 PATCH http://localhost:8080/api/trainings/1/publish
+Cookie: JSESSIONID={{session}}
 
 ### 7. Dupliquer (201 → id de la copie, en DRAFT)
 POST http://localhost:8080/api/trainings/1/duplicate
+Cookie: JSESSIONID={{session}}
 
 ### 10. Affecter un formateur (200)
 POST http://localhost:8080/api/trainings/1/trainers/3
+Cookie: JSESSIONID={{session}}
 
 ### 11. Affecter le même formateur à nouveau (400 : déjà affecté)
 POST http://localhost:8080/api/trainings/1/trainers/3
+Cookie: JSESSIONID={{session}}
 
 ### 12. Vérifier : trainerIds contient 3
 GET http://localhost:8080/api/trainings/1
+Cookie: JSESSIONID={{session}}
 
 ### 13. Retirer le formateur (200)
 DELETE http://localhost:8080/api/trainings/1/trainers/3
+Cookie: JSESSIONID={{session}}
 
 @trainingId = 1
 @trainerId = 3
 
 ### S1. Détail : statusId actuel
 GET http://localhost:8080/api/trainings/{{trainingId}}
+Cookie: JSESSIONID={{session}}
 
 ### S2. Archiver (200)
 PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+Cookie: JSESSIONID={{session}}
 
 ### S3. Archiver à nouveau (400 : déjà archivée)
 PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+Cookie: JSESSIONID={{session}}
 
 ### S4. Affecter un formateur à une formation archivée (400 : seulement si publiée)
 POST http://localhost:8080/api/trainings/{{trainingId}}/trainers/{{trainerId}}
+Cookie: JSESSIONID={{session}}
 
 ### S5. Republier (200)
 PATCH http://localhost:8080/api/trainings/{{trainingId}}/publish
+Cookie: JSESSIONID={{session}}
 
 ### S6. Publier à nouveau (400 : déjà publiée)
 PATCH http://localhost:8080/api/trainings/{{trainingId}}/publish
+Cookie: JSESSIONID={{session}}
 
 ### S7. Archiver à nouveau (200), avant de tester la modification
 PATCH http://localhost:8080/api/trainings/{{trainingId}}/archive
+Cookie: JSESSIONID={{session}}
+
+### PDF. Fiche PDF de la formation (200, application/pdf)
+# Le vrai test se fait dans le navigateur (détail de la formation → Export PDF).
+GET http://localhost:8080/api/trainings/{{trainingId}}/export/pdf
+Cookie: JSESSIONID={{session}}
+
+### PDF-404. Formation inexistante (404)
+GET http://localhost:8080/api/trainings/999999/export/pdf
+Cookie: JSESSIONID={{session}}

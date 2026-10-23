@@ -2,12 +2,17 @@ package com.spoonconsulting.lms.service;
 
 import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
 import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
+import com.spoonconsulting.lms.entity.status.QuizStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
+import com.spoonconsulting.lms.entity.status.TrainingSessionStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingStatusHistory;
 import com.spoonconsulting.lms.repository.status.CompanyStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.LearningPathStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.QuizStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
+import com.spoonconsulting.lms.repository.status.TrainingSessionStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
+import com.spoonconsulting.lms.security.CurrentAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +29,9 @@ public class StatusHistoryService {
     private final TrainingStatusHistoryRepository trainingStatusHistoryRepository;
     private final ReferenceDataService referenceDataService;
     private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
+    private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
+    private final QuizStatusHistoryRepository quizStatusHistoryRepository;
+    private final CurrentAdminService currentAdminService;
 
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
@@ -104,10 +112,53 @@ public class StatusHistoryService {
         return referenceDataService.getCode("learningPathStatuses", getLearningPathStatusId(learningPathId));
     }
 
+    // ---------- SESSIONS (PLANNED / IN_PROGRESS / COMPLETED / CANCELLED) ----------
+
+    @Transactional
+    public void changeSessionStatus(Long sessionId, String statusCode) {
+        changeSessionStatus(sessionId, statusCode, null);
+    }
+
+    // Avec un commentaire (ex : motif d'annulation)
+    @Transactional
+    public void changeSessionStatus(Long sessionId, String statusCode, String comment) {
+        Short statusId = referenceDataService.getId("sessionStatuses", statusCode);
+        trainingSessionStatusHistoryRepository.save(
+                new TrainingSessionStatusHistory(sessionId, statusId, currentAdminId(), comment));
+    }
+
+    // Code du statut actuel d'une session
+    @Transactional(readOnly = true)
+    public String getSessionStatusCode(Long sessionId) {
+        Short statusId = trainingSessionStatusHistoryRepository
+                .findFirstBySessionIdOrderByChangedAtDescIdDesc(sessionId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour la session " + sessionId))
+                .getStatusId();
+        return referenceDataService.getCode("sessionStatuses", statusId);
+    }
+
+        // ---------- QUIZ (GENERATED / VALIDATED) ----------
+
+    @Transactional
+    public void changeQuizStatus(Long quizId, String statusCode) {
+        Short statusId = referenceDataService.getId("quizStatuses", statusCode);
+        quizStatusHistoryRepository.save(new QuizStatusHistory(quizId, statusId, currentAdminId()));
+    }
+
+    // Code du statut actuel d'un quiz
+    @Transactional(readOnly = true)
+    public String getQuizStatusCode(Long quizId) {
+        Short statusId = quizStatusHistoryRepository
+                .findFirstByQuizIdOrderByChangedAtDescIdDesc(quizId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour le quiz " + quizId))
+                .getStatusId();
+        return referenceDataService.getCode("quizStatuses", statusId);
+    }
+    
     // ---------- ADMIN ----------
 
-    // À remplacer par l'admin connecté (étape authentification)
+    // L'admin connecté (null si le changement ne vient pas d'un admin)
     private Long currentAdminId() {
-        return null;
+        return currentAdminService.getCurrentAdminId();
     }
 }

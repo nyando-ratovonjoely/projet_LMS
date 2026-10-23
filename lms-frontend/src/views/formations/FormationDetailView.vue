@@ -1,14 +1,17 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer } from '../../services/trainingService'
+import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer, exportTrainingPdf } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getHistory } from '../../services/historyService'
+import { getQuiz, generateQuiz } from '../../services/quizService'
+import { fileLink } from '../../services/fileService'
 
 const route = useRoute()
+const router = useRouter()
 
 // ----- Données de la page -----
 const formation = ref(null)    // formation complète venant de l'API
@@ -23,13 +26,14 @@ const loadFormation = async () => {
   formation.value = await getTraining(route.params.id)
 }
 
-// Au chargement : listes de référence, compétences, formateurs, puis la formation
+// Au chargement : listes de référence, compétences, formateurs, puis la formation et son quiz
 onMounted(async () => {
   try {
     refs.value = await getReferences()
     competences.value = await getCompetencies()
     trainers.value = await getTrainers()
     await loadFormation()
+    await loadQuiz()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
@@ -112,6 +116,17 @@ const toggleLesson = (lessonId) => {
   } else {
     openLessonIds.value.push(lessonId)
   }
+}
+
+// ----- Aperçu d'un PDF (fenêtre dans la page) -----
+const previewFile = ref(null)   // { name, url } du PDF affiché, ou null si la fenêtre est fermée
+
+const openPreview = (attachment) => {
+  previewFile.value = { name: attachment.name, url: fileLink(attachment.fileUrl) }
+}
+
+const closePreview = () => {
+  previewFile.value = null
 }
 
 // ----- Formateurs -----
@@ -219,6 +234,51 @@ const trainerName = (id) => {
 
 const formatDateTime = (date) => new Date(date).toLocaleString()
 
+// ----- Quiz -----
+const quiz = ref(null)              // quiz de la formation (ou NOT_GENERATED)
+const generatingQuiz = ref(false)
+
+const loadQuiz = async () => {
+  quiz.value = await getQuiz(route.params.id)
+}
+
+// Générer le quiz (une seule fois), puis ouvrir la page de relecture
+const generate = async () => {
+  if (!confirm('Generate the quiz with AI? This can only be done once for this training.')) return
+  errorMessage.value = ''
+  generatingQuiz.value = true
+  try {
+    await generateQuiz(formation.value.id)
+    router.push(`/formations/${formation.value.id}/quiz-validation`)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    generatingQuiz.value = false
+  }
+}
+
+// ----- Export de la fiche PDF de la formation -----
+const exportingPdf = ref(false)
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+const exportPdf = async () => {
+  errorMessage.value = ''
+  exportingPdf.value = true
+  try {
+    const blob = await exportTrainingPdf(formation.value.id)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `training-${formation.value.id}.pdf`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    // Avec responseType 'blob', le corps d'erreur n'est pas du JSON lisible : message générique
+    errorMessage.value = 'Export failed. Please try again.'
+  } finally {
+    exportingPdf.value = false
+  }
+}
 </script>
 
 <template>
@@ -269,6 +329,14 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
             <RouterLink :to="`/formations/${formation.id}/edit`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer">
               Edit Course
             </RouterLink>
+            <button
+              type="button"
+              @click="exportPdf"
+              :disabled="exportingPdf"
+              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ exportingPdf ? 'Exporting...' : 'Export PDF' }}
+            </button>
             <button
               v-if="statusCode === 'DRAFT'"
               @click="publish"
@@ -419,7 +487,8 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
                 </div>
                 <div v-for="att in lesson.attachments" :key="att.id" class="flex items-center gap-2 bg-white border border-mist rounded-lg px-3 py-2">
                   <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
-                  <!-- Lien : cliquable -->
+
+                  <!-- Lien externe : s'ouvre dans un nouvel onglet -->
                   <a
                     v-if="att.externalLink"
                     :href="att.externalLink"
@@ -429,8 +498,19 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
                   >
                     {{ att.name }}
                   </a>
-                  <!-- Fichier : seulement le nom (pas encore téléversé) -->
-                  <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded yet">
+
+                  <!-- PDF importé : s'affiche dans la page -->
+                  <button
+                    v-else-if="att.fileUrl"
+                    type="button"
+                    @click="openPreview(att)"
+                    class="text-xs font-medium text-primary hover:underline break-all text-left cursor-pointer"
+                  >
+                    {{ att.name }} <span class="text-[9px] uppercase text-ink/40">(PDF)</span>
+                  </button>
+
+                  <!-- Ancien fichier (avant l'import) : seulement le nom -->
+                  <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded">
                     {{ att.name }} <span class="text-[9px] uppercase text-ink/40">({{ att.fileExtension }})</span>
                   </span>
                 </div>
@@ -556,17 +636,70 @@ const formatDateTime = (date) => new Date(date).toLocaleString()
             </div>
           </div>
         </div>
-        <!-- ===================== QUIZ (génération IA : inchangée) ===================== -->
+
+        <!-- ===================== QUIZ ===================== -->
         <div v-else-if="activeTab === 'quiz'" class="space-y-4">
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+          <div v-if="!quiz" class="text-xs text-ink/40 italic">Loading...</div>
+
+          <!-- Pas encore de quiz -->
+          <div v-else-if="quiz.statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
             <p class="text-xs text-ink/60 max-w-md mx-auto">
-              The number of questions and the time allowed are calculated automatically from this formation's duration
-              ({{ formation.numberOfDays }} day(s)). The AI proposes the questions — the admin reviews and validates before saving.
+              Based on {{ quiz.totalLessonMinutes }} minutes of lessons, the AI will propose
+              {{ quiz.numberOfQuestions }} questions for a {{ quiz.durationMinutes }}-minute quiz.
+              It can be generated only once; you will then review and validate it.
             </p>
+            <p v-if="quiz.totalLessonMinutes === 0" class="text-xs text-coral font-semibold">
+              Add at least one lesson to this training before generating its quiz.
+            </p>
+            <p v-else-if="statusCode === 'ARCHIVED'" class="text-xs text-coral font-semibold">
+              An archived training cannot get a quiz.
+            </p>
+            <button
+              v-else
+              @click="generate"
+              :disabled="generatingQuiz"
+              class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait"
+            >
+              {{ generatingQuiz ? 'Generating...' : 'Generate Quiz with AI' }}
+            </button>
+          </div>
+
+          <!-- Quiz généré, à relire -->
+          <div v-else-if="quiz.statusCode === 'GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+            <p class="text-sm font-bold text-gold-dark">Quiz generated — waiting for review</p>
+            <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
-              Generate Quiz with AI
+              Review &amp; Validate Quiz
             </RouterLink>
+          </div>
+
+          <!-- Quiz validé -->
+          <div v-else class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+            <p class="text-sm font-bold text-primary">✅ Quiz validated</p>
+            <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
+            <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block border border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
+              View Quiz
+            </RouterLink>
+          </div>
+        </div>
+
+        <!-- Fenêtre d'aperçu d'un PDF -->
+        <div v-if="previewFile"
+             class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
+             @click.self="closePreview">
+          <div class="bg-white rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-lg overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3 border-b border-mist">
+              <p class="text-sm font-bold text-primary-dark truncate">📄 {{ previewFile.name }}</p>
+              <div class="flex items-center gap-4 flex-shrink-0">
+                <a :href="previewFile.url" target="_blank" rel="noopener" class="text-xs font-semibold text-primary hover:underline">
+                  Open in new tab
+                </a>
+                <button @click="closePreview" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+              </div>
+            </div>
+            <!-- Le navigateur affiche le PDF avec son lecteur intégré -->
+            <iframe :src="previewFile.url" class="flex-1 w-full" title="PDF preview"></iframe>
           </div>
         </div>
 

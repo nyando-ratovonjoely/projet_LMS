@@ -3,10 +3,14 @@ package com.spoonconsulting.lms.controller;
 import com.spoonconsulting.lms.dto.training.TrainingDetailDto;
 import com.spoonconsulting.lms.dto.training.TrainingListDto;
 import com.spoonconsulting.lms.dto.training.TrainingRequest;
+import com.spoonconsulting.lms.service.TrainingPdfService;
 import com.spoonconsulting.lms.service.TrainingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,6 +30,7 @@ import java.util.List;
 public class TrainingController {
 
     private final TrainingService trainingService;
+    private final TrainingPdfService trainingPdfService;
 
     // POST /api/trainings → créer une formation (renvoie son id)
     @PostMapping
@@ -38,6 +43,16 @@ public class TrainingController {
     @GetMapping
     public List<TrainingListDto> getAll() {
         return trainingService.getAll();
+    }
+
+    // GET /api/trainings/5/export/pdf → fiche PDF de la formation 5
+    @GetMapping("/{id}/export/pdf")
+    public ResponseEntity<byte[]> exportPdf(@PathVariable Long id) {
+        byte[] file = trainingPdfService.exportTraining(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"training-" + id + ".pdf\"")
+                .body(file);
     }
 
     // PATCH /api/trainings/5/publish → publier la formation 5

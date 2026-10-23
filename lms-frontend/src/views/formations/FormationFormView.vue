@@ -5,6 +5,7 @@ import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getTraining, createTraining, updateTraining } from '../../services/trainingService'
+import { uploadPdf, fileLink } from '../../services/fileService'
 
 const route = useRoute()
 const router = useRouter()
@@ -88,7 +89,8 @@ const fillForm = (training) => {
           attachmentTypeId: a.attachmentTypeId,
           name: a.name,
           fileExtension: a.fileExtension,
-          externalLink: a.externalLink
+          externalLink: a.externalLink,
+          fileUrl: a.fileUrl   // adresse du PDF importé : gardée à la modification
         })
       }
       lessons.push({
@@ -182,24 +184,38 @@ const addLesson = (mod) => {
     durationMinutes: 30,
     expanded: true,
     newExternalLink: '',
-    attachments: []   // { attachmentTypeId, name, fileExtension, externalLink }
+    attachments: []   // { attachmentTypeId, name, fileExtension, externalLink, fileUrl }
   })
 }
 const removeLesson = (mod, index) => mod.lessons.splice(index, 1)
 
-// ----- Pièces jointes (sans import réel pour l'instant) -----
+// ----- Pièces jointes : PDF importés et liens externes -----
 
-// Fichier : on garde seulement son nom et son extension
-const handleFileSelect = (event, lesson) => {
+// Leçon dont le PDF est en cours d'envoi (pour afficher "Uploading...")
+const uploadingKey = ref(null)
+
+// Fichier : le PDF est envoyé tout de suite au module d'import, qui renvoie son adresse
+const handleFileSelect = async (event, lesson) => {
   const file = event.target.files[0]
-  if (file) {
+  event.target.value = ''   // permet de choisir à nouveau le même fichier
+  if (!file) return
+
+  errorMessage.value = ''
+  uploadingKey.value = lesson.key
+  try {
+    const uploaded = await uploadPdf(file)
     lesson.attachments.push({
       attachmentTypeId: idOf(refs.value.attachmentTypes, 'FILE'),
-      name: file.name,
-      fileExtension: file.name.split('.').pop().toUpperCase(),
-      externalLink: null
+      name: uploaded.name,
+      fileExtension: uploaded.fileExtension,
+      externalLink: null,
+      fileUrl: uploaded.fileUrl
     })
-    event.target.value = ''
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } finally {
+    uploadingKey.value = null
   }
 }
 
@@ -211,7 +227,8 @@ const addExternalLink = (lesson) => {
       attachmentTypeId: idOf(refs.value.attachmentTypes, 'LINK'),
       name: link,
       fileExtension: null,
-      externalLink: link
+      externalLink: link,
+      fileUrl: null
     })
     lesson.newExternalLink = ''
   }
@@ -282,7 +299,6 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-        <!-- Top Bar -->
     <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none transition-colors">
@@ -339,7 +355,7 @@ const handleSubmit = async () => {
         </ul>
       </div>
 
-            <!-- Formation archivée : la modification la repassera en brouillon -->
+      <!-- Formation archivée : la modification la repassera en brouillon -->
       <div v-if="statusCode === 'ARCHIVED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold rounded-lg p-4">
         This training is archived. Saving your changes will move it back to DRAFT.
       </div>
@@ -552,13 +568,17 @@ const handleSubmit = async () => {
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <!-- Import d'un PDF -->
                   <div class="bg-white p-4 rounded-xl border border-mist shadow-xs space-y-2">
-                    <label class="block text-[11px] font-bold text-primary-dark uppercase">Document Support (PPTX, PDF, DOCX, XLSX)</label>
-                    <input type="file" accept=".pdf,.pptx,.ppt,.docx,.doc,.xlsx,.xls" @change="handleFileSelect($event, lesson)"
+                    <label class="block text-[11px] font-bold text-primary-dark uppercase">Document Support (PDF, 10 MB max)</label>
+                    <input type="file" accept=".pdf" :disabled="uploadingKey === lesson.key" @change="handleFileSelect($event, lesson)"
                       class="block w-full text-xs text-ink file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"/>
-                    <p class="text-[10px] text-ink/40 italic">Only the file name is saved for now (real upload coming later).</p>
+                    <p class="text-[10px] text-ink/40 italic">
+                      {{ uploadingKey === lesson.key ? 'Uploading...' : 'The PDF is uploaded as soon as you select it.' }}
+                    </p>
                   </div>
 
+                  <!-- Lien externe -->
                   <div class="bg-white p-4 rounded-xl border border-mist shadow-xs space-y-2">
                     <label class="block text-[11px] font-bold text-primary-dark uppercase">Add External Link (Video / Web Resource)</label>
                     <div class="flex gap-2">
@@ -572,6 +592,7 @@ const handleSubmit = async () => {
                   </div>
                 </div>
 
+                <!-- Pièces jointes de la leçon -->
                 <div>
                   <p class="text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-2">Attached Supports / Resources:</p>
                   <div v-if="lesson.attachments.length === 0" class="text-xs text-ink/40 italic">
@@ -582,7 +603,10 @@ const handleSubmit = async () => {
                       class="bg-white border border-mist text-primary-dark text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2 shadow-xs">
                       <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
                       <div class="max-w-[200px] truncate">
-                        <p class="font-bold truncate text-[11px]">{{ att.name }}</p>
+                        <!-- PDF importé : le nom ouvre le fichier -->
+                        <a v-if="att.fileUrl" :href="fileLink(att.fileUrl)" target="_blank" rel="noopener"
+                           class="font-bold truncate text-[11px] text-primary hover:underline block">{{ att.name }}</a>
+                        <p v-else class="font-bold truncate text-[11px]">{{ att.name }}</p>
                         <p class="text-[9px] text-ink/50 uppercase">{{ att.fileExtension || 'LINK' }}</p>
                       </div>
                       <button type="button" @click="removeAttachment(lesson, ai)" class="text-coral font-bold text-sm hover:opacity-80 ml-1 cursor-pointer">&times;</button>

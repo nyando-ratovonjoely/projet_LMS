@@ -1,7 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { loadCurrentAdmin } from '../services/authService'
 
 const routes = [
-  { path: '/', redirect: '/trainers' },
+  { path: '/', redirect: '/dashboard' },
+
+  // Seule page accessible sans être connecté
+  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
 
   { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
 
@@ -21,11 +25,11 @@ const routes = [
 
   { path: '/sessions', name: 'session-list', component: () => import('../views/sessions/SessionListView.vue') },
   { path: '/sessions/new', name: 'session-create', component: () => import('../views/sessions/SessionCreateView.vue') },
-
+  { path: '/sessions/:id/edit', name: 'session-edit', component: () => import('../views/sessions/SessionCreateView.vue'), props: true },
   { path: '/learning-paths', name: 'learning-path-list', component: () => import('../views/learning-paths/LearningPathListView.vue') },
   { path: '/learning-paths/new', name: 'learning-path-create', component: () => import('../views/learning-paths/LearningPathCreateView.vue') },
-
-  { path: '/:pathMatch(.*)*', redirect: '/trainers' }
+  { path: '/learning-paths/:id/edit', name: 'learning-path-edit', component: () => import('../views/learning-paths/LearningPathCreateView.vue'), props: true },
+  { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]
 
 const router = createRouter({
@@ -34,6 +38,16 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 }
   }
+})
+
+// Avant chaque page : seul un admin connecté peut entrer
+router.beforeEach(async (to) => {
+  const admin = await loadCurrentAdmin() // un seul appel à /auth/me par chargement
+  if (to.name === 'login') {
+    return admin ? '/dashboard' : true   // déjà connecté → tableau de bord
+  }
+  if (to.meta.public) return true
+  return admin ? true : '/login'
 })
 
 export default router

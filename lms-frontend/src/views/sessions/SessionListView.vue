@@ -1,78 +1,173 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
-import { useFormationsStore } from '../../stores/formations'
-import { useTrainersStore } from '../../stores/trainers'
+import { getErrorMessage } from '../../services/api'
+import { getReferences } from '../../services/referenceService'
+import { getSessions, cancelSession, replanSession, exportUpcomingSessions } from '../../services/sessionService'
 
-const formationsStore = useFormationsStore()
-const trainersStore = useTrainersStore()
+// ----- Données venant de l'API -----
+const sessions = ref([])
+const deliveryModes = ref([])
+const sessionStatuses = ref([])
+const loading = ref(true)
+const errorMessage = ref('')
 
-const formatEnum = (value) => {
-  if (!value) return ''
-  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ')
-}
-
-// Flattens sessions from every formation into a single list, with formation context
-const allSessions = computed(() => {
-  return formationsStore.formations.flatMap(f =>
-    (f.sessions || []).map(session => ({
-      ...session,
-      uid: `${f.id}-${session.id}`,
-      formationId: f.id,
-      formationTitle: f.title
-    }))
-  )
+onMounted(async () => {
+  try {
+    sessions.value = await getSessions()
+    const references = await getReferences()
+    deliveryModes.value = references.deliveryModes
+    sessionStatuses.value = references.sessionStatuses
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loading.value = false
+  }
 })
 
-const formationsWithSessions = computed(() => {
-  return formationsStore.formations.filter(f => (f.sessions || []).length > 0)
+// Nom de session calculé à partir de la date de début (non enregistré)
+const batchLabel = (session) => `Batch ${session.startDate}`
+
+// Noms des formateurs : "Aina Rakoto|Hery Andria" → ["Aina Rakoto", "Hery Andria"]
+const trainerNameList = (session) => (session.trainerNames ? session.trainerNames.split('|') : [])
+
+// ----- KPI (les sessions annulées ne comptent pas) -----
+const activeSessions = computed(() => sessions.value.filter(s => s.statusCode !== 'CANCELLED'))
+
+// Nombre de formations différentes qui ont au moins une session
+const formationsCovered = computed(() => {
+  const ids = new Set()
+  for (const session of activeSessions.value) ids.add(session.trainingId)
+  return ids.size
 })
 
-const sessionsWithoutTrainer = computed(() => {
-  return allSessions.value.filter(s => (s.assignedTrainerIds || []).length === 0).length
-})
+const sessionsWithoutTrainer = computed(() => activeSessions.value.filter(s => s.trainerCount === 0).length)
 
-// Filters
+// ----- Filtres -----
 const searchQuery = ref('')
-const selectedMode = ref('ALL')
+const selectedMode = ref('ALL')     // id du mode, ou 'ALL'
+const selectedStatus = ref('ALL')   // code du statut, ou 'ALL'
 const dateFrom = ref('')
 const dateTo = ref('')
 
 const filteredSessions = computed(() => {
-  return allSessions.value.filter(s => {
-    const query = searchQuery.value.toLowerCase().trim()
+  const query = searchQuery.value.toLowerCase().trim()
+  return sessions.value.filter(s => {
     const matchesSearch = !query ||
-      s.label.toLowerCase().includes(query) ||
-      s.formationTitle.toLowerCase().includes(query)
-
-    const matchesMode = selectedMode.value === 'ALL' || s.mode === selectedMode.value
-
-    const matchesDateFrom = !dateFrom.value || (s.startDate && s.startDate >= dateFrom.value)
-    const matchesDateTo = !dateTo.value || (s.startDate && s.startDate <= dateTo.value)
-
-    return matchesSearch && matchesMode && matchesDateFrom && matchesDateTo
+      batchLabel(s).toLowerCase().includes(query) ||
+      s.trainingTitle.toLowerCase().includes(query)
+    const matchesMode = selectedMode.value === 'ALL' || s.deliveryModeId === selectedMode.value
+    const matchesStatus = selectedStatus.value === 'ALL' || s.statusCode === selectedStatus.value
+    // Les dates "AAAA-MM-JJ" se comparent directement comme du texte
+    const matchesDateFrom = !dateFrom.value || s.startDate >= dateFrom.value
+    const matchesDateTo = !dateTo.value || s.startDate <= dateTo.value
+    return matchesSearch && matchesMode && matchesStatus && matchesDateFrom && matchesDateTo
   })
 })
+
+const hasActiveFilters = computed(() =>
+  searchQuery.value || selectedMode.value !== 'ALL' || selectedStatus.value !== 'ALL' || dateFrom.value || dateTo.value
+)
 
 const resetFilters = () => {
   searchQuery.value = ''
   selectedMode.value = 'ALL'
+  selectedStatus.value = 'ALL'
   dateFrom.value = ''
   dateTo.value = ''
 }
 
-// Accordion: names of assigned trainers
-const openSessionUids = ref(new Set())
-const isSessionOpen = (uid) => openSessionUids.value.has(uid)
-const toggleSession = (uid) => {
-  const next = new Set(openSessionUids.value)
-  if (next.has(uid)) next.delete(uid)
-  else next.add(uid)
-  openSessionUids.value = next
+// ----- Accordéon -----
+const openIds = ref([])
+const isSessionOpen = (id) => openIds.value.includes(id)
+const toggleSession = (id) => {
+  if (isSessionOpen(id)) {
+    openIds.value = openIds.value.filter(openId => openId !== id)
+  } else {
+    openIds.value.push(id)
+  }
 }
-const sessionTrainerNames = (session) => {
-  const ids = session.assignedTrainerIds || []
-  return trainersStore.trainers.filter(t => ids.includes(t.id)).map(t => `${t.firstName} ${t.lastName}`)
+
+// Couleur du badge selon le statut
+const statusClass = (code) => ({
+  'bg-gold/15 text-gold-dark border-gold/30': code === 'PLANNED',
+  'bg-primary/10 text-primary border-primary/30': code === 'IN_PROGRESS',
+  'bg-ink/10 text-ink/60 border-ink/20': code === 'COMPLETED',
+  'bg-coral/10 text-coral border-coral/30': code === 'CANCELLED'
+})
+
+// ----- Annulation (motif saisi dans la carte) -----
+const cancellingId = ref(null)   // session dont le champ "motif" est ouvert
+const cancelReason = ref('')
+
+const openCancel = (session) => {
+  cancellingId.value = session.id
+  cancelReason.value = ''
+}
+
+const closeCancel = () => {
+  cancellingId.value = null
+  cancelReason.value = ''
+}
+
+// Annule la session, puis recharge la liste
+const confirmCancel = async (session) => {
+  errorMessage.value = ''
+  try {
+    await cancelSession(session.id, cancelReason.value)
+    sessions.value = await getSessions()
+    closeCancel()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+// Actions autorisées selon le statut
+const canEdit = (session) => session.statusCode === 'PLANNED'
+const canCancel = (session) => session.statusCode === 'PLANNED' || session.statusCode === 'IN_PROGRESS'
+
+// Replanifier une session annulée, puis recharger la liste
+const replan = async (session) => {
+  errorMessage.value = ''
+  try {
+    await replanSession(session.id)
+    sessions.value = await getSessions()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+const canReplan = (session) => session.statusCode === 'CANCELLED'
+
+// ----- Export Excel des sessions à venir -----
+const exporting = ref(false)
+
+// Nom du fichier avec la date locale du jour, ex : upcoming-sessions-2026-10-23.xlsx
+const exportFileName = () => {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `upcoming-sessions-${now.getFullYear()}-${month}-${day}.xlsx`
+}
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+const exportToExcel = async () => {
+  errorMessage.value = ''
+  exporting.value = true
+  try {
+    const blob = await exportUpcomingSessions()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = exportFileName()
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    // Avec responseType 'blob', le corps d'erreur n'est pas du JSON lisible : message générique
+    errorMessage.value = 'Export failed. Please try again.'
+  } finally {
+    exporting.value = false
+  }
 }
 </script>
 
@@ -95,24 +190,42 @@ const sessionTrainerNames = (session) => {
         </div>
       </div>
 
-      <RouterLink
-        to="/sessions/new"
-        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
-      >
-        <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Create Session</span>
-      </RouterLink>
+      <div class="flex items-center gap-3">
+        <!-- Export Excel des sessions à venir (bouton secondaire) -->
+        <button
+          type="button"
+          @click="exportToExcel"
+          :disabled="exporting"
+          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span class="hidden sm:inline">{{ exporting ? 'Exporting...' : 'Export to Excel' }}</span>
+        </button>
+
+        <RouterLink
+          to="/sessions/new"
+          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Create Session</span>
+        </RouterLink>
+      </div>
     </header>
 
     <!-- Main Body -->
     <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+
+      <!-- Message d'erreur -->
+      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        {{ errorMessage }}
+      </div>
 
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Sessions</p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ allSessions.length }}</p>
+            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activeSessions.length }}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">📅</div>
         </div>
@@ -120,7 +233,7 @@ const sessionTrainerNames = (session) => {
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Formations Covered</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">{{ formationsWithSessions.length }}</p>
+            <p class="text-2xl font-extrabold text-primary mt-1">{{ formationsCovered }}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">📚</div>
         </div>
@@ -134,27 +247,29 @@ const sessionTrainerNames = (session) => {
         </div>
       </div>
 
-      <!-- Filter & Search Toolbar -->
+      <!-- Filtres et recherche -->
       <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-1">
-          <div class="relative flex-1">
+        <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center flex-1">
+          <div class="relative flex-1 min-w-[220px]">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </span>
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Search by formation title or batch label (no need to pick from a list)..."
+              placeholder="Search by formation title or batch label..."
               class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
           <select v-model="selectedMode" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer">
             <option value="ALL">All Modes</option>
-            <option value="FACE_TO_FACE">Face-to-Face</option>
-            <option value="VIRTUAL">Virtual</option>
-            <option value="HYBRID">Hybrid</option>
-            <option value="ELEARNING">E-Learning</option>
+            <option v-for="m in deliveryModes" :key="m.id" :value="m.id">{{ m.label }}</option>
+          </select>
+
+          <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="ALL">All Statuses</option>
+            <option v-for="s in sessionStatuses" :key="s.id" :value="s.code">{{ s.label }}</option>
           </select>
 
           <div class="flex items-center gap-1.5">
@@ -167,7 +282,7 @@ const sessionTrainerNames = (session) => {
           </div>
 
           <button
-            v-if="searchQuery || selectedMode !== 'ALL' || dateFrom || dateTo"
+            v-if="hasActiveFilters"
             @click="resetFilters"
             class="text-xs font-semibold text-coral hover:underline px-2 py-1 cursor-pointer"
           >
@@ -176,56 +291,63 @@ const sessionTrainerNames = (session) => {
         </div>
       </div>
 
-      <!-- Sessions List (accordion cards) -->
+      <!-- Liste des sessions (accordéon) -->
       <div class="space-y-3">
-        <div v-if="filteredSessions.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+          Loading...
+        </div>
+        <div v-else-if="filteredSessions.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
           No sessions match your filtering criteria.
         </div>
 
-        <div v-for="session in filteredSessions" :key="session.uid" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
+        <div v-for="session in filteredSessions" :key="session.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
           <button
             type="button"
-            @click="toggleSession(session.uid)"
+            @click="toggleSession(session.id)"
             class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer hover:bg-cream/50 transition-colors"
           >
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <p class="text-sm font-bold text-primary-dark">{{ session.label }}</p>
+                <span :class="statusClass(session.statusCode)" class="px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider">
+                  {{ session.statusLabel }}
+                </span>
+                <p class="text-sm font-bold text-primary-dark">{{ batchLabel(session) }}</p>
                 <RouterLink
-                  :to="`/formations/${session.formationId}`"
+                  :to="`/formations/${session.trainingId}`"
                   @click.stop
                   class="text-[10px] font-semibold text-primary hover:underline"
                 >
-                  {{ session.formationTitle }}
+                  {{ session.trainingTitle }}
                 </RouterLink>
               </div>
               <p class="text-xs text-ink/50 mt-0.5">
-                {{ session.startDate }} → {{ session.endDate }} · {{ formatEnum(session.mode) }}
+                {{ session.startDate }} → {{ session.endDate }} · {{ session.deliveryModeLabel }}
                 <span v-if="session.maxParticipants"> · Max {{ session.maxParticipants }}</span>
               </p>
             </div>
             <div class="flex items-center gap-3 flex-shrink-0">
               <span
-                :class="(session.assignedTrainerIds || []).length === 0 ? 'text-gold' : 'text-ink/50'"
+                :class="session.trainerCount === 0 ? 'text-gold' : 'text-ink/50'"
                 class="text-[10px] font-bold uppercase"
               >
-                {{ (session.assignedTrainerIds || []).length }} trainer(s)
+                {{ session.trainerCount }} trainer(s)
               </span>
-              <svg :class="isSessionOpen(session.uid) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg :class="isSessionOpen(session.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
               </svg>
             </div>
           </button>
 
-          <div v-if="isSessionOpen(session.uid)" class="px-5 pb-4 border-t border-mist/60 pt-3 space-y-3">
-            <div v-if="session.country || session.room" class="grid grid-cols-2 gap-4">
+          <!-- Contenu déplié -->
+          <div v-if="isSessionOpen(session.id)" class="px-5 pb-4 border-t border-mist/60 pt-3 space-y-3">
+            <div v-if="session.countryName || session.roomName" class="grid grid-cols-2 gap-4">
               <div>
                 <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Country</p>
-                <p class="text-xs font-semibold text-primary-dark">{{ session.country || '—' }}</p>
+                <p class="text-xs font-semibold text-primary-dark">{{ session.countryName || '—' }}</p>
               </div>
               <div>
                 <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Room</p>
-                <p class="text-xs font-semibold text-primary-dark">{{ session.room || '—' }}</p>
+                <p class="text-xs font-semibold text-primary-dark">{{ session.roomName || '—' }}</p>
               </div>
             </div>
 
@@ -238,14 +360,69 @@ const sessionTrainerNames = (session) => {
 
             <div>
               <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Assigned Trainers</p>
-              <div v-if="sessionTrainerNames(session).length === 0" class="text-xs text-ink/40 italic">
+              <div v-if="trainerNameList(session).length === 0" class="text-xs text-ink/40 italic">
                 No trainer assigned to this session yet.
               </div>
               <div v-else class="flex flex-wrap gap-1.5 mt-1">
-                <span v-for="name in sessionTrainerNames(session)" :key="name" class="bg-cream text-primary-dark text-[10px] px-2 py-1 rounded border border-mist">
+                <span v-for="name in trainerNameList(session)" :key="name" class="bg-cream text-primary-dark text-[10px] px-2 py-1 rounded border border-mist">
                   {{ name }}
                 </span>
               </div>
+            </div>
+                        <!-- Motif d'annulation -->
+            <div v-if="session.statusCode === 'CANCELLED' && session.statusComment" class="bg-coral/5 border border-coral/20 rounded-lg p-3">
+              <p class="text-[10px] font-bold text-coral uppercase tracking-wider">Cancellation Reason</p>
+              <p class="text-xs text-ink/80 mt-0.5">{{ session.statusComment }}</p>
+            </div>
+
+            <!-- Saisie du motif d'annulation -->
+            <div v-if="cancellingId === session.id" class="border border-coral/30 rounded-lg p-3 space-y-2">
+              <label class="block text-[10px] font-bold text-coral uppercase tracking-wider">Cancellation Reason *</label>
+              <textarea
+                v-model="cancelReason"
+                rows="2"
+                maxlength="255"
+                placeholder="e.g. Trainer unavailable, not enough participants..."
+                class="w-full border border-mist rounded-lg p-2.5 text-xs text-ink focus:ring-2 focus:ring-coral focus:outline-none resize-none"
+              ></textarea>
+              <div class="flex justify-end gap-2">
+                <button @click="closeCancel" class="text-xs font-semibold text-ink/60 hover:bg-cream px-3 py-1.5 rounded-lg cursor-pointer">
+                  Back
+                </button>
+                <button
+                  @click="confirmCancel(session)"
+                  :disabled="!cancelReason.trim()"
+                  class="bg-coral text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Confirm Cancellation
+                </button>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <!-- Actions -->
+            <div v-else-if="canEdit(session) || canCancel(session) || canReplan(session)" class="pt-1 flex justify-end gap-3">
+              <button
+                v-if="canReplan(session)"
+                @click="replan(session)"
+                class="bg-primary-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Replan
+              </button>
+              <RouterLink
+                v-if="canEdit(session)"
+                :to="`/sessions/${session.id}/edit`"
+                class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-3 py-1.5 rounded-lg cursor-pointer"
+              >
+                Edit
+              </RouterLink>
+              <button
+                v-if="canCancel(session)"
+                @click="openCancel(session)"
+                class="text-xs font-semibold text-coral hover:underline cursor-pointer"
+              >
+                Cancel session
+              </button>
             </div>
           </div>
         </div>

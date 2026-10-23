@@ -1,0 +1,374 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
+###############################################################
+# Tests de l'API Sessions
+# Avant de lancer : adapte les variables ci-dessous à ta base
+#   - GET /api/trainings    → id d'une formation PUBLISHED et d'une DRAFT
+#   - GET /api/references   → ids des modes (liste deliveryModes)
+#   - GET /api/countries    → id de Maurice (MU)
+#   - GET /api/rooms        → id d'une salle de Maurice et d'une salle de Madagascar
+#   - GET /api/trainers     → id d'un formateur actif
+###############################################################
+
+@baseUrl = http://localhost:8080/api
+
+# Formations
+@trainingId = 1
+@draftTrainingId = 3
+
+# Modes (deliveryModes)
+@faceToFaceModeId = 1
+@virtualModeId = 2
+@hybridModeId = 3
+
+# Lieu
+@countryMU = 2
+@roomMU = 1
+@roomMG = 3
+
+# Formateur actif
+@trainerId = 3
+
+# Session à modifier / annuler (mets l'id reçu au test 1)
+@sessionId = 1
+
+
+###############################################################
+# 0. DONNÉES DE RÉFÉRENCE
+###############################################################
+
+### 0.1 Salles (avec leur pays et leur capacité)
+GET {{baseUrl}}/rooms
+Cookie: JSESSIONID={{session}}
+
+
+###############################################################
+# 1. CRÉATION
+###############################################################
+
+### 1. Session en présentiel avec un formateur (201 → id)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "maxParticipants": 15,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": [{{trainerId}}]
+}
+
+### 1.2 Session virtuelle avec lien (201)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-20",
+  "endDate": "2026-11-20",
+  "deliveryModeId": {{virtualModeId}},
+  "maxParticipants": 30,
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc",
+  "trainerIds": []
+}
+
+### 1.3 Session hybride (lien + lieu) (201)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-02",
+  "deliveryModeId": {{hybridModeId}},
+  "maxParticipants": 10,
+  "meetingLink": "https://zoom.us/j/123456",
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": []
+}
+
+
+###############################################################
+# 2. ERREURS DE CRÉATION
+###############################################################
+
+### 2.1 Champs obligatoires manquants (400 + fieldErrors)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "maxParticipants": 0
+}
+
+### 2.2 Session virtuelle sans lien (400)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-10",
+  "deliveryModeId": {{virtualModeId}}
+}
+
+### 2.3 Date de fin avant la date de début (400)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-05",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc"
+}
+
+### 2.4 Présentiel sans salle (400)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{faceToFaceModeId}}
+}
+
+### 2.5 Salle d'un autre pays (400) : salle de Madagascar avec le pays Maurice
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "countryId": {{countryMU}},
+  "roomId": {{roomMG}}
+}
+
+### 2.6 Plus de places que la capacité de la salle (400)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "maxParticipants": 500,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}}
+}
+
+### 2.7 Formation non publiée (400)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{draftTrainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-10",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc"
+}
+
+### 2.8 Formateur inexistant (400)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-10",
+  "endDate": "2026-11-10",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc",
+  "trainerIds": [999]
+}
+
+
+###############################################################
+# 3. LECTURE
+###############################################################
+
+### 3.1 Liste (statut, formateurs, lieu, statusComment)
+GET {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+
+### 3.2 Détail d'une session
+GET {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+
+### 3.3 Session inexistante (404)
+GET {{baseUrl}}/sessions/999
+Cookie: JSESSIONID={{session}}
+
+
+###############################################################
+# 4. MODIFICATION (session PLANNED uniquement)
+###############################################################
+
+### 4.1 Modifier les dates et les places (200)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-17",
+  "endDate": "2026-11-18",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "maxParticipants": 12,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": [{{trainerId}}]
+}
+
+### 4.2 Passer en virtuel (le lieu est retiré automatiquement) (200)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-17",
+  "endDate": "2026-11-18",
+  "deliveryModeId": {{virtualModeId}},
+  "maxParticipants": 12,
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz",
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": [{{trainerId}}]
+}
+
+### 4.3 Changer de formation (400 : la formation d'une session ne peut pas être changée)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{draftTrainingId}},
+  "startDate": "2026-11-17",
+  "endDate": "2026-11-18",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz"
+}
+
+### 4.4 Historique du contenu (Create, puis Update avec les champs modifiés)
+GET {{baseUrl}}/history/TRAINING_SESSION/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+
+
+###############################################################
+# 5. ANNULATION
+###############################################################
+
+### 5.1 Annuler sans motif (400)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "reason": ""
+}
+
+### 5.2 Annuler avec motif (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "reason": "Formateur indisponible"
+}
+
+### 5.3 Annuler à nouveau (400 : déjà annulée)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "reason": "Test"
+}
+
+### 5.4 Modifier une session annulée (400 : seule une session planifiée peut être modifiée)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-24",
+  "endDate": "2026-11-25",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz"
+}
+
+### 5.5 Vérifier : statusCode = CANCELLED et statusComment = "Formateur indisponible"
+GET {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+
+###############################################################
+# 6. REPLANIFICATION (CANCELLED → PLANNED)
+###############################################################
+
+### 6.1 Replanifier la session annulée (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+Cookie: JSESSIONID={{session}}
+
+### 6.2 Replanifier à nouveau (400 : seule une session annulée peut être replanifiée)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+Cookie: JSESSIONID={{session}}
+
+### 6.3 La session est de nouveau modifiable (200)
+PUT {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-24",
+  "endDate": "2026-11-25",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz"
+}
+
+### 6.4 Annuler une deuxième fois, avec un autre motif (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/cancel
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "reason": "Salle occupée"
+}
+
+### 6.5 Replanifier une deuxième fois (200)
+PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
+Cookie: JSESSIONID={{session}}
+
+### EXPORT. Fichier Excel des sessions à venir (200)
+# REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
+# on vérifie ici seulement le statut 200 et les en-têtes Content-Type / Content-Disposition.
+# Le vrai test se fait dans le navigateur (Session List → Export to Excel).
+GET {{baseUrl}}/sessions/export
+Cookie: JSESSIONID={{session}}

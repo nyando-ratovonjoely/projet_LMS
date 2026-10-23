@@ -1,9 +1,12 @@
 package com.spoonconsulting.lms.service;
 
 import com.spoonconsulting.lms.dto.trainer.ExternalTrainerRequest;
+import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
+import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
 import com.spoonconsulting.lms.dto.trainer.TrainerDetailDto;
 import com.spoonconsulting.lms.dto.trainer.TrainerListDto;
 import com.spoonconsulting.lms.entity.Company;
+import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
 import com.spoonconsulting.lms.entity.view.TrainerListView;
@@ -13,14 +16,18 @@ import com.spoonconsulting.lms.repository.CompanyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
 import com.spoonconsulting.lms.repository.TrainerListViewRepository;
 import com.spoonconsulting.lms.repository.TrainerRepository;
+import com.spoonconsulting.lms.salesforce.SalesforceClient;
+import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +40,8 @@ public class TrainerService {
     private final ReferenceDataService referenceDataService;
     private final AuditService auditService;
     private final StatusHistoryService statusHistoryService;
+    private final SalesforceClient salesforceClient;
+
     // ---------- LECTURE ----------
 
     // Liste de tous les formateurs (via la vue v_trainer_list)
@@ -48,7 +57,7 @@ public class TrainerService {
     // Détail d'un formateur (erreur 404 s'il n'existe pas)
     @Transactional(readOnly = true)
     public TrainerDetailDto getById(Long id) {
-                return TrainerDetailDto.from(findTrainer(id), statusHistoryService.isTrainerActive(id));
+        return TrainerDetailDto.from(findTrainer(id), statusHistoryService.isTrainerActive(id));
     }
 
     // ---------- FORMATEUR EXTERNE ----------
@@ -84,7 +93,7 @@ public class TrainerService {
         // 1. Trouver le formateur, et vérifier que c'est bien un externe
         Trainer trainer = findTrainer(id);
         if (!trainer.getTrainerTypeId().equals(externalTypeId())) {
-            throw new BusinessException("Ce formateur n'est pas un formateur externe");
+            throw new BusinessException("Internal trainers are managed in Salesforce: only their specialty can be changed");
         }
 
         // 2. Règles métier
@@ -104,6 +113,69 @@ public class TrainerService {
         return TrainerDetailDto.from(trainer, statusHistoryService.isTrainerActive(id));
     }
 
+    // ---------- FORMATEUR INTERNE (employé lu dans Salesforce) ----------
+
+    // Employés actifs de Salesforce qui ne sont pas encore formateurs (quel que soit leur statut)
+    public List<SalesforceEmployee> getInternalCandidates() {
+        Set<String> alreadyTrainers = new HashSet<>(trainerRepository.findAllSalesforceEmployeeIds());
+        List<SalesforceEmployee> result = new ArrayList<>();
+        for (SalesforceEmployee employee : salesforceClient.findActiveEmployees()) {
+            if (!alreadyTrainers.contains(employee.salesforceId())) {
+                result.add(employee);
+            }
+        }
+        return result;
+    }
+
+    // Création d'un formateur interne à partir d'un employé Salesforce, avec historique
+    @Transactional
+    public TrainerDetailDto createInternal(InternalTrainerRequest request) {
+        // 1. On ne fait pas confiance au navigateur : l'employé est relu dans Salesforce
+        SalesforceEmployee employee = salesforceClient.findActiveEmployee(request.salesforceEmployeeId().trim());
+
+        // 2. Règles métier
+        checkNotAlreadyTrainer(employee);
+        checkHasEmail(employee);
+        checkEmailIsFree(employee.email(), null);
+        Country country = findEmployeeCountry(employee);
+
+        // 3. Remplir le nouveau formateur avec les informations de Salesforce
+        Trainer trainer = new Trainer();
+        trainer.setTrainerTypeId(internalTypeId());
+        trainer.setFirstName(employee.firstName());
+        trainer.setLastName(employee.lastName());
+        trainer.setEmail(employee.email().trim().toLowerCase());
+        trainer.setPhone(truncate(employee.phone(), 30));
+        trainer.setCountryId(country.getId());
+        trainer.setSpecialty(request.specialty().trim());
+        trainer.setCompanyId(null); // un interne n'a pas d'entreprise partenaire
+        trainer.setSalesforceEmployeeId(employee.salesforceId());
+
+        // 4. Enregistrer, historique, statut de départ ACTIVE (comme pour un externe)
+        Trainer saved = trainerRepository.save(trainer);
+        auditService.logCreate(AuditedEntity.TRAINER, saved.getId(), snapshot(saved));
+        statusHistoryService.changeTrainerStatus(saved.getId(), "ACTIVE");
+
+        return TrainerDetailDto.from(saved, true);
+    }
+
+    // Modification d'un formateur interne : seule la spécialité (le reste appartient à Salesforce)
+    @Transactional
+    public TrainerDetailDto updateInternal(Long id, InternalTrainerUpdateRequest request) {
+        Trainer trainer = findTrainer(id);
+        checkIsInternal(trainer);
+
+        // Photo avant, modification, photo après
+        Map<String, String> before = snapshot(trainer);
+        trainer.setSpecialty(request.specialty().trim());
+        trainerRepository.save(trainer);
+        Map<String, String> after = snapshot(trainer);
+
+        auditService.logUpdate(AuditedEntity.TRAINER, trainer.getId(), before, after);
+
+        return TrainerDetailDto.from(trainer, statusHistoryService.isTrainerActive(id));
+    }
+
     // Active ou désactive un formateur : ajoute une ligne dans l'historique des statuts
     @Transactional
     public TrainerDetailDto setActive(Long id, boolean active) {
@@ -111,7 +183,7 @@ public class TrainerService {
 
         // Règle : pas de changement vers le statut actuel
         if (statusHistoryService.isTrainerActive(id) == active) {
-            throw new BusinessException(active ? "Le formateur est déjà actif" : "Le formateur est déjà désactivé");
+            throw new BusinessException(active ? "The trainer is already active" : "The trainer is already inactive");
         }
 
         statusHistoryService.changeTrainerStatus(id, active ? "ACTIVE" : "INACTIVE");
@@ -123,42 +195,88 @@ public class TrainerService {
     // Trouve un formateur ou lance une erreur 404
     private Trainer findTrainer(Long id) {
         return trainerRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Formateur", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer", id));
     }
 
     // Id du type EXTERNAL, lu dans la base (jamais écrit en dur)
-      private Short externalTypeId() {
-          return referenceDataService.getId("trainerTypes", "EXTERNAL");
-      }
+    private Short externalTypeId() {
+        return referenceDataService.getId("trainerTypes", "EXTERNAL");
+    }
+
+    // Id du type INTERNAL, lu dans la base (jamais écrit en dur)
+    private Short internalTypeId() {
+        return referenceDataService.getId("trainerTypes", "INTERNAL");
+    }
+
+    // Règle : seul un formateur interne passe par la modification des internes
+    private void checkIsInternal(Trainer trainer) {
+        if (!trainer.getTrainerTypeId().equals(internalTypeId())) {
+            throw new BusinessException("Only an internal trainer can be updated here");
+        }
+    }
+
+    // Règle : un employé ne peut être importé qu'une seule fois (même si le formateur est inactif)
+    private void checkNotAlreadyTrainer(SalesforceEmployee employee) {
+        if (trainerRepository.existsBySalesforceEmployeeId(employee.salesforceId())) {
+            throw new BusinessException("This employee is already registered as a trainer");
+        }
+    }
+
+    // Règle : l'employé doit avoir un email dans Salesforce
+    private void checkHasEmail(SalesforceEmployee employee) {
+        if (employee.email() == null || employee.email().isBlank()) {
+            throw new BusinessException("This employee has no email in Salesforce");
+        }
+    }
+
+    // Règle : le pays de l'employé (nom venant de Salesforce) doit exister dans le LMS
+    private Country findEmployeeCountry(SalesforceEmployee employee) {
+        String name = employee.country();
+        if (name == null || name.isBlank()) {
+            throw new BusinessException("This employee has no country in Salesforce");
+        }
+        return countryRepository.findByNameIgnoreCase(name.trim())
+                .orElseThrow(() -> new BusinessException(
+                        "The country \"" + name.trim() + "\" of this employee does not exist in the LMS"));
+    }
+
+    // Coupe un texte trop long (ex : téléphone Salesforce plus long que la colonne)
+    private String truncate(String value, int maxLength) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() > maxLength ? trimmed.substring(0, maxLength).trim() : trimmed;
+    }
 
     // Recopie les champs du formulaire dans le formateur
     private void copyFields(Trainer trainer, ExternalTrainerRequest request) {
         trainer.setFirstName(request.firstName().trim());
         trainer.setLastName(request.lastName().trim());
-        trainer.setEmail(request.email().trim());
+        trainer.setEmail(request.email().trim().toLowerCase());
         trainer.setPhone(request.phone());
         trainer.setCountryId(request.countryId());
         trainer.setCompanyId(request.companyId());
         trainer.setSpecialty(request.specialty().trim());
     }
 
-    // Règle : l'email ne doit pas être utilisé par un autre formateur
+    // Règle : l'email ne doit pas être utilisé par un autre formateur (majuscules ignorées)
     private void checkEmailIsFree(String email, Long currentTrainerId) {
         boolean used;
         if (currentTrainerId == null) {
-            used = trainerRepository.existsByEmail(email.trim());
+            used = trainerRepository.existsByEmailIgnoreCase(email.trim());
         } else {
-            used = trainerRepository.existsByEmailAndIdNot(email.trim(), currentTrainerId);
+            used = trainerRepository.existsByEmailIgnoreCaseAndIdNot(email.trim(), currentTrainerId);
         }
         if (used) {
-            throw new BusinessException("Cet email est déjà utilisé par un autre formateur");
+            throw new BusinessException("This email is already used by another trainer");
         }
     }
 
     // Règle : le pays doit exister
     private void checkCountry(Long countryId) {
         if (!countryRepository.existsById(countryId)) {
-            throw new BusinessException("Le pays choisi n'existe pas");
+            throw new BusinessException("The selected country does not exist");
         }
     }
 
@@ -166,12 +284,12 @@ public class TrainerService {
     // (sauf si c'est déjà l'entreprise actuelle du formateur)
     private void checkCompany(Long companyId, Long currentCompanyId) {
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new BusinessException("L'entreprise choisie n'existe pas"));
+                .orElseThrow(() -> new BusinessException("The selected company does not exist"));
 
         boolean isNewCompany = !companyId.equals(currentCompanyId);
         if (isNewCompany && !statusHistoryService.isCompanyActive(companyId)) {
-            throw new BusinessException("L'entreprise " + company.getName()
-                    + " est désactivée : impossible d'y rattacher un formateur");
+            throw new BusinessException("The company " + company.getName()
+                    + " is inactive: a trainer cannot be linked to it");
         }
     }
 
@@ -185,6 +303,7 @@ public class TrainerService {
         values.put("countryId", AuditService.str(trainer.getCountryId()));
         values.put("companyId", AuditService.str(trainer.getCompanyId()));
         values.put("specialty", trainer.getSpecialty());
+        values.put("salesforceEmployeeId", trainer.getSalesforceEmployeeId());
         return values;
     }
 }

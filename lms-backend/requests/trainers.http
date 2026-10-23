@@ -1,5 +1,14 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
 ### 1. Créer un formateur externe (201)
 POST http://localhost:8080/api/trainers/external
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -14,6 +23,7 @@ Content-Type: application/json
 
 ### 2. Même email (400 : email déjà utilisé)
 POST http://localhost:8080/api/trainers/external
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -27,6 +37,7 @@ Content-Type: application/json
 
 ### 3. Sans entreprise (400 : entreprise obligatoire)
 POST http://localhost:8080/api/trainers/external
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -39,6 +50,7 @@ Content-Type: application/json
 
 ### 4. Modifier la spécialité (remplace 3 par l'id reçu au test 1)
 PUT http://localhost:8080/api/trainers/external/3
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -51,9 +63,10 @@ Content-Type: application/json
   "specialty": "Data Engineering & AI"
 }
 
-### 5. Modifier le formateur INTERNE Aina Rakoto (400 : pas un externe)
+### 5. Modifier le formateur INTERNE Aina Rakoto (400 : internes gérés dans Salesforce)
 # Remplace 1 par l'id d'Aina Rakoto (voir /api/trainers)
 PUT http://localhost:8080/api/trainers/external/1
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -67,12 +80,90 @@ Content-Type: application/json
 
 ### 6. Historique du formateur créé (remplace 3 par son id)
 GET http://localhost:8080/api/history/TRAINER/3
+Cookie: JSESSIONID={{session}}
 
 ### S1. Désactiver (200)
 PATCH http://localhost:8080/api/trainers/3/deactivate
+Cookie: JSESSIONID={{session}}
 
 ### S2. Désactiver à nouveau (400 : déjà désactivé)
 PATCH http://localhost:8080/api/trainers/3/deactivate
+Cookie: JSESSIONID={{session}}
 
 ### S3. Réactiver (200)
 PATCH http://localhost:8080/api/trainers/3/activate
+Cookie: JSESSIONID={{session}}
+
+
+###############################################################
+# FORMATEURS INTERNES (employés lus dans Salesforce)
+# @employeeId : un "salesforceId" reçu au test I1
+# @internalTrainerId : l'id reçu au test I2
+# @externalTrainerId : l'id d'un formateur externe
+###############################################################
+@employeeId = 005XXXXXXXXXXXXXXX
+@internalTrainerId = 10
+@externalTrainerId = 3
+
+### I1. Employés Salesforce pas encore formateurs (200)
+GET http://localhost:8080/api/trainers/internal/candidates
+Cookie: JSESSIONID={{session}}
+
+### I2. Créer un formateur interne (201)
+POST http://localhost:8080/api/trainers/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "salesforceEmployeeId": "{{employeeId}}",
+  "specialty": "Salesforce Development"
+}
+
+### I3. Le même employé une 2e fois (400 : already registered as a trainer)
+POST http://localhost:8080/api/trainers/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "salesforceEmployeeId": "{{employeeId}}",
+  "specialty": "Salesforce Development"
+}
+
+### I4. Spécialité vide (400 : Specialty is required)
+POST http://localhost:8080/api/trainers/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "salesforceEmployeeId": "{{employeeId}}",
+  "specialty": ""
+}
+
+### I5. Modifier la spécialité de l'interne (200, historique Update)
+PUT http://localhost:8080/api/trainers/{{internalTrainerId}}/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "specialty": "Salesforce Architecture"
+}
+
+### I6. Modifier un EXTERNE via l'adresse des internes (400 : Only an internal trainer can be updated here)
+PUT http://localhost:8080/api/trainers/{{externalTrainerId}}/internal
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "specialty": "Test"
+}
+
+### I7. Historique de l'interne (Create puis Update)
+GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
+Cookie: JSESSIONID={{session}}
+
+
+### EXPORT. Fichier Excel de tous les formateurs (200)
+# REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
+# on vérifie ici le statut 200 et les en-têtes. Le vrai test se fait dans le navigateur.
+GET http://localhost:8080/api/trainers/export
+Cookie: JSESSIONID={{session}}

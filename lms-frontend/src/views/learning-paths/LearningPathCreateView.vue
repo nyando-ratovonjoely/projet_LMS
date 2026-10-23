@@ -1,24 +1,27 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainings } from '../../services/trainingService'
-import { createLearningPath } from '../../services/learningPathService'
+import { getReferences } from '../../services/referenceService'
+import { createLearningPath, getLearningPath, updateLearningPath } from '../../services/learningPathService'
 
-// ----- Formations venant de l'API -----
+const route = useRoute()
+const router = useRouter()
+
+// Création ou modification ? (il y a un id dans l'adresse en modification)
+const isEditMode = computed(() => !!route.params.id)
+
+// ----- Données venant de l'API -----
 const formations = ref([])
+const pathStatuses = ref([])
+const pathInfo = ref(null)   // en modification : { statusId, createdAt, updatedAt }
+
 const errorMessage = ref('')
 const fieldErrors = ref({})
 const successMessage = ref('')
 const saving = ref(false)
-
-onMounted(async () => {
-  try {
-    formations.value = await getTrainings()
-  } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-  }
-})
 
 // ----- Formulaire -----
 let nextKey = 1   // clé unique pour chaque section (sert à Vue pour les listes)
@@ -28,6 +31,40 @@ const emptyForm = () => ({ name: '', description: '', sections: [newSection(1)] 
 
 const form = ref(emptyForm())
 const searchQuery = ref('')
+
+// ----- Chargement -----
+onMounted(async () => {
+  try {
+    formations.value = await getTrainings()
+    const references = await getReferences()
+    pathStatuses.value = references.learningPathStatuses
+    if (isEditMode.value) {
+      fillForm(await getLearningPath(route.params.id))
+    }
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+})
+
+// Remplit le formulaire avec un parcours existant (API → formulaire)
+const fillForm = (path) => {
+  const sections = []
+  for (const section of path.sections) {
+    sections.push({ key: nextKey++, title: section.title, trainingIds: [...section.trainingIds] })
+  }
+  form.value = { name: path.name, description: path.description || '', sections }
+  pathInfo.value = { statusId: path.statusId, createdAt: path.createdAt, updatedAt: path.updatedAt }
+}
+
+// Code du statut du parcours (DRAFT en création)
+const statusCode = computed(() => {
+  if (!pathInfo.value) return 'DRAFT'
+  return pathStatuses.value.find(s => s.id === pathInfo.value.statusId)?.code ?? ''
+})
+
+const formatDate = (date) => new Date(date).toLocaleString()
+
+// ----- Catalogue de droite -----
 
 // Seules les formations publiées peuvent être ajoutées à un parcours
 const publishedFormations = computed(() => formations.value.filter(f => f.statusCode === 'PUBLISHED'))
@@ -41,7 +78,7 @@ const usedTrainingIds = computed(() => {
   return ids
 })
 
-// Catalogue de droite : publiées, pas encore utilisées, filtrées par la recherche
+// Publiées, pas encore utilisées, filtrées par la recherche
 const availableFormations = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
   return publishedFormations.value.filter(f =>
@@ -58,7 +95,7 @@ const sectionFormations = (section) => section.trainingIds.map(formationById).fi
 
 const totalFormationsInPath = computed(() => usedTrainingIds.value.length)
 
-// Le bouton est actif si : un nom, au moins une section, chaque section a un titre et une formation
+// Bouton actif si : un nom, au moins une section, chaque section a un titre et une formation
 const canSubmit = computed(() =>
   !!form.value.name.trim() &&
   form.value.sections.length > 0 &&
@@ -151,6 +188,12 @@ const handleSubmit = async () => {
   successMessage.value = ''
   saving.value = true
   try {
+    if (isEditMode.value) {
+      // Modification : retour à la liste des parcours
+      await updateLearningPath(route.params.id, buildRequest())
+      router.push('/learning-paths')
+      return
+    }
     const id = await createLearningPath(buildRequest())
     successMessage.value = `Learning path created as DRAFT (id ${id}).`
     form.value = emptyForm()
@@ -175,9 +218,12 @@ const handleSubmit = async () => {
 
         <div class="space-y-0.5">
           <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Create Learning Path
+            {{ isEditMode ? 'Edit Learning Path' : 'Create Learning Path' }}
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
+          <p v-if="pathInfo" class="hidden sm:block text-xs font-normal text-ink/60">
+            {{ statusCode }} · Created {{ formatDate(pathInfo.createdAt) }} · Last updated {{ formatDate(pathInfo.updatedAt) }}
+          </p>
+          <p v-else class="hidden sm:block text-xs font-normal text-ink/60">
             Organize published formations into ordered sections, each with an ordered sequence
           </p>
         </div>
@@ -201,6 +247,11 @@ const handleSubmit = async () => {
         <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
           <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
         </ul>
+      </div>
+
+      <!-- Parcours archivé : la modification le repassera en brouillon -->
+      <div v-if="statusCode === 'ARCHIVED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold rounded-lg p-4">
+        This learning path is archived. Saving your changes will move it back to DRAFT.
       </div>
 
       <!-- ÉTAPE 1 : INFORMATIONS -->
@@ -291,7 +342,11 @@ const handleSubmit = async () => {
                     <span class="text-ink/30">⠿</span>
                     <div class="flex-1 min-w-0">
                       <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-                      <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)</p>
+                      <p class="text-[10px] text-ink/50">
+                        {{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)
+                        <!-- Formation qui n'est plus publiée : à retirer pour pouvoir enregistrer -->
+                        <span v-if="f.statusCode !== 'PUBLISHED'" class="text-coral font-semibold">· {{ f.statusCode }} (remove it to save)</span>
+                      </p>
                     </div>
                     <button type="button" @click="removeFormationFromSection(si, f.id)" class="text-coral font-bold text-sm hover:opacity-80 cursor-pointer flex-shrink-0">
                       &times;
@@ -360,7 +415,7 @@ const handleSubmit = async () => {
           :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
           class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
         >
-          {{ saving ? 'Saving...' : 'Create Learning Path' }}
+          {{ saving ? 'Saving...' : (isEditMode ? 'Update Learning Path' : 'Create Learning Path') }}
         </button>
       </div>
 

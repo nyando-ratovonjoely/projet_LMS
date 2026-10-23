@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+backup_*.sql
+
+uploads/
+config/secrets.yaml

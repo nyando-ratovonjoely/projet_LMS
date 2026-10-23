@@ -1,0 +1,76 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
+###############################################################
+# Tests de l'API Quiz (avec la fausse IA : lms.ai.provider = fake)
+# @trainingId : une formation AVEC des leçons et SANS quiz
+###############################################################
+
+@baseUrl = http://localhost:8080/api
+@trainingId = 2
+
+### 1. Avant la génération : NOT_GENERATED, avec le nombre de questions et la durée prévus
+GET {{baseUrl}}/trainings/{{trainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### 2. Générer (201)
+POST {{baseUrl}}/trainings/{{trainingId}}/quiz/generate
+Cookie: JSESSIONID={{session}}
+
+### 3. Générer à nouveau (400 : déjà généré)
+POST {{baseUrl}}/trainings/{{trainingId}}/quiz/generate
+Cookie: JSESSIONID={{session}}
+
+### 4. Le quiz : GENERATED, avec ses questions et réponses
+GET {{baseUrl}}/trainings/{{trainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### 5. Corriger avec un mauvais nombre de questions (400)
+PUT {{baseUrl}}/trainings/{{trainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "Only one question?", "answers": ["A", "B", "C", "D"], "correctIndex": 0 }
+  ]
+}
+
+### 6. Corriger avec une question incomplète (400 + fieldErrors)
+PUT {{baseUrl}}/trainings/{{trainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "", "answers": ["A", "B"], "correctIndex": 7 }
+  ]
+}
+
+### 7. Valider (200), puis à nouveau (400 : déjà validé)
+PATCH {{baseUrl}}/trainings/{{trainingId}}/quiz/validate
+Cookie: JSESSIONID={{session}}
+
+### 8. Corriger un quiz validé (400)
+PUT {{baseUrl}}/trainings/{{trainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "Test?", "answers": ["A", "B", "C", "D"], "correctIndex": 0 }
+  ]
+}
+
+### 9. Formation inexistante (404)
+GET {{baseUrl}}/trainings/999/quiz
+Cookie: JSESSIONID={{session}}
+
+### 10. Historique du contenu du quiz (mets l'id du quiz, visible au test 4)
+GET {{baseUrl}}/history/QUIZ/1
+Cookie: JSESSIONID={{session}}

@@ -22,6 +22,32 @@ export async function updateExternalTrainer(id, data) {
   return response.data
 }
 
+// Formateurs internes : employés lus dans Salesforce
+
+// Employés actifs de Salesforce pas encore formateurs
+export async function getInternalCandidates() {
+  const response = await api.get('/trainers/internal/candidates')
+  return response.data
+}
+
+// data = { salesforceEmployeeId, specialty }
+export async function createInternalTrainer(data) {
+  const response = await api.post('/trainers/internal', data)
+  return response.data
+}
+
+// data = { specialty } (le reste appartient à Salesforce)
+export async function updateInternalTrainer(id, data) {
+  const response = await api.put(`/trainers/${id}/internal`, data)
+  return response.data
+}
+
+// Fichier Excel de tous les formateurs, reçu comme un fichier binaire (Blob)
+export async function exportTrainers() {
+  const response = await api.get('/trainers/export', { responseType: 'blob' })
+  return response.data
+}
+
 export async function activateTrainer(id) {
   await api.patch(`/trainers/${id}/activate`)
 }

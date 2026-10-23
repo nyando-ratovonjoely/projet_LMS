@@ -1,5 +1,14 @@
+###############################################################
+# Connexion obligatoire : sans cookie de session, l'API répond 401.
+# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
+# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
+# 3. La coller ci-dessous après "@session = "
+###############################################################
+@session = 
+
 ### 1. Créer une entreprise (doit réussir : 201)
 POST http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -17,6 +26,7 @@ Content-Type: application/json
 
 ### 2. Erreur de validation (doit échouer : 400 avec le détail par champ)
 POST http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -27,6 +37,7 @@ Content-Type: application/json
 
 ### 3. Erreur métier : un BRN mauricien pour une entreprise malgache (doit échouer : 400)
 POST http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -38,12 +49,15 @@ Content-Type: application/json
 
 ### 4. Liste des entreprises
 GET http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
 
 ### 5. Historique de l'entreprise (remplace 1 par l'id reçu au test 1)
 GET http://localhost:8080/api/history/COMPANY/3
+Cookie: JSESSIONID={{session}}
 
 ### 6. Modifier l'email, le téléphone et le NIF (doit réussir : 200)
 PUT http://localhost:8080/api/companies/3
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -61,6 +75,7 @@ Content-Type: application/json
 
 ### 7. Renvoyer exactement les mêmes données (aucune nouvelle ligne d'historique)
 PUT http://localhost:8080/api/companies/3
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -78,6 +93,7 @@ Content-Type: application/json
 
 ### 8. Supprimer le STAT (on n'envoie plus que le NIF)
 PUT http://localhost:8080/api/companies/3
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -94,6 +110,7 @@ Content-Type: application/json
 
 ### 9. Entreprise inexistante (doit échouer : 404)
 PUT http://localhost:8080/api/companies/999
+Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -104,31 +121,41 @@ Content-Type: application/json
 
 ### 10. Historique complet
 GET http://localhost:8080/api/history/COMPANY/3
+Cookie: JSESSIONID={{session}}
 
 ### 11. Désactiver l'entreprise (doit réussir : "active": false)
 PATCH http://localhost:8080/api/companies/3/deactivate
+Cookie: JSESSIONID={{session}}
 
 ### 12. Vérifier dans la liste ("active": false)
 GET http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
 
 ### 13. Réactiver l'entreprise (doit réussir : "active": true)
 PATCH http://localhost:8080/api/companies/3/activate
+Cookie: JSESSIONID={{session}}
 
 ### 14. Entreprise inexistante (doit échouer : 404)
 PATCH http://localhost:8080/api/companies/999/deactivate
+Cookie: JSESSIONID={{session}}
 
 ### 15. Historique
 GET http://localhost:8080/api/history/COMPANY/3
+Cookie: JSESSIONID={{session}}
 
 
 ### S1. Désactiver (200)
 PATCH http://localhost:8080/api/companies/3/deactivate
+Cookie: JSESSIONID={{session}}
 
 ### S2. Désactiver à nouveau (400 : déjà désactivée)
 PATCH http://localhost:8080/api/companies/3/deactivate
+Cookie: JSESSIONID={{session}}
 
 ### S3. Réactiver (200)
 PATCH http://localhost:8080/api/companies/3/activate
+Cookie: JSESSIONID={{session}}
 
 ### S4. Historique du contenu : ne doit PAS contenir de changement "active"
 GET http://localhost:8080/api/history/COMPANY/3
+Cookie: JSESSIONID={{session}}

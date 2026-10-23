@@ -1,13 +1,21 @@
 package com.spoonconsulting.lms.controller;
 
 import com.spoonconsulting.lms.dto.trainer.TrainerListDto;
+import com.spoonconsulting.lms.service.TrainerExportService;
 import com.spoonconsulting.lms.service.TrainerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import java.time.LocalDate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.spoonconsulting.lms.dto.trainer.ExternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.TrainerDetailDto;
+import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
+import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
+import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,11 +33,25 @@ import java.util.List;
 public class TrainerController {
 
     private final TrainerService trainerService;
+    private final TrainerExportService trainerExportService;
 
     // GET /api/trainers → liste des formateurs
     @GetMapping
     public List<TrainerListDto> getAll() {
         return trainerService.getAll();
+    }
+
+    // GET /api/trainers/export → fichier Excel de tous les formateurs
+    // (Spring choisit toujours "/export", chemin exact, avant "/{id}" : pas de conflit)
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export() {
+        byte[] file = trainerExportService.exportTrainers();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"trainers-" + LocalDate.now() + ".xlsx\"")
+                .body(file);
     }
 
     // GET /api/trainers/5 → détail du formateur 5
@@ -50,6 +72,26 @@ public class TrainerController {
     public TrainerDetailDto updateExternal(@PathVariable Long id,
                                            @Valid @RequestBody ExternalTrainerRequest request) {
         return trainerService.updateExternal(id, request);
+    }
+
+    // GET /api/trainers/internal/candidates → employés Salesforce actifs pas encore formateurs
+    @GetMapping("/internal/candidates")
+    public List<SalesforceEmployee> getInternalCandidates() {
+        return trainerService.getInternalCandidates();
+    }
+
+    // POST /api/trainers/internal → créer un formateur interne à partir d'un employé Salesforce
+    @PostMapping("/internal")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TrainerDetailDto createInternal(@Valid @RequestBody InternalTrainerRequest request) {
+        return trainerService.createInternal(request);
+    }
+
+    // PUT /api/trainers/5/internal → modifier la spécialité du formateur interne 5
+    @PutMapping("/{id}/internal")
+    public TrainerDetailDto updateInternal(@PathVariable Long id,
+                                           @Valid @RequestBody InternalTrainerUpdateRequest request) {
+        return trainerService.updateInternal(id, request);
     }
 
     // PATCH /api/trainers/5/deactivate → désactiver le formateur 5

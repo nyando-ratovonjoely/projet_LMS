@@ -8,6 +8,7 @@ import com.spoonconsulting.lms.entity.view.ReferenceDataView;
 import com.spoonconsulting.lms.repository.AdminActionHistoryRepository;
 import com.spoonconsulting.lms.repository.AdminActionHistoryViewRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
+import com.spoonconsulting.lms.security.CurrentAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class AuditService {
     private final AdminActionHistoryRepository historyRepository;
     private final AdminActionHistoryViewRepository historyViewRepository;
     private final ReferenceDataViewRepository referenceDataViewRepository;
+    private final CurrentAdminService currentAdminService;
 
     // Création : on enregistre toutes les valeurs de départ
     @Transactional
@@ -62,19 +64,6 @@ public class AuditService {
         }
     }
 
-    // Suppression : on garde la trace des dernières valeurs
-    @Transactional
-    public void logDelete(AuditedEntity entity, Long entityId, Map<String, String> oldValues) {
-        AdminActionHistory history = newHistory("DELETE", entity, entityId);
-        for (String field : oldValues.keySet()) {
-            String value = oldValues.get(field);
-            if (value != null) {
-                history.addFieldChange(field, value, null);
-            }
-        }
-        historyRepository.save(history);
-    }
-
     // Lecture de l'historique d'un élément (via la vue v_admin_action_history)
     @Transactional(readOnly = true)
     public List<HistoryDto> getHistory(AuditedEntity entity, Long entityId) {
@@ -97,7 +86,8 @@ public class AuditService {
                 .findByRefTypeAndCode("actionTypes", actionCode)
                 .orElseThrow(() -> new IllegalStateException("Type d'action inconnu : " + actionCode));
 
-        Long adminId = null; // À remplacer par l'admin connecté (étape authentification)
+        // L'admin connecté (null si l'action ne vient pas d'un admin, ex : tâche au démarrage)
+        Long adminId = currentAdminService.getCurrentAdminId();
 
         return new AdminActionHistory(adminId, actionType.getRefId(), entity.name(), entityId);
     }
