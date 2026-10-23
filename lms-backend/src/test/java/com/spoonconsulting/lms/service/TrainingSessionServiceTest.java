@@ -11,6 +11,8 @@ import com.spoonconsulting.lms.repository.TrainingRepository;
 import com.spoonconsulting.lms.repository.TrainingSessionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.spoonconsulting.lms.entity.view.SessionListView;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,6 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,5 +83,84 @@ class TrainingSessionServiceTest {
 
         // Rien n'a été enregistré
         verify(sessionRepository, never()).save(any());
+    }
+
+    // ---------- STATUTS AUTOMATIQUES (date fixe : 10/11/2026) ----------
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 10);
+    private static final String COMMENT = TrainingSessionService.AUTOMATIC_COMMENT;
+
+    // Une ligne de la vue v_session_list (lenient : une date peut ne pas être lue selon le cas)
+    private SessionListView session(Long id, LocalDate start, LocalDate end) {
+        SessionListView view = mock(SessionListView.class);
+        lenient().when(view.getId()).thenReturn(id);
+        lenient().when(view.getStartDate()).thenReturn(start);
+        lenient().when(view.getEndDate()).thenReturn(end);
+        return view;
+    }
+
+    // Les sessions renvoyées par la vue pour chaque statut
+    private void givenSessions(List<SessionListView> inProgress, List<SessionListView> planned) {
+        when(sessionListViewRepository.findByStatusCode("IN_PROGRESS")).thenReturn(inProgress);
+        when(sessionListViewRepository.findByStatusCode("PLANNED")).thenReturn(planned);
+    }
+
+    // IN_PROGRESS terminée la veille → COMPLETED
+    @Test
+    void autoStatus_inProgressEndedYesterday_isCompleted() {
+        givenSessions(List.of(session(1L, TODAY.minusDays(3), TODAY.minusDays(1))), List.of());
+
+        assertEquals(1, sessionService.updateStatusesFromDates(TODAY));
+        verify(statusHistoryService).changeSessionStatus(1L, "COMPLETED", COMMENT);
+    }
+
+    // IN_PROGRESS qui se termine aujourd'hui → reste IN_PROGRESS jusqu'à demain
+    @Test
+    void autoStatus_inProgressEndingToday_isUnchanged() {
+        givenSessions(List.of(session(1L, TODAY.minusDays(2), TODAY)), List.of());
+
+        assertEquals(0, sessionService.updateStatusesFromDates(TODAY));
+        verify(statusHistoryService, never()).changeSessionStatus(anyLong(), anyString(), anyString());
+    }
+
+    // PLANNED qui commence aujourd'hui → IN_PROGRESS seulement
+    @Test
+    void autoStatus_plannedStartingToday_isInProgressOnly() {
+        givenSessions(List.of(), List.of(session(2L, TODAY, TODAY.plusDays(2))));
+
+        assertEquals(1, sessionService.updateStatusesFromDates(TODAY));
+        verify(statusHistoryService).changeSessionStatus(2L, "IN_PROGRESS", COMMENT);
+        verify(statusHistoryService, never()).changeSessionStatus(2L, "COMPLETED", COMMENT);
+    }
+
+    // PLANNED aux dates entièrement passées → IN_PROGRESS puis COMPLETED (deux lignes, dans l'ordre)
+    @Test
+    void autoStatus_plannedFullyPast_isInProgressThenCompleted() {
+        givenSessions(List.of(), List.of(session(3L, TODAY.minusDays(5), TODAY.minusDays(2))));
+
+        assertEquals(2, sessionService.updateStatusesFromDates(TODAY));
+        InOrder inOrder = inOrder(statusHistoryService);
+        inOrder.verify(statusHistoryService).changeSessionStatus(3L, "IN_PROGRESS", COMMENT);
+        inOrder.verify(statusHistoryService).changeSessionStatus(3L, "COMPLETED", COMMENT);
+    }
+
+    // PLANNED dans le futur → aucun changement
+    @Test
+    void autoStatus_plannedInFuture_isUnchanged() {
+        givenSessions(List.of(), List.of(session(4L, TODAY.plusDays(1), TODAY.plusDays(3))));
+
+        assertEquals(0, sessionService.updateStatusesFromDates(TODAY));
+        verify(statusHistoryService, never()).changeSessionStatus(anyLong(), anyString(), anyString());
+    }
+
+    // Plusieurs sessions : le nombre de changements renvoyé est juste (1 + 2 + 0)
+    @Test
+    void autoStatus_mixedSessions_returnsTotalNumberOfChanges() {
+        givenSessions(
+                List.of(session(1L, TODAY.minusDays(3), TODAY.minusDays(1))),
+                List.of(session(3L, TODAY.minusDays(5), TODAY.minusDays(2)),
+                        session(4L, TODAY.plusDays(1), TODAY.plusDays(3))));
+
+        assertEquals(3, sessionService.updateStatusesFromDates(TODAY));
     }
 }
