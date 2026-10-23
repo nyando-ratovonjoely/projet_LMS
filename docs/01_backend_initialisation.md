@@ -45,6 +45,8 @@ Vue.js ← Controller ← Service (Entity → DTO) ← Repository ← PostgreSQL
 | **Lombok** | Générer automatiquement getters, setters, constructeurs (moins de code) |
 | **DevTools** | Redémarrer automatiquement l'application pendant le développement |
 
+**Ajoutées ensuite :** Spring Security + client OAuth2 (`spring-boot-starter-security-oauth2-client`, étape 13), **Apache POI** 5.5.1 (Excel) et **OpenPDF** 2.0.5 (PDF, dernière version compatible Java 17) (étape 15).
+
 ---
 
 ## 1.4 Configuration : `application.yaml`

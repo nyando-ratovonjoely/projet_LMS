@@ -178,6 +178,10 @@ Une seule requête fournit tout ce que la liste affiche, y compris le contenu d�
 
 ---
 
+**Export Excel des sessions à venir :** `GET /api/sessions/export` (`SessionExportService`), voir l'**étape 15**.
+
+---
+
 ## 9.9 Tests (`requests/sessions.http`)
 
 Le fichier utilise des **variables** (`@trainingId`, `@virtualModeId`, `@roomMU`…) : les ids ne sont à changer qu'à un endroit.

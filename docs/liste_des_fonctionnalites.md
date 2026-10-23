@@ -18,7 +18,6 @@
 - ✅ Modifier une entreprise
 - ✅ Désactiver / réactiver une entreprise
 - ✅ Voir l'historique des modifications d'une entreprise
-- ⬜ Exporter la liste (CSV)
 
 ## 3. Formateurs
 - ✅ Lister les formateurs (recherche, filtres, KPI)
@@ -26,7 +25,7 @@
 - ✅ Modifier un formateur externe
 - ✅ Désactiver / réactiver un formateur
 - ✅ Voir l'historique des modifications d'un formateur
-- ⬜ Exporter la liste (CSV)
+- ✅ Exporter la liste en Excel
 - ✅ Ajouter un formateur interne depuis Salesforce (et modifier sa spécialité)
 
 ## 4. Formations
@@ -41,7 +40,7 @@
 - ✅ Affecter / retirer des formateurs
 - ✅ Voir l'historique des affectations de formateurs
 - ⬜ Voir l'historique des modifications et des statuts
-- ⬜ Exporter le catalogue (CSV)
+- ✅ Exporter la fiche d'une formation en PDF
 - ✅ Joindre de vrais PDF aux leçons, et les afficher dans la fiche de la formation
 
 ## 5. Quiz IA
@@ -70,7 +69,7 @@
 - ✅ Replanifier une session annulée
 - ⬜ Passage automatique en cours puis terminée selon les dates
 - ⬜ Voir l'historique des modifications et des statuts
-- ⬜ Exporter la liste (CSV)
+- ✅ Exporter les sessions à venir en Excel
 - ⬜ Empêcher qu'un formateur soit sur deux sessions en même temps
 
 ## 8. Authentification

@@ -19,6 +19,7 @@ Chaque étape est documentée en **deux fichiers** : backend et frontend.
 | 12. Import des PDF (et quiz à partir des PDF) | `12_backend_import_pdf.md` | `12_frontend_import_pdf.md` |
 | 13. Connexion de l'admin avec Salesforce | `13_backend_connexion_salesforce.md` | `13_frontend_connexion_salesforce.md` |
 | 14. Formateurs internes avec Salesforce | `14_backend_formateurs_internes.md` | `14_frontend_formateurs_internes.md` |
+| 15. Exports (formateurs en Excel, fiche de formation en PDF, sessions à venir en Excel) | `15_backend_exports.md` | `15_frontend_exports.md` |
 
 **Remarque :** les étapes 2 à 6 ont été écrites avant la refonte des statuts (étape 7), puis mises à jour.
 Lire l'étape 7 pour comprendre l'historique des statuts utilisé partout.
