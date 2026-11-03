@@ -88,6 +88,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - Entreprise / formateur : ACTIVE ⇄ INACTIVE.
 - Session : PLANNED → IN_PROGRESS → COMPLETED ; PLANNED / IN_PROGRESS → CANCELLED (motif
   obligatoire dans `comment`) ; CANCELLED → PLANNED (replanification), autant de fois que voulu.
+- Les passages PLANNED → IN_PROGRESS → COMPLETED sont **automatiques** (dates), commentaire « Automatic update (dates) », sans admin.
 - Quiz : NOT_GENERATED (pas de ligne) → GENERATED → VALIDATED (définitif).
 
 ## Modules particuliers
@@ -133,10 +134,11 @@ archivage), sessions (création, liste, modification, annulation, replanificatio
 **quiz IA** (fausse IA + Gemini, à partir des PDF), **connexion de l'admin avec Salesforce**,
 `admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions à venir en Excel).
 
-Reste à faire : écarts avec le cahier des charges (onglet Sessions de la page détail, fiche détaillée d'un
-formateur avec ses formations), affichage des historiques manquants, finalisation (données de démo, tests,
-revue, vidéo).
-En attente : statuts automatiques des sessions (IN_PROGRESS / COMPLETED selon les dates).
+Fait aussi : **statuts automatiques des sessions** (`SessionStatusScheduler`, chaque nuit et au démarrage),
+**fiche détaillée d'un formateur** (`GET /api/trainers/{id}/profile`, page `/trainers/:id`).
+
+Reste à faire : onglet Sessions de la page détail d'une formation (EF-3.6), historique des actions (EF-6.2),
+finalisation (données de démo, tests, revue, vidéo).
 
 ## Conventions de code
 - Commentaires en français, méthodes courtes, boucles `for` simples (éviter les streams complexes).

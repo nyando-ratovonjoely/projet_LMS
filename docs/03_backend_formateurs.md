@@ -203,7 +203,37 @@ Les **sous-requêtes** `(SELECT id FROM ... WHERE code = ...)` évitent de devin
 
 ---
 
+
+## 3.10 bis La fiche détaillée d'un formateur (EF-2.5)
+
+**Adresse :** `GET /api/trainers/{id}/profile` → `TrainerProfileDto` (404 si le formateur n'existe pas) :
+
+```java
+public record TrainerProfileDto(
+        TrainerListDto trainer,          // informations, statut, type, pays, entreprise (vue v_trainer_list)
+        List<TrainingListDto> trainings, // ses formations (vue v_training_list), triées par titre
+        List<SessionListDto> sessions    // ses sessions (vue v_session_list), date de début décroissante
+) {}
+```
+
+| Élément | Rôle |
+|---|---|
+| `TrainerService.getProfile(id)` | lit le formateur dans la vue, puis les ids de ses formations et de ses sessions, puis leurs lignes dans les vues |
+| `TrainingRepository.findIdsByTrainerId` | JPQL sur `Training.trainerIds` (table `training_trainer`) |
+| `TrainingSessionRepository.findIdsByTrainerId` | JPQL sur `TrainingSession.trainerIds` (table `session_trainer`) |
+| `TrainingListViewRepository.findByIdInOrderByTitleAsc`, `SessionListViewRepository.findByIdInOrderByStartDateDesc` | lignes des vues, triées par la base |
+
+**Réutilisation :** les DTO de liste existants (`TrainerListDto`, `TrainingListDto`, `SessionListDto`) ; les vues **ne sont pas modifiées**.
+
+**Deux niveaux d'affectation :** les *formations* viennent de l'affectation au niveau de la formation, les *sessions* de l'affectation au niveau de la session. Un formateur peut animer une session d'une formation sans être affecté à la formation elle-même (EF-7.2 : affectation à une session indépendante de celle de la formation).
+
+**Tests :** `TrainerServiceTest` (formateur inexistant → 404 ; 2 formations triées par titre et 1 session) ; `trainers.http` (PROFILE, PROFILE-404).
+
+---
+
 ## 3.11 Questions possibles du jury
+
+**Que montre la fiche d'un formateur ?** Ses informations, son statut, ses formations et ses sessions, en un seul appel (`/profile`), à partir des vues existantes.
 
 **Quelle différence entre formateur interne et externe dans la base ?** Même table `trainer`, différenciée par `trainer_type_id`. L'interne a un `salesforce_employee_id`, l'externe un `company_id`. Le service contrôle ces règles.
 

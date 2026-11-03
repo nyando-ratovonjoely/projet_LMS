@@ -44,7 +44,7 @@ Les fichiers sont **générés par le backend**, puis téléchargés par le fron
 | Largeur | `autoSizeColumn`, avec une largeur maximale pour les longs textes |
 
 ### Sessions à venir (`SessionExportService`)
-- **Sessions** : statut **PLANNED** ou **IN_PROGRESS**, **et** date de fin **≥ aujourd'hui** (évite d'exporter une session aux dates passées restée PLANNED) ; triées par date de début puis titre.
+- **Sessions** : statut **PLANNED** ou **IN_PROGRESS**, **et** date de fin **≥ aujourd'hui** (garantit qu'aucune session terminée n'est exportée avant le passage de la tâche planifiée) ; triées par date de début puis titre.
 - **Aucun filtre** de la page : toujours toutes les sessions à venir.
 - **Repository** : `findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc` (méthode dérivée sur la vue `v_session_list`).
 - **10 colonnes** : Training, Start date, End date, Delivery mode, Country, Room, Meeting link, Trainers (les `|` de `trainer_names` remplacés par des virgules), Seats, Status.
@@ -92,4 +92,4 @@ Les fichiers sont **générés par le backend**, puis téléchargés par le fron
 
 **Pourquoi OpenPDF 2.0.5 et pas la dernière version ?** Les versions récentes exigent Java 21 ; le projet est en Java 17.
 
-**Pourquoi « date de fin ≥ aujourd'hui » pour les sessions à venir ?** Le passage automatique des statuts n'étant pas développé, une session aux dates passées peut rester PLANNED : ce critère l'exclut.
+**Pourquoi « date de fin ≥ aujourd'hui » pour les sessions à venir ?** Une session ne passe en COMPLETED qu'au passage de la tâche planifiée (la nuit ou au démarrage) : ce critère garantit qu'aucune session terminée n'est exportée entre-temps.

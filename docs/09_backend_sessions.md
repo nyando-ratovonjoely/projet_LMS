@@ -106,7 +106,38 @@ COMPLETED
 | `changeSessionStatus(id, code, comment)` | ajoute une ligne avec commentaire (motif) |
 | `getSessionStatusCode(id)` | statut actuel (dernière ligne) |
 
-Le passage **IN_PROGRESS → COMPLETED** n'est pas encore géré (boutons ou passage automatique selon les dates : à décider).
+Les passages **PLANNED → IN_PROGRESS → COMPLETED** sont **automatiques**, selon les dates (voir 9.5 bis).
+
+### 9.5 bis Les statuts automatiques (selon les dates)
+
+| Situation | Nouveau statut |
+|---|---|
+| PLANNED dont la date de début est arrivée (`startDate ≤ aujourd'hui`) | **IN_PROGRESS** |
+| IN_PROGRESS dont la date de fin est passée (`endDate < aujourd'hui`) | **COMPLETED** |
+| PLANNED dont les deux dates sont passées (serveur éteint plusieurs jours) | **IN_PROGRESS** puis **COMPLETED** (deux lignes) |
+| CANCELLED ou COMPLETED | ne change **jamais** |
+
+Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
+
+| Élément | Rôle |
+|---|---|
+| `TrainingSessionService.updateStatusesFromDates(LocalDate today)` | **les règles** : d'abord les IN_PROGRESS terminées, puis les PLANNED commencées (cet ordre évite de relire une session qui vient de changer) ; renvoie le nombre de changements ; petites méthodes privées `hasStarted`, `isFinished`, `complete` |
+| `service/SessionStatusScheduler` | **le moment** : `@Scheduled(cron = "0 5 0 * * *")` (chaque nuit à 00:05) et `@EventListener(ApplicationReadyEvent.class)` (au démarrage, pour rattraper les jours où le serveur était éteint) ; journal `Automatic session statuses: N change(s)` ; une erreur est journalisée sans arrêter l'application |
+| `LmsBackendApplication` | `@EnableScheduling` |
+| `SessionListViewRepository.findByStatusCode` | les sessions d'un statut, lues dans la vue |
+
+| Point | Explication |
+|---|---|
+| Historique | chaque changement ajoute une ligne avec le commentaire **« Automatic update (dates) »** et **sans admin** (`admin_id` vide : c'est le système) |
+| Deux changements au même instant | la vue `v_session_current_status` trie par `changed_at DESC, id DESC` : le dernier enregistré (COMPLETED) est bien le statut actuel ; aucune migration nécessaire |
+| La date est passée en paramètre | les règles se testent avec une date fixe, sans attendre minuit |
+| Fuseau horaire | `LocalDate.now()` et le cron utilisent l'heure du serveur ; en production : `zone = "Indian/Mauritius"` |
+| Conséquences | une session en cours n'est plus modifiable (règle existante) ; une session replanifiée aux dates passées change de statut au prochain passage : modifier ses dates juste après la replanification |
+
+**Tests unitaires** (dans `TrainingSessionServiceTest`, date fixe du 10/11/2026) : IN_PROGRESS terminée la veille → COMPLETED ; terminée aujourd'hui → aucun changement ; PLANNED qui commence aujourd'hui → IN_PROGRESS ; PLANNED aux dates passées → IN_PROGRESS puis COMPLETED (`InOrder`) ; PLANNED future → aucun changement ; nombre de changements juste.
+
+**Test manuel :** modifier les dates d'une session en base, redémarrer le backend, lire la ligne `Automatic session statuses` dans la console.
+
 
 ---
 
@@ -208,6 +239,10 @@ ORDER BY h.changed_at;
 ---
 
 ## 9.10 Questions possibles du jury
+
+**Comment les sessions passent-elles en cours puis terminées ?** Automatiquement : une tâche planifiée applique les règles chaque nuit et au démarrage. Chaque changement est tracé, avec le commentaire « Automatic update (dates) ».
+
+**Pourquoi séparer les règles et la tâche planifiée ?** Les règles sont dans le service et reçoivent la date en paramètre : on les teste sans attendre minuit. Le planificateur décide seulement du moment.
 
 **Pourquoi une table `room` plutôt qu'un champ texte ?** Les salles sont des données de l'entreprise, réutilisées par toutes les sessions : une table évite les fautes de frappe, permet de vérifier qu'une salle appartient au pays choisi et de contrôler sa capacité.
 
