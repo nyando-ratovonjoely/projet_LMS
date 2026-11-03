@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
@@ -9,6 +9,7 @@ import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getHistory } from '../../services/historyService'
 import { getQuiz, generateQuiz } from '../../services/quizService'
 import { fileLink } from '../../services/fileService'
+import { getSessions } from '../../services/sessionService'
 
 const route = useRoute()
 const router = useRouter()
@@ -75,12 +76,66 @@ const formatDate = (date) => new Date(date).toLocaleDateString()
 const tabs = computed(() => [
   { id: 'overview', label: 'Overview' },
   { id: 'modules', label: 'Modules', count: formation.value.modules.length },
-  { id: 'sessions', label: 'Sessions' },
+  { id: 'sessions', label: 'Sessions', count: sessionsLoaded.value ? sessions.value.length : undefined },
   { id: 'trainers', label: 'Trainers', count: assignedTrainers.value.length },
   { id: 'quiz', label: 'Quiz' }
 ])
 
 const activeTab = ref('overview')
+
+// ----- Onglet Sessions (chargé à la première ouverture) -----
+const sessions = ref([])          // sessions de cette formation
+const sessionsLoaded = ref(false)
+const loadingSessions = ref(false)
+
+// Toutes les sessions (GET /api/sessions), puis seulement celles de cette formation,
+// les plus récentes et à venir en premier
+const loadSessions = async () => {
+  loadingSessions.value = true
+  try {
+    const all = await getSessions()
+    sessions.value = all
+      .filter(s => s.trainingId === formation.value.id)
+      .sort((a, b) => b.startDate.localeCompare(a.startDate))
+    sessionsLoaded.value = true
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    loadingSessions.value = false
+  }
+}
+
+watch(activeTab, (tab) => {
+  if (tab === 'sessions' && !sessionsLoaded.value && !loadingSessions.value) loadSessions()
+})
+
+// Résumé : à venir (PLANNED ou IN_PROGRESS), terminées, annulées
+const upcomingSessionCount = computed(() =>
+  sessions.value.filter(s => s.statusCode === 'PLANNED' || s.statusCode === 'IN_PROGRESS').length)
+const completedSessionCount = computed(() => sessions.value.filter(s => s.statusCode === 'COMPLETED').length)
+const cancelledSessionCount = computed(() => sessions.value.filter(s => s.statusCode === 'CANCELLED').length)
+
+// Durée en jours, début et fin compris (dates "AAAA-MM-JJ")
+const sessionDays = (session) =>
+  Math.round((new Date(session.endDate) - new Date(session.startDate)) / 86400000) + 1
+
+// Lieu : salle et pays, ou "Online"
+const sessionPlace = (session) => {
+  const parts = [session.roomName, session.countryName].filter(Boolean)
+  return parts.length ? parts.join(', ') : 'Online'
+}
+
+// Formateurs : séparés par "|" dans l'API, affichés séparés par des virgules
+const sessionTrainers = (session) =>
+  session.trainerNames ? session.trainerNames.split('|').join(', ') : 'No trainer assigned'
+
+// Couleur du badge (comme dans la liste des sessions)
+const sessionStatusClass = (code) => ({
+  'bg-gold/15 text-gold-dark border-gold/30': code === 'PLANNED',
+  'bg-primary/10 text-primary border-primary/30': code === 'IN_PROGRESS',
+  'bg-ink/10 text-ink/60 border-ink/20': code === 'COMPLETED',
+  'bg-coral/10 text-coral border-coral/30': code === 'CANCELLED'
+})
 
 // ----- Publication -----
 const publish = async () => {
@@ -519,9 +574,84 @@ const exportPdf = async () => {
           </div>
         </div>
 
-        <!-- ===================== SESSIONS (pas encore branché) ===================== -->
-        <div v-else-if="activeTab === 'sessions'" class="bg-white p-10 rounded-xl border border-mist text-center">
-          <p class="text-sm text-ink/50">Session management will be available soon.</p>
+        <!-- ===================== SESSIONS ===================== -->
+        <div v-else-if="activeTab === 'sessions'" class="space-y-4">
+
+          <!-- Résumé + bouton de création (formation publiée seulement) -->
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-6">
+              <div>
+                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Upcoming</p>
+                <p class="text-lg font-extrabold text-primary">{{ upcomingSessionCount }}</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Completed</p>
+                <p class="text-lg font-extrabold text-primary-dark">{{ completedSessionCount }}</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Cancelled</p>
+                <p class="text-lg font-extrabold text-coral">{{ cancelledSessionCount }}</p>
+              </div>
+            </div>
+            <RouterLink
+              v-if="statusCode === 'PUBLISHED'"
+              :to="`/sessions/new?trainingId=${formation.id}`"
+              class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto"
+            >
+              <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Plan a Session
+            </RouterLink>
+            <p v-else class="text-xs text-gold-dark font-semibold">Sessions can only be planned for a published training.</p>
+          </div>
+
+          <p v-if="loadingSessions" class="text-xs text-ink/40">Loading sessions...</p>
+          <div v-else-if="sessionsLoaded && sessions.length === 0" class="bg-white p-10 rounded-xl border border-mist text-center">
+            <p class="text-sm text-ink/50">No session planned for this training yet.</p>
+          </div>
+
+          <!-- Une carte par session -->
+          <div v-else-if="sessionsLoaded" class="bg-white rounded-xl border border-mist shadow-xs divide-y divide-mist">
+            <div v-for="session in sessions" :key="session.id" class="p-5 space-y-2">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-primary-dark">
+                    {{ formatDate(session.startDate) }} → {{ formatDate(session.endDate) }}
+                    <span class="text-ink/50 font-medium">· {{ sessionDays(session) }} day(s)</span>
+                  </p>
+                  <p class="text-[11px] text-ink/50">
+                    {{ session.deliveryModeLabel }} · {{ sessionPlace(session) }}
+                    <span v-if="session.maxParticipants"> · {{ session.maxParticipants }} seats</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-3 flex-shrink-0">
+                  <span :class="sessionStatusClass(session.statusCode)" class="px-2.5 py-1 rounded-full text-[10px] font-bold border">
+                    {{ session.statusLabel }}
+                  </span>
+                  <RouterLink
+                    v-if="session.statusCode === 'PLANNED'"
+                    :to="`/sessions/${session.id}/edit`"
+                    class="text-primary font-semibold text-xs hover:underline cursor-pointer"
+                  >
+                    Edit
+                  </RouterLink>
+                </div>
+              </div>
+
+              <p class="text-[11px] text-ink/70">
+                <span class="font-bold text-ink/50 uppercase tracking-wider text-[10px]">Trainers:</span>
+                {{ sessionTrainers(session) }}
+              </p>
+
+              <a v-if="session.meetingLink" :href="session.meetingLink" target="_blank" rel="noopener" class="text-xs font-medium text-primary hover:underline break-all inline-block">
+                {{ session.meetingLink }}
+              </a>
+
+              <div v-if="session.statusCode === 'CANCELLED' && session.statusComment" class="bg-coral/5 border border-coral/20 rounded-lg p-3">
+                <p class="text-[10px] font-bold text-coral uppercase tracking-wider">Cancellation Reason</p>
+                <p class="text-xs text-ink/80 mt-0.5">{{ session.statusComment }}</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- ===================== TRAINERS (AFFECTATION) ===================== -->

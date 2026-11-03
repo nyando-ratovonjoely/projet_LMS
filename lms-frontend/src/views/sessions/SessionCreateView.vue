@@ -55,6 +55,9 @@ onMounted(async () => {
       const session = await getSession(route.params.id)
       fillForm(session)
       selectedFormation.value = await getTraining(session.trainingId)
+    } else if (route.query.trainingId) {
+      // Venue de la page d'une formation (/sessions/new?trainingId=5) : formation déjà choisie
+      await selectFormation(Number(route.query.trainingId))
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
