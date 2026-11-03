@@ -114,9 +114,9 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - Tests manuels en **fenêtre de navigation privée** ; toujours `localhost` (jamais `127.0.0.1`).
 
 ### Exports (docs étape 15)
-- `GET /api/trainers/export` (Excel, tous les formateurs, vue `v_trainer_list`) ;
-  `GET /api/trainings/{id}/export/pdf` (fiche PDF) ; `GET /api/sessions/export` (Excel, PLANNED + IN_PROGRESS
-  dont la date de fin ≥ aujourd'hui, vue `v_session_list`). Vues non modifiées ; les exports ne suivent pas les filtres.
+- `POST /api/trainers/export` et `POST /api/sessions/export` (Excel) : le corps contient les **ids des lignes
+  affichées** (filtres appliqués), le fichier respecte leur ordre ; `GET /api/trainings/{id}/export/pdf` (fiche PDF).
+  Vues non modifiées.
 - Frontend : `responseType: 'blob'` + lien `<a download>` temporaire ; nom du fichier construit côté frontend.
 
 ### Formateurs internes (docs étape 14)
@@ -132,13 +132,12 @@ catalogue, modification, publication, archivage, duplication, détail, affectati
 **PDF importés et aperçu**), learning paths (création, liste, **modification**, publication,
 archivage), sessions (création, liste, modification, annulation, replanification), dashboard,
 **quiz IA** (fausse IA + Gemini, à partir des PDF), **connexion de l'admin avec Salesforce**,
-`admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions à venir en Excel).
+`admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions en Excel ; les exports Excel suivent les filtres), **onglet Sessions** de la page détail.
 
 Fait aussi : **statuts automatiques des sessions** (`SessionStatusScheduler`, chaque nuit et au démarrage),
 **fiche détaillée d'un formateur** (`GET /api/trainers/{id}/profile`, page `/trainers/:id`).
 
-Reste à faire : onglet Sessions de la page détail d'une formation (EF-3.6), historique des actions (EF-6.2),
-finalisation (données de démo, tests, revue, vidéo).
+Reste à faire : historique des actions (EF-6.2), finalisation (données de démo, tests, revue, vidéo).
 
 ## Conventions de code
 - Commentaires en français, méthodes courtes, boucles `for` simples (éviter les streams complexes).

@@ -132,7 +132,7 @@ Les dates `"AAAA-MM-JJ"` se comparent directement comme du texte : dans ce forma
 
 Après une replanification, le dernier statut n'a plus de commentaire : le motif disparaît de la carte, mais reste dans l'historique des statuts.
 
-**Export to Excel** (en-tête de la page) : télécharge les sessions à venir (voir l'**étape 15**).
+**Export to Excel** (en-tête de la page) : télécharge **exactement les sessions affichées** (filtres appliqués), voir l'**étape 15**.
 
 ---
 

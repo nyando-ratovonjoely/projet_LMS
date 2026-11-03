@@ -84,7 +84,7 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 | Fonction | Rôle |
 |---|---|
 | `resetFilters()` | Remet les filtres par défaut |
-| Export to Excel | télécharge la liste de tous les formateurs (étape 15) |
+| Export to Excel | télécharge exactement les formateurs affichés, filtres appliqués (étape 15) |
 | `toggleStatus(trainer)` | `deactivateTrainer` ou `activateTrainer`, puis **recharge** la liste |
 | `openHistory` / `closeHistory` | Ouvre / ferme la fenêtre d'historique (`HistoryTable` avec `entity="TRAINER"`) |
 | `historyLabels` | Noms lisibles : `firstName` → « First Name », `companyId` → « Company »… |

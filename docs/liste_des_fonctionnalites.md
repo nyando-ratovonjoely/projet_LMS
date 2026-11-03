@@ -26,7 +26,7 @@
 - ✅ Désactiver / réactiver un formateur
 - ✅ Voir l'historique des modifications d'un formateur
 - ✅ Voir la fiche détaillée d'un formateur (informations, statut, formations, sessions)
-- ✅ Exporter la liste en Excel
+- ✅ Exporter les formateurs affichés en Excel (filtres appliqués)
 - ✅ Ajouter un formateur interne depuis Salesforce (et modifier sa spécialité)
 
 ## 4. Formations
@@ -41,6 +41,7 @@
 - ✅ Affecter / retirer des formateurs
 - ✅ Voir l'historique des affectations de formateurs
 - ⬜ Voir l'historique des modifications et des statuts
+- ✅ Voir les sessions d'une formation (onglet Sessions) et en planifier une
 - ✅ Exporter la fiche d'une formation en PDF
 - ✅ Joindre de vrais PDF aux leçons, et les afficher dans la fiche de la formation
 
@@ -70,7 +71,7 @@
 - ✅ Replanifier une session annulée
 - ✅ Passage automatique en cours puis terminée selon les dates
 - ⬜ Voir l'historique des modifications et des statuts
-- ✅ Exporter les sessions à venir en Excel
+- ✅ Exporter les sessions affichées en Excel (filtres appliqués)
 - ⬜ Empêcher qu'un formateur soit sur deux sessions en même temps
 
 ## 8. Authentification

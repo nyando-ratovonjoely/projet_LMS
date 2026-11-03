@@ -160,9 +160,9 @@
 
 ## Exports
 
-1. L'export des **formateurs** contient **tous** les formateurs (internes et externes, actifs et inactifs), triés par nom ; un interne a « Spoon Consulting » comme entreprise.
-2. L'export des **sessions à venir** contient les sessions **planifiées ou en cours** dont la **date de fin n'est pas passée**, triées par date de début.
-3. Les exports **ne suivent pas les filtres** de la page.
+1. Les exports Excel (**formateurs**, **sessions**) contiennent **exactement les lignes affichées** dans la liste, **filtres appliqués**, dans le même ordre.
+2. Un formateur interne a « Spoon Consulting » comme entreprise dans l'export.
+3. Il n'y a rien à exporter quand la liste affichée est vide.
 4. La **fiche PDF** d'une formation reprend toutes ses informations, sa structure, ses formateurs et l'état de son quiz (sans les questions).
 5. Les exports sont réservés aux **admins connectés**.
 

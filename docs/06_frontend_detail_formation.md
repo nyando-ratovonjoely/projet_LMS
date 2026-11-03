@@ -11,7 +11,7 @@ Afficher **toute une formation** avec les vraies données de la base, la **publi
 | **Overview** | branché : mode, niveau, fournisseur, places, public cible, outline, outcomes, compétences |
 | **Modules** | branché : modules, leçons (type, durée), pièces jointes ; **aperçu des PDF** dans la page (étape 12) |
 | **Trainers** | branché : affectation, retrait, historique des affectations |
-| **Sessions** | **pas encore branché** : message « Session management will be available soon » |
+| **Sessions** | branché (EF-3.6) : les sessions de la formation, résumé, « Plan a Session » (voir 6.6 bis) |
 | **Quiz** | branché à l'**étape 11** : état du quiz, génération, relecture, validation |
 
 ## 6.2 Fichiers
@@ -79,7 +79,7 @@ Mode, niveau, fournisseur, places, public cible (badges), outline, outcomes, tab
 - **Lien** → cliquable (`target="_blank"`, nouvel onglet). **PDF importé** → ouvre une **fenêtre d'aperçu** (étape 12). **Ancien fichier** (sans `fileUrl`) → nom + extension, non cliquable.
 
 ### Sessions
-Message « bientôt disponible » : module non encore développé.
+Voir **6.6 bis**.
 
 ### Quiz
 Voir l'**étape 11** : NOT_GENERATED (valeurs prévues + génération), GENERATED (relecture), VALIDATED (consultation).
@@ -97,6 +97,23 @@ Voir l'**étape 11** : NOT_GENERATED (valeurs prévues + génération), GENERATE
 | `removeTrainer(id)` | `unassignTrainer` → `loadFormation` (+ historique s'il est affiché) |
 
 En cas de refus (règle métier), le message du backend s'affiche en haut de la page.
+
+## 6.6 bis L'onglet Sessions (EF-3.6)
+
+**Aucune modification du backend :** l'onglet réutilise `GET /api/sessions` (`getSessions()`) et garde les sessions dont `trainingId` est celui de la formation, triées par **date de début décroissante**.
+
+| Élément | Comportement |
+|---|---|
+| Chargement | à la **première ouverture** de l'onglet (`watch` sur `activeTab`) ; « Loading sessions... » |
+| Compteur | « Sessions (N) » une fois les sessions chargées |
+| Résumé | Upcoming (PLANNED ou IN_PROGRESS), Completed, Cancelled |
+| **Plan a Session** | seulement si la formation est **PUBLISHED** ; ouvre `/sessions/new?trainingId=<id>` : le formulaire **présélectionne la formation** (3 lignes ajoutées à `SessionCreateView.vue`, qui réutilisent `selectFormation`) ; sinon : « Sessions can only be planned for a published training. » |
+| Une carte | dates et durée, badge de statut (mêmes couleurs que la liste des sessions), mode, lieu (salle et pays, ou « Online »), places, formateurs (ou « No trainer assigned »), lien de réunion, motif d'annulation, *Edit* seulement si PLANNED |
+| Aucune session | « No session planned for this training yet. » |
+
+**Choix de simplicité :** filtrer dans le navigateur la liste de toutes les sessions évite une nouvelle adresse d'API ; sans effet visible avec quelques centaines de sessions.
+
+---
 
 ## 6.7 L'historique des affectations (bouton)
 
@@ -142,6 +159,8 @@ En cas de refus (règle métier), le message du backend s'affiche en haut de la 
 7. **Remove** → « Removed — Hery Andria » apparaît en haut.
 
 ## 6.10 Questions possibles du jury
+
+**D'où viennent les sessions de l'onglet Sessions ?** De la liste des sessions existante (`GET /api/sessions`), filtrée sur la formation : aucune adresse supplémentaire n'a été nécessaire.
 
 **Pourquoi charger les listes de référence avant la formation ?** Pour que tous les libellés soient disponibles dès l'affichage : la formation ne contient que des ids.
 

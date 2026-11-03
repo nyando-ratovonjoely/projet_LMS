@@ -209,7 +209,7 @@ Une seule requête fournit tout ce que la liste affiche, y compris le contenu d�
 
 ---
 
-**Export Excel des sessions à venir :** `GET /api/sessions/export` (`SessionExportService`), voir l'**étape 15**.
+**Export Excel des sessions :** `POST /api/sessions/export` avec les ids des sessions affichées (`SessionExportService`), voir l'**étape 15**.
 
 ---
 
