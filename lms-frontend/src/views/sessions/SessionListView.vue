@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
-import { getSessions, cancelSession, replanSession, exportUpcomingSessions } from '../../services/sessionService'
+import { getSessions, cancelSession, replanSession, exportSessions } from '../../services/sessionService'
 
 // ----- Données venant de l'API -----
 const sessions = ref([])
@@ -139,23 +139,29 @@ const replan = async (session) => {
 
 const canReplan = (session) => session.statusCode === 'CANCELLED'
 
-// ----- Export Excel des sessions à venir -----
+// ----- Export Excel des sessions affichées (avec les filtres) -----
 const exporting = ref(false)
 
-// Nom du fichier avec la date locale du jour, ex : upcoming-sessions-2026-10-23.xlsx
+// Nom du fichier avec la date locale du jour, ex : sessions-2026-10-23.xlsx
 const exportFileName = () => {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
-  return `upcoming-sessions-${now.getFullYear()}-${month}-${day}.xlsx`
+  return `sessions-${now.getFullYear()}-${month}-${day}.xlsx`
 }
 
-// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+// Texte d'aide du bouton
+const exportTitle = computed(() => filteredSessions.value.length === 0
+  ? 'No row to export'
+  : `Exports the ${filteredSessions.value.length} rows currently displayed`)
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend.
+// On envoie les ids de la liste affichée (même liste que le v-for), dans l'ordre de l'écran.
 const exportToExcel = async () => {
   errorMessage.value = ''
   exporting.value = true
   try {
-    const blob = await exportUpcomingSessions()
+    const blob = await exportSessions(filteredSessions.value.map(s => s.id))
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -191,11 +197,12 @@ const exportToExcel = async () => {
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- Export Excel des sessions à venir (bouton secondaire) -->
+        <!-- Export Excel des sessions affichées (bouton secondaire) -->
         <button
           type="button"
           @click="exportToExcel"
-          :disabled="exporting"
+          :disabled="exporting || filteredSessions.length === 0"
+          :title="exportTitle"
           class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>

@@ -366,12 +366,16 @@ Content-Type: application/json
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
 Cookie: JSESSIONID={{session}}
 
-### EXPORT. Fichier Excel des sessions à venir (200)
+### EXPORT. Fichier Excel des sessions demandées (200)
 # REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
 # on vérifie ici seulement le statut 200 et les en-têtes Content-Type / Content-Disposition.
 # Le vrai test se fait dans le navigateur (Session List → Export to Excel).
-GET {{baseUrl}}/sessions/export
+# Corps : les ids des sessions affichées dans la liste, dans l'ordre voulu (un id inconnu est ignoré)
+POST {{baseUrl}}/sessions/export
 Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+[3, 1, 2]
 
 
 ###############################################################

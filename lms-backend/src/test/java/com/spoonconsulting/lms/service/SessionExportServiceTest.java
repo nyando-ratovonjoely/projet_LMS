@@ -20,7 +20,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 // Tests de l'export Excel des sessions, SANS base (le repository est mocké) :
@@ -28,19 +27,19 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SessionExportServiceTest {
 
-    private static final LocalDate TODAY = LocalDate.of(2026, 10, 23);
-    private static final List<String> UPCOMING_STATUSES = List.of("PLANNED", "IN_PROGRESS");
+    private static final LocalDate START = LocalDate.of(2026, 11, 20);
 
     @Mock private SessionListViewRepository sessionListViewRepository;
 
     @InjectMocks private SessionExportService sessionExportService;
 
     // Une ligne de la vue v_session_list (l'entité n'a que des getters : on la mocke)
-    private SessionListView session(String title, LocalDate start, String trainers, String statusLabel) {
+    private SessionListView session(Long id, String title, String trainers, String statusLabel) {
         SessionListView view = mock(SessionListView.class);
+        when(view.getId()).thenReturn(id);
         when(view.getTrainingTitle()).thenReturn(title);
-        when(view.getStartDate()).thenReturn(start);
-        when(view.getEndDate()).thenReturn(start.plusDays(2));
+        when(view.getStartDate()).thenReturn(START);
+        when(view.getEndDate()).thenReturn(START.plusDays(2));
         when(view.getDeliveryModeLabel()).thenReturn("Virtual");
         when(view.getCountryName()).thenReturn(null);
         when(view.getRoomName()).thenReturn(null);
@@ -51,20 +50,20 @@ class SessionExportServiceTest {
         return view;
     }
 
+    // Ordre de l'écran respecté, id inconnu ignoré, session annulée exportée (plus de filtre de statut)
     @Test
-    void export_twoSessions_writesHeaderAndTwoRows() throws Exception {
-        List<SessionListView> sessions = List.of(
-                session("Java Basics", TODAY.plusDays(5), "Aina Rakoto|Lova Randria", "Planned"),
-                session("Salesforce Admin", TODAY.plusDays(10), null, "In progress"));
-        when(sessionListViewRepository
-                .findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc(UPCOMING_STATUSES, TODAY))
-                .thenReturn(sessions);
+    void export_followsIdsOrder_andIgnoresUnknownIds() throws Exception {
+        SessionListView java = session(1L, "Java Basics", "Aina Rakoto|Lova Randria", "Planned");
+        SessionListView salesforce = session(2L, "Salesforce Admin", null, "Cancelled");
+        // Ids reçus : 2 puis 1 (99 n'existe pas) ; la base les renvoie dans un autre ordre
+        List<Long> ids = List.of(2L, 99L, 1L);
+        when(sessionListViewRepository.findAllById(ids)).thenReturn(List.of(java, salesforce));
 
-        byte[] bytes = sessionExportService.exportUpcomingSessions(TODAY);
+        byte[] bytes = sessionExportService.exportSessions(ids);
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             Sheet sheet = workbook.getSheetAt(0);
-            assertEquals("Upcoming sessions", sheet.getSheetName());
+            assertEquals("Sessions", sheet.getSheetName());
 
             // Les 10 en-têtes, dans l'ordre
             List<String> expected = List.of("Training", "Start date", "End date", "Delivery mode", "Country",
@@ -74,38 +73,34 @@ class SessionExportServiceTest {
                 assertEquals(expected.get(i), header.getCell(i).getStringCellValue());
             }
 
-            // 2 lignes de données
+            // 2 lignes, dans l'ordre des ids : d'abord la session 2 (annulée), puis la 1
             assertEquals(2, sheet.getLastRowNum());
-
             Row first = sheet.getRow(1);
-            assertEquals("Java Basics", first.getCell(0).getStringCellValue());
-            assertTrue(DateUtil.isCellDateFormatted(first.getCell(1)));               // vraie date
-            assertEquals(TODAY.plusDays(5), first.getCell(1).getLocalDateTimeCellValue().toLocalDate());
-            assertEquals("Aina Rakoto, Lova Randria", first.getCell(7).getStringCellValue());
-            assertEquals(CellType.NUMERIC, first.getCell(8).getCellType());             // places en nombre
-            assertEquals(12, first.getCell(8).getNumericCellValue());
-            assertEquals("Planned", first.getCell(9).getStringCellValue());
+            assertEquals("Salesforce Admin", first.getCell(0).getStringCellValue());
+            assertEquals("Cancelled", first.getCell(9).getStringCellValue());
 
-            assertEquals("In progress", sheet.getRow(2).getCell(9).getStringCellValue());
+            Row second = sheet.getRow(2);
+            assertEquals("Java Basics", second.getCell(0).getStringCellValue());
+            assertTrue(DateUtil.isCellDateFormatted(second.getCell(1)));               // vraie date
+            assertEquals(START, second.getCell(1).getLocalDateTimeCellValue().toLocalDate());
+            assertEquals("Aina Rakoto, Lova Randria", second.getCell(7).getStringCellValue());
+            assertEquals(CellType.NUMERIC, second.getCell(8).getCellType());            // places en nombre
+            assertEquals(12, second.getCell(8).getNumericCellValue());
+            assertEquals("Planned", second.getCell(9).getStringCellValue());
         }
     }
 
+    // Liste vide → seulement la ligne d'en-têtes, sans erreur
     @Test
-    void export_noSession_writesOnlyHeader() throws Exception {
-        when(sessionListViewRepository
-                .findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc(UPCOMING_STATUSES, TODAY))
-                .thenReturn(List.of());
+    void export_noId_writesOnlyHeader() throws Exception {
+        when(sessionListViewRepository.findAllById(List.of())).thenReturn(List.of());
 
-        byte[] bytes = sessionExportService.exportUpcomingSessions(TODAY);
+        byte[] bytes = sessionExportService.exportSessions(List.of());
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             Sheet sheet = workbook.getSheetAt(0);
-            assertEquals(0, sheet.getLastRowNum());                 // seulement la ligne d'en-têtes
+            assertEquals(0, sheet.getLastRowNum());
             assertEquals("Training", sheet.getRow(0).getCell(0).getStringCellValue());
         }
-
-        // Le repository est appelé avec la date donnée (et les statuts des sessions à venir)
-        verify(sessionListViewRepository)
-                .findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc(UPCOMING_STATUSES, TODAY);
     }
 }

@@ -31,9 +31,10 @@ class TrainerExportServiceTest {
     @InjectMocks private TrainerExportService trainerExportService;
 
     // Une ligne de la vue v_trainer_list (l'entité n'a que des getters : on la mocke)
-    private TrainerListView trainer(String lastName, String typeCode, String typeLabel,
+    private TrainerListView trainer(Long id, String lastName, String typeCode, String typeLabel,
                                     String companyName, boolean active, String salesforceId) {
         TrainerListView view = mock(TrainerListView.class);
+        when(view.getId()).thenReturn(id);
         when(view.getLastName()).thenReturn(lastName);
         when(view.getFirstName()).thenReturn("Test");
         when(view.getEmail()).thenReturn(lastName.toLowerCase() + "@test.com");
@@ -49,14 +50,15 @@ class TrainerExportServiceTest {
         return view;
     }
 
+    // Ordre de l'écran respecté (ids reçus : 1 puis 2, la base les renvoie dans l'ordre inverse)
     @Test
-    void export_internalAndExternalTrainers_writesHeaderAndRows() throws Exception {
-        List<TrainerListView> trainers = List.of(
-                trainer("Rabe", "INTERNAL", "Internal", null, true, "005000000000001AAA"),
-                trainer("Smith", "EXTERNAL", "External", "Tech Madagascar SARL", false, null));
-        when(trainerListViewRepository.findAllByOrderByLastNameAscFirstNameAsc()).thenReturn(trainers);
+    void export_internalAndExternalTrainers_followsIdsOrder() throws Exception {
+        TrainerListView rabe = trainer(1L, "Rabe", "INTERNAL", "Internal", null, true, "005000000000001AAA");
+        TrainerListView smith = trainer(2L, "Smith", "EXTERNAL", "External", "Tech Madagascar SARL", false, null);
+        List<Long> ids = List.of(1L, 2L);
+        when(trainerListViewRepository.findAllById(ids)).thenReturn(List.of(smith, rabe));
 
-        byte[] bytes = trainerExportService.exportTrainers();
+        byte[] bytes = trainerExportService.exportTrainers(ids);
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             Sheet sheet = workbook.getSheetAt(0);

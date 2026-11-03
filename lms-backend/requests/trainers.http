@@ -162,11 +162,15 @@ GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
 Cookie: JSESSIONID={{session}}
 
 
-### EXPORT. Fichier Excel de tous les formateurs (200)
+### EXPORT. Fichier Excel des formateurs demandés (200)
 # REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
 # on vérifie ici le statut 200 et les en-têtes. Le vrai test se fait dans le navigateur.
-GET http://localhost:8080/api/trainers/export
+# Corps : les ids des formateurs affichés dans la liste, dans l'ordre voulu (un id inconnu est ignoré)
+POST http://localhost:8080/api/trainers/export
 Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+[3, 1, 2]
 
 
 ### PROFILE. Fiche du formateur : informations, formations et sessions (200)
