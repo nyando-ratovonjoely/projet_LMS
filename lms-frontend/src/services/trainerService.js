@@ -12,6 +12,12 @@ export async function getTrainer(id) {
   return response.data
 }
 
+// Fiche du formateur : { trainer, trainings, sessions }
+export async function getTrainerProfile(id) {
+  const response = await api.get(`/trainers/${id}/profile`)
+  return response.data
+}
+
 export async function createExternalTrainer(data) {
   const response = await api.post('/trainers/external', data)
   return response.data

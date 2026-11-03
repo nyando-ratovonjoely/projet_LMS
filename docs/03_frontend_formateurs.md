@@ -165,7 +165,31 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 
 ---
 
+
+## 3.7 bis La fiche détaillée : `TrainerDetailView.vue` (EF-2.5)
+
+**Route :** `/trainers/:id` (`trainer-detail`). `/trainers/new` reste prioritaire (vue-router classe un chemin exact avant un paramètre) ; le menu *Trainers* reste ouvert (toute adresse qui commence par `/trainers`).
+
+**Dans la liste (`TrainerListView.vue`) :** le nom est un lien et toute la ligne ouvre la fiche ; les boutons *History*, *Edit* et *Disable / Enable* utilisent **`@click.stop`** pour faire leur action **sans** ouvrir la fiche.
+
+| Zone | Contenu |
+|---|---|
+| En-tête | retour, initiales, nom, spécialité, badges type / statut / Salesforce, bouton *Edit* |
+| KPI | nombre de formations, de sessions, de sessions à venir (PLANNED ou IN_PROGRESS) |
+| *Information* | email, téléphone, pays, entreprise (« Spoon Consulting » pour un interne ; sinon nom et email de l'entreprise), spécialité, Salesforce ID (interne), date d'enregistrement |
+| *Trainings* | titre (lien vers la formation), statut, catégorie, durée ; ou « not assigned to any training yet » |
+| *Sessions* | formation, dates, mode, lieu (ou « Online »), statut ; ou « not assigned to any session yet » |
+| États | « Loading... » ; 404 → « Trainer not found. » avec le lien de retour |
+
+**Service :** `getTrainerProfile(id)` dans `trainerService.js`.
+
+**`@click.stop` :** arrête la propagation du clic : le clic sur un bouton ne « remonte » pas jusqu'à la ligne.
+
+---
+
 ## 3.8 Questions possibles du jury
+
+**Comment éviter qu'un clic sur un bouton ouvre la fiche ?** Avec `@click.stop` sur les boutons de la ligne.
 
 **Pourquoi une seule page pour créer et modifier ?** Les champs sont les mêmes ; `isEditMode` adapte le titre, cache l'étape 1 et choisit la bonne fonction d'enregistrement.
 

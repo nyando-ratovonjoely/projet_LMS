@@ -167,3 +167,12 @@ Cookie: JSESSIONID={{session}}
 # on vérifie ici le statut 200 et les en-têtes. Le vrai test se fait dans le navigateur.
 GET http://localhost:8080/api/trainers/export
 Cookie: JSESSIONID={{session}}
+
+
+### PROFILE. Fiche du formateur : informations, formations et sessions (200)
+GET http://localhost:8080/api/trainers/{{externalTrainerId}}/profile
+Cookie: JSESSIONID={{session}}
+
+### PROFILE-404. Formateur inexistant (404)
+GET http://localhost:8080/api/trainers/999999/profile
+Cookie: JSESSIONID={{session}}

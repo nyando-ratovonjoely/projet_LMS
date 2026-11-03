@@ -159,6 +159,55 @@ public class TrainingSessionService {
         statusHistoryService.changeSessionStatus(id, "PLANNED");
     }
 
+    // ---------- STATUTS AUTOMATIQUES (selon les dates) ----------
+
+    // Commentaire des changements faits par le système (sans admin)
+    public static final String AUTOMATIC_COMMENT = "Automatic update (dates)";
+
+    // Met à jour les statuts selon les dates ; renvoie le nombre de changements.
+    // CANCELLED et COMPLETED ne changent jamais.
+    @Transactional
+    public int updateStatusesFromDates(LocalDate today) {
+        int changes = 0;
+
+        // 1. IN_PROGRESS dont la fin est passée → COMPLETED
+        //    (traitées d'abord : une session qui passe en IN_PROGRESS à l'étape 2 n'est pas relue ici)
+        for (SessionListView session : sessionListViewRepository.findByStatusCode("IN_PROGRESS")) {
+            if (isFinished(session, today)) {
+                complete(session);
+                changes++;
+            }
+        }
+
+        // 2. PLANNED dont le début est arrivé → IN_PROGRESS, puis COMPLETED si la fin est déjà passée
+        for (SessionListView session : sessionListViewRepository.findByStatusCode("PLANNED")) {
+            if (hasStarted(session, today)) {
+                statusHistoryService.changeSessionStatus(session.getId(), "IN_PROGRESS", AUTOMATIC_COMMENT);
+                changes++;
+                if (isFinished(session, today)) {
+                    complete(session);
+                    changes++;
+                }
+            }
+        }
+        return changes;
+    }
+
+    // Règle : une session a commencé si sa date de début est arrivée (début ≤ aujourd'hui)
+    private boolean hasStarted(SessionListView session, LocalDate today) {
+        return !session.getStartDate().isAfter(today);
+    }
+
+    // Règle : une session est terminée le lendemain de sa date de fin (fin < aujourd'hui)
+    private boolean isFinished(SessionListView session, LocalDate today) {
+        return session.getEndDate().isBefore(today);
+    }
+
+    // Passage automatique en COMPLETED (nouvelle ligne d'historique)
+    private void complete(SessionListView session) {
+        statusHistoryService.changeSessionStatus(session.getId(), "COMPLETED", AUTOMATIC_COMMENT);
+    }
+
     // ---------- RÈGLES MÉTIER ----------
 
     // Règle 1 : la formation doit exister et être publiée

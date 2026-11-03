@@ -5,6 +5,15 @@ import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
 import com.spoonconsulting.lms.dto.trainer.TrainerDetailDto;
 import com.spoonconsulting.lms.dto.trainer.TrainerListDto;
+import com.spoonconsulting.lms.dto.trainer.TrainerProfileDto;
+import com.spoonconsulting.lms.dto.session.SessionListDto;
+import com.spoonconsulting.lms.dto.training.TrainingListDto;
+import com.spoonconsulting.lms.entity.view.SessionListView;
+import com.spoonconsulting.lms.entity.view.TrainingListView;
+import com.spoonconsulting.lms.repository.SessionListViewRepository;
+import com.spoonconsulting.lms.repository.TrainingListViewRepository;
+import com.spoonconsulting.lms.repository.TrainingRepository;
+import com.spoonconsulting.lms.repository.TrainingSessionRepository;
 import com.spoonconsulting.lms.entity.Company;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.Trainer;
@@ -41,6 +50,10 @@ public class TrainerService {
     private final AuditService auditService;
     private final StatusHistoryService statusHistoryService;
     private final SalesforceClient salesforceClient;
+    private final TrainingRepository trainingRepository;
+    private final TrainingSessionRepository trainingSessionRepository;
+    private final TrainingListViewRepository trainingListViewRepository;
+    private final SessionListViewRepository sessionListViewRepository;
 
     // ---------- LECTURE ----------
 
@@ -58,6 +71,29 @@ public class TrainerService {
     @Transactional(readOnly = true)
     public TrainerDetailDto getById(Long id) {
         return TrainerDetailDto.from(findTrainer(id), statusHistoryService.isTrainerActive(id));
+    }
+
+    // Fiche d'un formateur : informations (v_trainer_list), formations et sessions où il est affecté
+    @Transactional(readOnly = true)
+    public TrainerProfileDto getProfile(Long id) {
+        TrainerListView trainer = trainerListViewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer", id));
+
+        // Formations affectées (table training_trainer), lues dans la vue v_training_list
+        List<TrainingListDto> trainings = new ArrayList<>();
+        List<Long> trainingIds = trainingRepository.findIdsByTrainerId(id);
+        for (TrainingListView view : trainingListViewRepository.findByIdInOrderByTitleAsc(trainingIds)) {
+            trainings.add(TrainingListDto.from(view));
+        }
+
+        // Sessions affectées (table session_trainer), lues dans la vue v_session_list
+        List<SessionListDto> sessions = new ArrayList<>();
+        List<Long> sessionIds = trainingSessionRepository.findIdsByTrainerId(id);
+        for (SessionListView view : sessionListViewRepository.findByIdInOrderByStartDateDesc(sessionIds)) {
+            sessions.add(SessionListDto.from(view));
+        }
+
+        return new TrainerProfileDto(TrainerListDto.from(trainer), trainings, sessions);
     }
 
     // ---------- FORMATEUR EXTERNE ----------

@@ -164,6 +164,10 @@ Après une replanification, le dernier statut n'a plus de commentaire : le motif
 
 ---
 
+**Statuts automatiques :** les sessions passent seules en *In Progress* puis *Completed* selon leurs dates (voir le document backend). Rien à développer dans le frontend : les badges, le filtre (lu dans la base) et les boutons (Edit pour PLANNED, Cancel pour PLANNED / IN_PROGRESS, Replan pour CANCELLED) s'appliquent déjà.
+
+---
+
 ## 9.8 Questions possibles du jury
 
 **Pourquoi le même formulaire pour créer et modifier ?** Les champs et les règles sont identiques ; une seule page évite de dupliquer le code. L'id dans l'adresse indique le mode.
