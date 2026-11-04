@@ -36,6 +36,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - Pas de fichier utilitaire partagé, pas de store.
 - `api.js` : `withCredentials: true` (cookie de session) + intercepteur 401 → `/login`.
 - `authService.js` garde l'admin connecté dans un simple `ref`.
+- **Pagination dans le navigateur** (5 listes) : `components/Pagination.vue` + `pagedXxx = filteredXxx.slice(...)` ;
+  10 lignes (9 cartes pour le catalogue). KPI et exports utilisent toujours **toute la liste filtrée**. Backend non paginé.
 
 ## Configuration et secrets
 - `application.yaml` (sur Git) : tous les réglages, avec des **valeurs vides** pour les secrets.

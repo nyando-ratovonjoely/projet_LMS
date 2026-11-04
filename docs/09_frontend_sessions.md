@@ -168,6 +168,23 @@ Après une replanification, le dernier statut n'a plus de commentaire : le motif
 
 ---
 
+
+---
+
+## Pagination (dans le navigateur)
+
+La liste affichée est **paginée** : 10 sessions par page, avec le composant commun `components/Pagination.vue` (« Showing 11–20 of 43 », *Previous* / *Next*, numéros de page).
+
+| Élément | Comportement |
+|---|---|
+| `PAGE_SIZE`, `currentPage` | taille de la page et page courante |
+| `pagedSessions` | `filteredSessions.slice(...)` : la page courante de la **liste filtrée** ; utilisée par le `v-for` |
+| Recherche ou filtre modifié (et *Reset*) | retour à la **page 1** (`watch` sur les filtres) |
+| La liste rétrécit (désactivation, archivage…) | dernière page existante (`watch` sur la longueur de la liste filtrée) |
+| KPI, compteurs, messages « aucun résultat », **export Excel** | calculés sur **toute la liste filtrée**, pas sur la page |
+
+**Pourquoi dans le frontend ?** Les volumes de l'entreprise restent faibles : la liste complète est chargée une fois, et la recherche, les filtres, les indicateurs et l'export restent instantanés. Avec de très gros volumes, l'évolution serait une pagination côté serveur (Spring Data `Pageable`, filtres en paramètres).
+
 ## 9.8 Questions possibles du jury
 
 **Pourquoi le même formulaire pour créer et modifier ?** Les champs et les règles sont identiques ; une seule page évite de dupliquer le code. L'id dans l'adresse indique le mode.

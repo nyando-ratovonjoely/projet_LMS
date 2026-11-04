@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import Pagination from '../../components/Pagination.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
@@ -130,6 +131,25 @@ const historyLabels = {
   description: 'Description',
   structure: 'Structure'
 }
+// ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
+const PAGE_SIZE = 10
+const currentPage = ref(1)
+
+// Lignes de la page courante (les KPI et l'export utilisent toujours toute la liste filtrée)
+const pagedPaths = computed(() =>
+  filteredPaths.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE)
+)
+
+// Nouvelle recherche ou nouveau filtre (y compris Reset) → retour à la page 1
+watch([searchQuery, selectedStatus], () => {
+  currentPage.value = 1
+})
+
+// La liste a rétréci (désactivation, archivage…) → dernière page qui existe encore
+watch(() => filteredPaths.value.length, (length) => {
+  const lastPage = Math.max(1, Math.ceil(length / PAGE_SIZE))
+  if (currentPage.value > lastPage) currentPage.value = lastPage
+})
 </script>
 
 <template>
@@ -218,7 +238,7 @@ const historyLabels = {
           No learning path matches your filters.
         </div>
 
-        <div v-for="path in filteredPaths" :key="path.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
+        <div v-for="path in pagedPaths" :key="path.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
           <button
             type="button"
             @click="toggleOpen(path.id)"
@@ -330,6 +350,9 @@ const historyLabels = {
           </div>
         </div>
       </div>
+
+      <!-- Pagination de la liste filtrée -->
+      <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredPaths.length" />
 
     </main>
   </MainLayout>

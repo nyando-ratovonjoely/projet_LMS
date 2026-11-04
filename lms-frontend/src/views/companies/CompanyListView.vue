@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
@@ -132,6 +133,25 @@ const formatHistoryValue = (field, value) => {
   }
   return value
 }
+// ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
+const PAGE_SIZE = 10
+const currentPage = ref(1)
+
+// Lignes de la page courante (les KPI et l'export utilisent toujours toute la liste filtrée)
+const pagedCompanies = computed(() =>
+  filteredCompanies.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE)
+)
+
+// Nouvelle recherche ou nouveau filtre (y compris Reset) → retour à la page 1
+watch([searchQuery, selectedCountry, selectedStatus], () => {
+  currentPage.value = 1
+})
+
+// La liste a rétréci (désactivation, archivage…) → dernière page qui existe encore
+watch(() => filteredCompanies.value.length, (length) => {
+  const lastPage = Math.max(1, Math.ceil(length / PAGE_SIZE))
+  if (currentPage.value > lastPage) currentPage.value = lastPage
+})
 </script>
 
 <template>
@@ -243,7 +263,7 @@ const formatHistoryValue = (field, value) => {
               </tr>
             </thead>
             <tbody class="divide-y divide-mist/60 text-sm">
-              <tr v-for="company in filteredCompanies" :key="company.id" class="hover:bg-cream/50 transition-colors group">
+              <tr v-for="company in pagedCompanies" :key="company.id" class="hover:bg-cream/50 transition-colors group">
                 <td class="py-4 px-6">
                   <div class="flex items-center gap-3.5">
                     <div class="w-9 h-9 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-xs flex-shrink-0">
@@ -290,6 +310,9 @@ const formatHistoryValue = (field, value) => {
         </div>
 
       </div>
+
+      <!-- Pagination de la liste filtrée -->
+      <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredCompanies.length" />
       <!-- Fenêtre de l'historique -->
       <div v-if="historyCompany"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"

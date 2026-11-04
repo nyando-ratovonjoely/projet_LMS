@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import Pagination from '../../components/Pagination.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTrainings, publishTraining, duplicateTraining, archiveTraining } from '../../services/trainingService'
 import { getReferences } from '../../services/referenceService'
@@ -100,6 +101,25 @@ const archive = async (formation) => {
     errorMessage.value = getErrorMessage(error)
   }
 }
+// ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
+const PAGE_SIZE = 9   // (grille 3 × 3)
+const currentPage = ref(1)
+
+// Lignes de la page courante (les KPI et l'export utilisent toujours toute la liste filtrée)
+const pagedFormations = computed(() =>
+  filteredFormations.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE)
+)
+
+// Nouvelle recherche ou nouveau filtre (y compris Reset) → retour à la page 1
+watch([searchQuery, selectedCategory, selectedStatus], () => {
+  currentPage.value = 1
+})
+
+// La liste a rétréci (désactivation, archivage…) → dernière page qui existe encore
+watch(() => filteredFormations.value.length, (length) => {
+  const lastPage = Math.max(1, Math.ceil(length / PAGE_SIZE))
+  if (currentPage.value > lastPage) currentPage.value = lastPage
+})
 </script>
 
 <template>
@@ -197,7 +217,7 @@ const archive = async (formation) => {
       <!-- Grid / Formation Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div
-          v-for="formation in filteredFormations"
+          v-for="formation in pagedFormations"
           :key="formation.id"
           @click="router.push(`/formations/${formation.id}`)"
           class="bg-white rounded-xl border border-mist p-6 shadow-xs hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between space-y-4 cursor-pointer"
@@ -300,6 +320,9 @@ const archive = async (formation) => {
       <div v-else-if="filteredFormations.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
         No courses match your filtering criteria.
       </div>
+
+      <!-- Pagination de la liste filtrée -->
+      <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredFormations.length" />
 
     </main>
   </MainLayout>

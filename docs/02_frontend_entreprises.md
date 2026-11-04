@@ -217,6 +217,23 @@ Colonnes : **Date · Action · By · Field · Old value (barrée) · New value**
 | `router.push('/companies')` | Change de page par le code (retour à la liste après enregistrement) |
 | `import.meta.env.VITE_API_URL` | Lit la variable du fichier `.env` |
 
+
+---
+
+## Pagination (dans le navigateur)
+
+La liste affichée est **paginée** : 10 lignes par page, avec le composant commun `components/Pagination.vue` (« Showing 11–20 of 43 », *Previous* / *Next*, numéros de page).
+
+| Élément | Comportement |
+|---|---|
+| `PAGE_SIZE`, `currentPage` | taille de la page et page courante |
+| `pagedCompanies` | `filteredCompanies.slice(...)` : la page courante de la **liste filtrée** ; utilisée par le `v-for` |
+| Recherche ou filtre modifié (et *Reset*) | retour à la **page 1** (`watch` sur les filtres) |
+| La liste rétrécit (désactivation, archivage…) | dernière page existante (`watch` sur la longueur de la liste filtrée) |
+| KPI, compteurs, messages « aucun résultat » | calculés sur **toute la liste filtrée**, pas sur la page |
+
+**Pourquoi dans le frontend ?** Les volumes de l'entreprise restent faibles : la liste complète est chargée une fois, et la recherche, les filtres, les indicateurs et l'export restent instantanés. Avec de très gros volumes, l'évolution serait une pagination côté serveur (Spring Data `Pageable`, filtres en paramètres).
+
 ## 2.9 Questions possibles du jury
 
 **Pourquoi les champs fiscaux ne sont-ils pas écrits dans le formulaire ?** Ils viennent de la base (`/api/countries`). Ajouter un type d'identifiant pour un pays ne demande qu'une migration : le formulaire s'adapte tout seul.
