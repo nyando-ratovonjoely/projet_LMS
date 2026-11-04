@@ -119,6 +119,13 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
   Vues non modifiées.
 - Frontend : `responseType: 'blob'` + lien `<a download>` temporaire ; nom du fichier construit côté frontend.
 
+### Historique simple (docs étape 16)
+- `GET /api/history/{entity}/{id}/timeline` (TRAINING, TRAINING_SESSION, LEARNING_PATH, COMPANY, TRAINER) : `HistoryTimelineService`
+  fusionne le contenu (regroupé par action : Created / Updated + noms des champs) et les statuts (premier statut ignoré,
+  « Draft → Published », motif d'annulation, « System » pour l'automatique). Composant `HistoryTimeline.vue`.
+  Statuts lus **uniquement** via `StatusHistoryService` (`get…StatusHistory`). Entreprises et formateurs : `HistoryTable`
+  + « Status changes » au-dessus (`HistoryTimeline` avec `statusOnly`). Pas d'historique affiché pour le quiz.
+
 ### Formateurs internes (docs étape 14)
 - Employés = Users Salesforce **actifs** avec un `EmployeeNumber`, lus par `SalesforceClient`
   (flux Client Credentials + requête SOQL).
@@ -137,7 +144,9 @@ archivage), sessions (création, liste, modification, annulation, replanificatio
 Fait aussi : **statuts automatiques des sessions** (`SessionStatusScheduler`, chaque nuit et au démarrage),
 **fiche détaillée d'un formateur** (`GET /api/trainers/{id}/profile`, page `/trainers/:id`).
 
-Reste à faire : historique des actions (EF-6.2), finalisation (données de démo, tests, revue, vidéo).
+Fait aussi : **historique simple** des formations, sessions et learning paths (EF-6.2).
+
+Reste à faire : finalisation (données de démo, tests, revue, vidéo).
 
 ## Conventions de code
 - Commentaires en français, méthodes courtes, boucles `for` simples (éviter les streams complexes).
@@ -163,4 +172,4 @@ Lire le document de l'étape concernée avant de modifier un module (`NN_backend
 - 01 initialisation · 02 entreprises · 03 formateurs · 04 création d'une formation
 - 05 catalogue des formations · 06 détail d'une formation · 07 **historique des statuts** (V4)
 - 08 learning paths · 09 sessions · 10 dashboard
-- 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports
+- 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports · 16 historique simple

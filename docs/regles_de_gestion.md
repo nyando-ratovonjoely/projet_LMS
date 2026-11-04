@@ -158,6 +158,15 @@
 
 ---
 
+## Historique
+
+1. Chaque création, modification et changement de statut est enregistré, avec la **date** et l'**admin** (ou « System » pour un changement automatique de session).
+2. Pour les formations, sessions et learning paths, l'historique affiche **une ligne par action** : la nature de l'action et, pour une modification, **les champs modifiés** (sans les valeurs, qui restent enregistrées en base).
+3. Le statut posé à la création n'apparaît pas séparément : la ligne « Created » le représente.
+4. Pour les entreprises et les formateurs, chaque **désactivation** et **réactivation** est visible (date, admin), au-dessus du détail des modifications.
+
+---
+
 ## Exports
 
 1. Les exports Excel (**formateurs**, **sessions**) contiennent **exactement les lignes affichées** dans la liste, **filtres appliqués**, dans le même ordre.
