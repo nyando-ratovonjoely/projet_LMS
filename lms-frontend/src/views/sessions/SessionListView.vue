@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
 import { getSessions, cancelSession, replanSession, exportSessions } from '../../services/sessionService'
@@ -138,6 +139,26 @@ const replan = async (session) => {
 }
 
 const canReplan = (session) => session.statusCode === 'CANCELLED'
+
+// ----- Historique simple (une session à la fois) -----
+const historySessionId = ref(null)
+
+const toggleHistory = (session) => {
+  historySessionId.value = historySessionId.value === session.id ? null : session.id
+}
+
+// Libellés des champs enregistrés dans l'historique (méthode snapshot de TrainingSessionService)
+const historyLabels = {
+  trainingId: 'Training',
+  startDate: 'Start date',
+  endDate: 'End date',
+  deliveryModeId: 'Delivery mode',
+  maxParticipants: 'Max participants',
+  meetingLink: 'Meeting link',
+  countryId: 'Country',
+  roomId: 'Room',
+  trainerIds: 'Trainers'
+}
 
 // ----- Export Excel des sessions affichées (avec les filtres) -----
 const exporting = ref(false)
@@ -406,9 +427,14 @@ const exportToExcel = async () => {
               </div>
             </div>
 
-            <!-- Actions -->
-            <!-- Actions -->
-            <div v-else-if="canEdit(session) || canCancel(session) || canReplan(session)" class="pt-1 flex justify-end gap-3">
+            <!-- Actions (History : quel que soit le statut) -->
+            <div v-else class="pt-1 flex justify-end items-center gap-3">
+              <button
+                @click="toggleHistory(session)"
+                class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer"
+              >
+                {{ historySessionId === session.id ? 'Hide history' : 'History' }}
+              </button>
               <button
                 v-if="canReplan(session)"
                 @click="replan(session)"
@@ -431,6 +457,14 @@ const exportToExcel = async () => {
                 Cancel session
               </button>
             </div>
+
+            <!-- Historique simple de la session, sous les actions -->
+            <HistoryTimeline
+              v-if="historySessionId === session.id"
+              entity="TRAINING_SESSION"
+              :entity-id="session.id"
+              :labels="historyLabels"
+            />
           </div>
         </div>
       </div>

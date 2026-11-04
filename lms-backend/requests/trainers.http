@@ -180,3 +180,8 @@ Cookie: JSESSIONID={{session}}
 ### PROFILE-404. Formateur inexistant (404)
 GET http://localhost:8080/api/trainers/999999/profile
 Cookie: JSESSIONID={{session}}
+
+
+### TIMELINE. Changements de statut du formateur (Deactivated / Reactivated) + contenu
+GET http://localhost:8080/api/history/TRAINER/{{externalTrainerId}}/timeline
+Cookie: JSESSIONID={{session}}

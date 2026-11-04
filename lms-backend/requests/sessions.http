@@ -393,3 +393,12 @@ Content-Type: application/json
 ### AUTO. Statut de la session après le redémarrage
 GET {{baseUrl}}/sessions/{{sessionId}}
 Cookie: JSESSIONID={{session}}
+
+
+### TIMELINE. Historique simple de la session (Created, Started, Cancelled...)
+GET {{baseUrl}}/history/TRAINING_SESSION/{{sessionId}}/timeline
+Cookie: JSESSIONID={{session}}
+
+### TIMELINE-400. Élément non pris en charge (400 : History timeline is not available for this element)
+GET {{baseUrl}}/history/QUIZ/1/timeline
+Cookie: JSESSIONID={{session}}

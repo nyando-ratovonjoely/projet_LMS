@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getCompanies, activateCompany, deactivateCompany } from '../../services/companyService'
 import { getCountries } from '../../services/referenceService'
@@ -298,7 +299,9 @@ const formatHistoryValue = (field, value) => {
             <h2 class="text-sm font-bold text-primary-dark">History — {{ historyCompany.name }}</h2>
             <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
           </div>
-          <div class="p-4">
+          <div class="p-4 space-y-4">
+            <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->
+            <HistoryTimeline status-only entity="COMPANY" :entity-id="historyCompany.id" />
             <HistoryTable
               entity="COMPANY"
               :entity-id="historyCompany.id"

@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 // Lecture et changement des statuts (cycle de vie), à un seul endroit.
 // Changer un statut = AJOUTER une ligne d'historique (on n'écrase jamais rien).
 // Statut actuel = la DERNIÈRE ligne de l'historique.
@@ -137,7 +139,7 @@ public class StatusHistoryService {
         return referenceDataService.getCode("sessionStatuses", statusId);
     }
 
-        // ---------- QUIZ (GENERATED / VALIDATED) ----------
+    // ---------- QUIZ (GENERATED / VALIDATED) ----------
 
     @Transactional
     public void changeQuizStatus(Long quizId, String statusCode) {
@@ -154,7 +156,35 @@ public class StatusHistoryService {
                 .getStatusId();
         return referenceDataService.getCode("quizStatuses", statusId);
     }
-    
+
+    // ---------- HISTORIQUE COMPLET (chronologie, du plus ancien au plus récent) ----------
+    // Utilisé par HistoryTimelineService pour afficher les changements de statut
+
+    @Transactional(readOnly = true)
+    public List<CompanyStatusHistory> getCompanyStatusHistory(Long companyId) {
+        return companyStatusHistoryRepository.findByCompanyIdOrderByChangedAtAscIdAsc(companyId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrainerStatusHistory> getTrainerStatusHistory(Long trainerId) {
+        return trainerStatusHistoryRepository.findByTrainerIdOrderByChangedAtAscIdAsc(trainerId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrainingStatusHistory> getTrainingStatusHistory(Long trainingId) {
+        return trainingStatusHistoryRepository.findByTrainingIdOrderByChangedAtAscIdAsc(trainingId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LearningPathStatusHistory> getLearningPathStatusHistory(Long learningPathId) {
+        return learningPathStatusHistoryRepository.findByLearningPathIdOrderByChangedAtAscIdAsc(learningPathId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrainingSessionStatusHistory> getSessionStatusHistory(Long sessionId) {
+        return trainingSessionStatusHistoryRepository.findBySessionIdOrderByChangedAtAscIdAsc(sessionId);
+    }
+
     // ---------- ADMIN ----------
 
     // L'admin connecté (null si le changement ne vient pas d'un admin)

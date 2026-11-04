@@ -159,3 +159,7 @@ Cookie: JSESSIONID={{session}}
 ### S4. Historique du contenu : ne doit PAS contenir de changement "active"
 GET http://localhost:8080/api/history/COMPANY/3
 Cookie: JSESSIONID={{session}}
+
+### TIMELINE. Changements de statut de l'entreprise (Deactivated / Reactivated) + contenu (remplace 1 par son id)
+GET http://localhost:8080/api/history/COMPANY/1/timeline
+Cookie: JSESSIONID={{session}}

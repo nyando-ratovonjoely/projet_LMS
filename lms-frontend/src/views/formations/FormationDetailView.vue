@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer, exportTrainingPdf } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
@@ -312,6 +313,27 @@ const generate = async () => {
   }
 }
 
+// ----- Historique simple -----
+const showHistory = ref(false)
+
+// Libellés des champs enregistrés dans l'historique (méthode snapshot de TrainingService)
+const historyLabels = {
+  title: 'Title',
+  description: 'Description',
+  categoryId: 'Category',
+  numberOfDays: 'Days',
+  deliveryModeId: 'Delivery mode',
+  levelId: 'Level',
+  providerTypeId: 'Provider',
+  maxParticipants: 'Max participants',
+  outline: 'Outline',
+  outcomes: 'Outcomes',
+  targetRoleIds: 'Target population',
+  competencies: 'Competencies',
+  trainerIds: 'Trainers',
+  structure: 'Structure'
+}
+
 // ----- Export de la fiche PDF de la formation -----
 const exportingPdf = ref(false)
 
@@ -393,6 +415,13 @@ const exportPdf = async () => {
               {{ exportingPdf ? 'Exporting...' : 'Export PDF' }}
             </button>
             <button
+              type="button"
+              @click="showHistory = !showHistory"
+              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer"
+            >
+              {{ showHistory ? 'Hide history' : 'History' }}
+            </button>
+            <button
               v-if="statusCode === 'DRAFT'"
               @click="publish"
               class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
@@ -438,6 +467,9 @@ const exportPdf = async () => {
         <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
           {{ errorMessage }}
         </div>
+
+        <!-- Historique simple (rechargé à chaque ouverture : v-if recrée le composant) -->
+        <HistoryTimeline v-if="showHistory" entity="TRAINING" :entity-id="formation.id" :labels="historyLabels" />
 
         <!-- ===================== OVERVIEW ===================== -->
         <div v-if="activeTab === 'overview'" class="space-y-4">

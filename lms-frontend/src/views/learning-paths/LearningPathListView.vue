@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
 import { getTrainings } from '../../services/trainingService'
@@ -114,6 +115,20 @@ const archive = async (path) => {
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
+}
+
+// ----- Historique simple (un parcours à la fois) -----
+const historyPathId = ref(null)
+
+const toggleHistory = (path) => {
+  historyPathId.value = historyPathId.value === path.id ? null : path.id
+}
+
+// Libellés des champs enregistrés dans l'historique (méthode snapshot de LearningPathService)
+const historyLabels = {
+  name: 'Name',
+  description: 'Description',
+  structure: 'Structure'
 }
 </script>
 
@@ -297,7 +312,21 @@ const archive = async (path) => {
               >
                 Archive this path
               </button>
+              <button
+                @click="toggleHistory(path)"
+                class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer"
+              >
+                {{ historyPathId === path.id ? 'Hide history' : 'History' }}
+              </button>
             </div>
+
+            <!-- Historique simple du parcours, sous les actions -->
+            <HistoryTimeline
+              v-if="historyPathId === path.id"
+              entity="LEARNING_PATH"
+              :entity-id="path.id"
+              :labels="historyLabels"
+            />
           </div>
         </div>
       </div>

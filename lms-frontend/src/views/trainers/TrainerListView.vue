@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTrainers, activateTrainer, deactivateTrainer, exportTrainers } from '../../services/trainerService'
 import { getCountries, getReferences } from '../../services/referenceService'
@@ -426,7 +427,9 @@ const exportToExcel = async () => {
             </h2>
             <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
           </div>
-          <div class="p-4">
+          <div class="p-4 space-y-4">
+            <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->
+            <HistoryTimeline status-only entity="TRAINER" :entity-id="historyTrainer.id" />
             <HistoryTable
               entity="TRAINER"
               :entity-id="historyTrainer.id"
