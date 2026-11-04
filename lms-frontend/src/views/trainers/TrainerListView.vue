@@ -193,7 +193,8 @@ watch(() => filteredTrainers.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -230,10 +231,11 @@ watch(() => filteredTrainers.value.length, (length) => {
           <span class="hidden sm:inline">Add New Trainer</span>
         </RouterLink>
       </div>
+      </div>
     </header>
 
     <!-- Main Body -->
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -309,11 +311,10 @@ watch(() => filteredTrainers.value.length, (length) => {
       <!-- Data Table -->
       <div class="bg-white rounded-xl shadow-xs border border-mist overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[850px]">
+          <table class="w-full text-left border-collapse min-w-[700px]">
             <thead class="bg-cream border-b border-mist text-xs font-bold text-primary-dark uppercase tracking-wider">
               <tr>
                 <th class="py-4 px-6">Trainer</th>
-                <th class="py-4 px-6">Type</th>
                 <th class="py-4 px-6">Jurisdiction</th>
                 <th class="py-4 px-6">Affiliated Company</th>
                 <th class="py-4 px-6">Specialty</th>
@@ -344,29 +345,9 @@ watch(() => filteredTrainers.value.length, (length) => {
                         {{ trainer.firstName }} {{ trainer.lastName }}
                       </RouterLink>
                       <p class="text-xs text-ink/50 truncate">{{ trainer.email }}</p>
-                      <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium">📞 {{ trainer.phone }}</p>
+                      <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium flex items-center gap-1"><svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ trainer.phone }}</p>
                     </div>
                   </div>
-                </td>
-
-                <!-- Type -->
-                <td class="py-4 px-6">
-                  <span
-                    :class="trainer.trainerTypeCode === 'INTERNAL'
-                      ? 'bg-primary/10 text-primary border-primary/20'
-                      : 'bg-gold/15 text-gold-dark border-gold/30'"
-                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border inline-block"
-                  >
-                    {{ trainer.trainerTypeLabel }}
-                  </span>
-                  <!-- Interne importé depuis Salesforce -->
-                  <span
-                    v-if="trainer.salesforceEmployeeId"
-                    class="ml-1.5 bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold inline-block"
-                    :title="`Salesforce ID: ${trainer.salesforceEmployeeId}`"
-                  >
-                    Salesforce
-                  </span>
                 </td>
 
                 <!-- Pays -->
@@ -406,22 +387,29 @@ watch(() => filteredTrainers.value.length, (length) => {
                 </td>
 
                 <!-- Actions -->
-                <td class="py-4 px-6 text-right">
+                <td class="py-4 px-6 text-right whitespace-nowrap">
                   <!-- @click.stop : les actions de la ligne n'ouvrent pas la fiche -->
-                  <button @click.stop="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
-                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <div class="inline-flex items-center justify-end gap-1">
+                  <button @click.stop="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History" aria-label="History">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
                   <!-- Le formulaire de modification s'adapte au type (interne : spécialité seulement) -->
                   <RouterLink
                     :to="`/trainers/${trainer.id}/edit`"
                     @click.stop
-                    class="text-primary font-semibold text-xs hover:underline cursor-pointer ml-3"
+                    title="Edit" aria-label="Edit"
+                    class="text-primary hover:text-primary-dark p-1 transition-colors cursor-pointer"
                   >
-                    Edit
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                   </RouterLink>
-                  <button @click.stop="toggleStatus(trainer)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer ml-3">
-                    {{ trainer.active ? 'Disable' : 'Enable' }}
+                  <button @click.stop="toggleStatus(trainer)"
+                    :title="trainer.active ? 'Disable' : 'Enable'" :aria-label="trainer.active ? 'Disable' : 'Enable'"
+                    :class="trainer.active ? 'text-ink/40 hover:text-coral' : 'text-ink/40 hover:text-primary'"
+                    class="p-1 transition-colors cursor-pointer">
+                    <svg v-if="trainer.active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
+                  </div>
                 </td>
               </tr>
             </tbody>

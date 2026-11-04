@@ -128,7 +128,8 @@ const validate = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -147,9 +148,10 @@ const validate = async () => {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Back to Formation
       </RouterLink>
+      </div>
     </header>
 
-    <main class="p-6 sm:p-10 max-w-4xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
         Loading...
@@ -213,8 +215,8 @@ const validate = async () => {
         </div>
 
         <!-- Quiz validé : lecture seule -->
-        <div v-if="statusCode === 'VALIDATED'" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
-          ✅ This quiz is validated and final. It can no longer be modified.
+        <div v-if="statusCode === 'VALIDATED'" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4 flex items-center gap-2">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> This quiz is validated and final. It can no longer be modified.
         </div>
 
         <!-- Questions -->
@@ -265,7 +267,7 @@ const validate = async () => {
             :disabled="working || !hasChanges"
             class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-5 py-2.5 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Save Changes
+            Save
           </button>
           <button
             @click="validate"

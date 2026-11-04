@@ -299,7 +299,8 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none transition-colors">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -343,9 +344,10 @@ const handleSubmit = async () => {
           Back
         </RouterLink>
       </div>
+      </div>
     </header>
 
-    <main class="p-6 sm:p-10 max-w-5xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Messages -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -389,7 +391,7 @@ const handleSubmit = async () => {
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Days *</label>
               <input v-model="form.numberOfDays" type="number" step="0.1" min="0.1" placeholder="e.g. 0.5"
@@ -601,7 +603,8 @@ const handleSubmit = async () => {
                   <div class="flex flex-wrap gap-2">
                     <div v-for="(att, ai) in lesson.attachments" :key="ai"
                       class="bg-white border border-mist text-primary-dark text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2 shadow-xs">
-                      <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
+                      <svg v-if="att.externalLink" class="w-4 h-4 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                      <svg v-else class="w-4 h-4 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                       <div class="max-w-[200px] truncate">
                         <!-- PDF importé : le nom ouvre le fichier -->
                         <a v-if="att.fileUrl" :href="fileLink(att.fileUrl)" target="_blank" rel="noopener"
@@ -631,7 +634,7 @@ const handleSubmit = async () => {
         <RouterLink to="/formations" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">Cancel</RouterLink>
         <button type="button" @click="handleSubmit" :disabled="saving"
           class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50">
-          {{ saving ? 'Saving...' : (isEditMode ? 'Update Training' : 'Create Training') }}
+          {{ saving ? 'Saving...' : 'Save' }}
         </button>
       </div>
 

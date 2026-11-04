@@ -370,7 +370,8 @@ const exportPdf = async () => {
 
     <template v-else>
       <!-- Top Bar -->
-      <header class="bg-white border-b border-mist px-6 sm:px-12 py-6 sticky top-0 z-10 shadow-xs">
+      <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex items-center gap-4 mb-4">
           <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -395,53 +396,78 @@ const exportPdf = async () => {
                 {{ statusCode }}
               </span>
               <span class="text-[11px] font-semibold text-ink/50">{{ categoryLabel }}</span>
-              <span class="text-[11px] font-semibold text-ink/50">· ⏱️ {{ formation.numberOfDays }} day(s)</span>
               <span class="text-[11px] font-semibold text-ink/40">· Created {{ formatDate(formation.createdAt) }}</span>
             </div>
             <h1 class="text-lg font-bold text-primary-dark leading-snug mt-1">{{ formation.title }}</h1>
             <p class="text-xs text-ink/60 mt-1 max-w-2xl">{{ formation.description || 'No description provided for this course.' }}</p>
           </div>
 
-          <div class="flex items-center gap-2 flex-shrink-0">
-            <RouterLink :to="`/formations/${formation.id}/edit`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer">
-              Edit Course
-            </RouterLink>
+          <!-- Actions : en haut Export PDF et Publish / Republish (en texte), en bas les 3 icônes -->
+          <div class="flex flex-col items-start sm:items-end gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2">
+            <!-- Exporter la fiche PDF (même bouton que les exports Excel des listes) -->
             <button
               type="button"
               @click="exportPdf"
               :disabled="exportingPdf"
-              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {{ exportingPdf ? 'Exporting...' : 'Export PDF' }}
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>{{ exportingPdf ? 'Exporting...' : 'Export PDF' }}</span>
             </button>
+            <!-- Publier (brouillon) -->
+            <button
+              v-if="statusCode === 'DRAFT'"
+              type="button"
+              @click="publish"
+              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span>Publish</span>
+            </button>
+            <!-- Republier (archivée) -->
+            <button
+              v-if="statusCode === 'ARCHIVED'"
+              type="button"
+              @click="publish"
+              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Republish</span>
+            </button>
+            </div>
+
+            <!-- En bas : les 3 icônes (info-bulle + aria-label) -->
+            <div class="flex items-center gap-2">
+            <!-- Modifier -->
+            <RouterLink
+              :to="`/formations/${formation.id}/edit`"
+              title="Edit" aria-label="Edit"
+              class="w-9 h-9 flex items-center justify-center rounded-lg border border-mist text-ink/70 hover:text-primary-dark hover:bg-cream transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </RouterLink>
+            <!-- Archiver (réversible : une boîte d'archive, pas une poubelle) -->
+            <button
+              v-if="statusCode !== 'ARCHIVED'"
+              type="button"
+              @click="archive"
+              title="Archive" aria-label="Archive"
+              class="w-9 h-9 flex items-center justify-center rounded-lg border border-coral/30 text-coral/80 hover:text-coral hover:bg-coral/5 transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+            </button>
+            <!-- Historique (afficher / cacher) -->
             <button
               type="button"
               @click="showHistory = !showHistory"
-              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold border border-mist hover:bg-cream transition-all cursor-pointer"
+              :title="showHistory ? 'Hide history' : 'History'" :aria-label="showHistory ? 'Hide history' : 'History'"
+              :class="showHistory ? 'bg-cream text-primary-dark border-primary/30' : 'border-mist text-ink/70 hover:text-primary-dark hover:bg-cream'"
+              class="w-9 h-9 flex items-center justify-center rounded-lg border transition-all cursor-pointer"
             >
-              {{ showHistory ? 'Hide history' : 'History' }}
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </button>
-            <button
-              v-if="statusCode === 'DRAFT'"
-              @click="publish"
-              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
-            >
-              Publish
-            </button>
-            <button
-              v-if="statusCode === 'ARCHIVED'"
-              @click="publish"
-              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer"
-            >
-              Republish
-            </button>
-            <button
-              v-if="statusCode !== 'ARCHIVED'"
-              @click="archive"
-              class="text-coral/80 hover:text-coral px-4 py-2.5 rounded-lg text-xs font-semibold border border-coral/30 hover:bg-coral/5 transition-all cursor-pointer"
-            >
-              Archive
-            </button>
+            </div>
           </div>
         </div>
 
@@ -458,10 +484,11 @@ const exportPdf = async () => {
             <span v-if="tab.count !== undefined" class="ml-1 text-[10px] font-semibold text-ink/40">({{ tab.count }})</span>
           </button>
         </nav>
+        </div>
       </header>
 
       <!-- Tab Content -->
-      <main class="p-6 sm:p-10 max-w-5xl w-full mx-auto space-y-6">
+      <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
         <!-- Message d'erreur -->
         <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -474,7 +501,7 @@ const exportPdf = async () => {
         <!-- ===================== OVERVIEW ===================== -->
         <div v-if="activeTab === 'overview'" class="space-y-4">
 
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 grid grid-cols-2 sm:grid-cols-4 gap-5">
+          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div>
               <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Mode</p>
               <p class="text-xs font-semibold text-primary-dark">{{ modeLabel }}</p>
@@ -573,7 +600,8 @@ const exportPdf = async () => {
                   No document or external link attached to this lesson.
                 </div>
                 <div v-for="att in lesson.attachments" :key="att.id" class="flex items-center gap-2 bg-white border border-mist rounded-lg px-3 py-2">
-                  <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
+                  <svg v-if="att.externalLink" class="w-4 h-4 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                  <svg v-else class="w-4 h-4 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
 
                   <!-- Lien externe : s'ouvre dans un nouvel onglet -->
                   <a
@@ -662,9 +690,10 @@ const exportPdf = async () => {
                   <RouterLink
                     v-if="session.statusCode === 'PLANNED'"
                     :to="`/sessions/${session.id}/edit`"
-                    class="text-primary font-semibold text-xs hover:underline cursor-pointer"
+                    title="Edit" aria-label="Edit"
+                    class="text-primary hover:text-primary-dark p-1 transition-colors cursor-pointer"
                   >
-                    Edit
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                   </RouterLink>
                 </div>
               </div>
@@ -838,7 +867,7 @@ const exportPdf = async () => {
 
           <!-- Quiz validé -->
           <div v-else class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
-            <p class="text-sm font-bold text-primary">✅ Quiz validated</p>
+            <p class="text-sm font-bold text-primary flex items-center justify-center gap-1.5"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Quiz validated</p>
             <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block border border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
               View Quiz
@@ -852,7 +881,7 @@ const exportPdf = async () => {
              @click.self="closePreview">
           <div class="bg-white rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-lg overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3 border-b border-mist">
-              <p class="text-sm font-bold text-primary-dark truncate">📄 {{ previewFile.name }}</p>
+              <p class="text-sm font-bold text-primary-dark flex items-center gap-1.5 min-w-0"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span class="truncate">{{ previewFile.name }}</span></p>
               <div class="flex items-center gap-4 flex-shrink-0">
                 <a :href="previewFile.url" target="_blank" rel="noopener" class="text-xs font-semibold text-primary hover:underline">
                   Open in new tab

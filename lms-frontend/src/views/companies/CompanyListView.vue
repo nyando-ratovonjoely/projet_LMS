@@ -157,7 +157,8 @@ watch(() => filteredCompanies.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -180,10 +181,11 @@ watch(() => filteredCompanies.value.length, (length) => {
         <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
         <span class="hidden sm:inline">Add Company</span>
       </RouterLink>
+      </div>
     </header>
 
     <!-- Main Body -->
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -199,7 +201,7 @@ watch(() => filteredCompanies.value.length, (length) => {
             </p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ topTotalCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">🏢</div>
+          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/></svg></div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
@@ -207,7 +209,7 @@ watch(() => filteredCompanies.value.length, (length) => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Countries Represented</p>
             <p class="text-2xl font-extrabold text-primary mt-1">{{ representedCountries.length }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">🌍</div>
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         </div>
       </div>
 
@@ -286,16 +288,22 @@ watch(() => filteredCompanies.value.length, (length) => {
 
                 <td class="py-4 px-6 text-xs text-ink/70">{{ company.phone }}</td>
 
-                <td class="py-4 px-6 text-right space-x-3">
-                  <RouterLink :to="`/companies/${company.id}/edit`" class="text-primary font-semibold text-xs hover:underline cursor-pointer">
-                    Edit
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-1">
+                  <button @click="openHistory(company)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History" aria-label="History">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </button>
+                  <RouterLink :to="`/companies/${company.id}/edit`" title="Edit" aria-label="Edit" class="text-primary hover:text-primary-dark p-1 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                   </RouterLink>
-                  <button @click="openHistory(company)" class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer">
-                    History
+                  <button @click="toggleStatus(company)"
+                    :title="company.active ? 'Disable' : 'Enable'" :aria-label="company.active ? 'Disable' : 'Enable'"
+                    :class="company.active ? 'text-ink/40 hover:text-coral' : 'text-ink/40 hover:text-primary'"
+                    class="p-1 transition-colors cursor-pointer">
+                    <svg v-if="company.active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
-                  <button @click="toggleStatus(company)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer">
-                    {{ company.active ? 'Disable' : 'Enable' }}
-                  </button>
+                  </div>
                 </td>
               </tr>
             </tbody>

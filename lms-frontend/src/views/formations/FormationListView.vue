@@ -125,7 +125,8 @@ watch(() => filteredFormations.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -148,10 +149,11 @@ watch(() => filteredFormations.value.length, (length) => {
         <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
         <span class="hidden sm:inline">Create Formation</span>
       </RouterLink>
+      </div>
     </header>
 
     <!-- Main Content -->
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -165,7 +167,7 @@ watch(() => filteredFormations.value.length, (length) => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Formations</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ totalCount}}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">📚</div>
+          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
@@ -173,7 +175,7 @@ watch(() => filteredFormations.value.length, (length) => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Published Catalog</p>
             <p class="text-2xl font-extrabold text-primary mt-1">{{ publishedCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">✅</div>
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
@@ -181,7 +183,7 @@ watch(() => filteredFormations.value.length, (length) => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Drafts in Progress</p>
             <p class="text-2xl font-extrabold text-gold mt-1">{{ draftCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs">📝</div>
+          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div>
         </div>
       </div>
 
@@ -237,7 +239,7 @@ watch(() => filteredFormations.value.length, (length) => {
                 {{ formation.statusCode }}
               </span>
               <span class="text-[11px] font-semibold text-ink/50">
-                ⏱️ {{ formation.numberOfDays }} day(s)
+                Created {{ formatDate(formation.createdAt) }}
               </span>
             </div>
 
@@ -245,7 +247,6 @@ watch(() => filteredFormations.value.length, (length) => {
             <div>
               <h3 class="font-bold text-sm text-primary-dark leading-snug line-clamp-2">{{ formation.title }}</h3>
               <p class="text-[11px] font-semibold text-primary mt-1">Category: {{ formation.categoryLabel }}</p>
-              <p class="text-[10px] text-ink/40 mt-0.5">Created {{ formatDate(formation.createdAt) }}</p>
             </div>
 
             <!-- Description -->
@@ -307,7 +308,7 @@ watch(() => filteredFormations.value.length, (length) => {
                 class="text-ink/50 hover:text-primary-dark text-xs font-semibold cursor-pointer"
                 title="Duplicate Template"
               >
-                📋
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
               </button>
             </div>
           </div>

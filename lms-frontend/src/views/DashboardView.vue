@@ -73,7 +73,8 @@ const trainingStatusClass = (code) => ({
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -87,9 +88,10 @@ const trainingStatusClass = (code) => ({
           </p>
         </div>
       </div>
+      </div>
     </header>
 
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
         Loading...
@@ -102,7 +104,7 @@ const trainingStatusClass = (code) => ({
       <template v-else>
 
         <!-- KPI -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-5">
           <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Formations</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activeTrainings }}</p>
@@ -123,7 +125,7 @@ const trainingStatusClass = (code) => ({
             <p class="text-2xl font-extrabold text-coral mt-1">{{ kpi.activeSessions }}</p>
             <p class="text-[10px] text-ink/50 mt-1">{{ kpi.sessionsWithoutTrainer }} without trainer</p>
           </div>
-          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs col-span-2 sm:col-span-1">
+          <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Learning Paths</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ kpi.activeLearningPaths }}</p>
             <p class="text-[10px] text-ink/50 mt-1">{{ kpi.coveredTrainings }} formations covered</p>
@@ -132,7 +134,7 @@ const trainingStatusClass = (code) => ({
 
         <!-- ALERTE : sessions sans formateur -->
         <div v-if="kpi.sessionsWithoutTrainer > 0" class="bg-coral/10 border border-coral/30 rounded-xl p-5">
-          <p class="text-xs font-bold text-coral uppercase tracking-wider mb-2">⚠️ Sessions without a trainer ({{ kpi.sessionsWithoutTrainer }})</p>
+          <p class="text-xs font-bold text-coral uppercase tracking-wider mb-2 flex items-center gap-1.5"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg> Sessions without a trainer ({{ kpi.sessionsWithoutTrainer }})</p>
           <p class="text-[11px] text-coral/80 mb-3">These scheduled batches still need at least one trainer assigned.</p>
           <div class="space-y-1.5">
             <RouterLink
@@ -185,19 +187,34 @@ const trainingStatusClass = (code) => ({
           <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Top Trainers by Workload</p>
           <p class="text-[10px] text-ink/50 -mt-2">Number of formations and (non-cancelled) sessions each active trainer is assigned to</p>
           <div v-if="topTrainers.length === 0" class="text-xs text-ink/40 italic">No trainer assignment yet.</div>
+
+          <!-- Légende des deux barres -->
+          <div v-else class="flex items-center gap-4 text-[10px] font-semibold text-ink/60">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>Trainings</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-gold"></span>Sessions</span>
+          </div>
+
+          <!-- Deux barres par formateur. row.percent (déjà calculé) = sa charge totale par rapport au plus chargé ;
+               on la partage entre formations et sessions, donc les barres restent proportionnelles au maximum -->
           <div v-for="row in topTrainers" :key="row.trainerId" class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-[10px] flex-shrink-0">
               {{ row.firstName.charAt(0) }}{{ row.lastName.charAt(0) }}
             </div>
-            <div class="flex-1 min-w-0">
+            <div class="flex-1 min-w-0 space-y-1">
               <p class="text-xs font-semibold text-primary-dark truncate">{{ row.firstName }} {{ row.lastName }}</p>
-              <div class="h-1.5 bg-cream rounded-full overflow-hidden mt-1">
-                <div class="h-full rounded-full bg-primary" :style="{ width: row.percent + '%' }"></div>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-1.5 bg-cream rounded-full overflow-hidden">
+                  <div class="h-full rounded-full bg-primary" :style="{ width: (row.totalCount ? row.percent * row.trainingCount / row.totalCount : 0) + '%' }"></div>
+                </div>
+                <span class="w-6 text-right text-[10px] font-bold text-primary">{{ row.trainingCount }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-1.5 bg-cream rounded-full overflow-hidden">
+                  <div class="h-full rounded-full bg-gold" :style="{ width: (row.totalCount ? row.percent * row.sessionCount / row.totalCount : 0) + '%' }"></div>
+                </div>
+                <span class="w-6 text-right text-[10px] font-bold text-gold-dark">{{ row.sessionCount }}</span>
               </div>
             </div>
-            <span class="text-[11px] font-bold text-ink/60 flex-shrink-0">
-              {{ row.trainingCount }} formation(s) · {{ row.sessionCount }} session(s)
-            </span>
           </div>
         </div>
 
