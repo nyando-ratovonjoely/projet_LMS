@@ -84,7 +84,7 @@ const trainingStatusClass = (code) => ({
             Admin Dashboard
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Overview of formations, trainers, companies and scheduled sessions
+            Overview of trainings, trainers, companies and scheduled sessions
           </p>
         </div>
       </div>
@@ -106,7 +106,7 @@ const trainingStatusClass = (code) => ({
         <!-- KPI -->
         <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-5">
           <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Formations</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Trainings</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activeTrainings }}</p>
             <p class="text-[10px] text-ink/50 mt-1">{{ kpi.publishedTrainings }} published · {{ kpi.draftTrainings }} draft</p>
           </div>
@@ -128,7 +128,7 @@ const trainingStatusClass = (code) => ({
           <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Learning Paths</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ kpi.activeLearningPaths }}</p>
-            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.coveredTrainings }} formations covered</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.coveredTrainings }} trainings covered</p>
           </div>
         </div>
 
@@ -154,7 +154,7 @@ const trainingStatusClass = (code) => ({
 
           <!-- Par statut -->
           <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Formations by Status</p>
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Trainings by Status</p>
             <div v-for="row in statusBreakdown" :key="row.label" class="space-y-1">
               <div class="flex items-center justify-between text-[11px] font-semibold text-ink/70">
                 <span>{{ row.label }}</span>
@@ -168,8 +168,8 @@ const trainingStatusClass = (code) => ({
 
           <!-- Par catégorie -->
           <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Formations by Category</p>
-            <div v-if="categoryBreakdown.length === 0" class="text-xs text-ink/40 italic">No formation yet.</div>
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Trainings by Category</p>
+            <div v-if="categoryBreakdown.length === 0" class="text-xs text-ink/40 italic">No training yet.</div>
             <div v-for="row in categoryBreakdown" :key="row.label" class="space-y-1">
               <div class="flex items-center justify-between text-[11px] font-semibold text-ink/70">
                 <span>{{ row.label }}</span>
@@ -185,7 +185,7 @@ const trainingStatusClass = (code) => ({
         <!-- Top formateurs -->
         <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
           <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Top Trainers by Workload</p>
-          <p class="text-[10px] text-ink/50 -mt-2">Number of formations and (non-cancelled) sessions each active trainer is assigned to</p>
+          <p class="text-[10px] text-ink/50 -mt-2">Number of trainings and (non-cancelled) sessions each active trainer is assigned to</p>
           <div v-if="topTrainers.length === 0" class="text-xs text-ink/40 italic">No trainer assignment yet.</div>
 
           <!-- Légende des deux barres -->
@@ -241,8 +241,8 @@ const trainingStatusClass = (code) => ({
 
           <!-- Formations récentes -->
           <div class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
-            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Recently Added Formations</p>
-            <div v-if="dashboard.recentTrainings.length === 0" class="text-xs text-ink/40 italic">No formation yet.</div>
+            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Recently Added Trainings</p>
+            <div v-if="dashboard.recentTrainings.length === 0" class="text-xs text-ink/40 italic">No training yet.</div>
             <RouterLink
               v-for="f in dashboard.recentTrainings"
               :key="f.id"

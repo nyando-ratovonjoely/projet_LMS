@@ -225,7 +225,7 @@ const handleSubmit = async () => {
             {{ statusCode }} · Created {{ formatDate(pathInfo.createdAt) }} · Last updated {{ formatDate(pathInfo.updatedAt) }}
           </p>
           <p v-else class="hidden sm:block text-xs font-normal text-ink/60">
-            Organize published formations into ordered sections, each with an ordered sequence
+            Organize published trainings into ordered sections, each with an ordered sequence
           </p>
         </div>
       </div>
@@ -277,7 +277,7 @@ const handleSubmit = async () => {
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Build the Path</h2>
-          <p class="text-xs text-ink/50 mt-1">Drag a formation from the right into a section on the left, or click it to add it to the last section.</p>
+          <p class="text-xs text-ink/50 mt-1">Drag a training from the right into a section on the left, or click it to add it to the last section.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -286,7 +286,7 @@ const handleSubmit = async () => {
           <div class="border border-mist rounded-xl overflow-hidden">
             <div class="px-4 py-3 bg-cream border-b border-mist">
               <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
-                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} formation(s))
+                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} training(s))
               </p>
               <p class="text-[10px] text-ink/50 mt-0.5">Drag section headers to reorder sections</p>
             </div>
@@ -326,7 +326,7 @@ const handleSubmit = async () => {
                     v-if="section.trainingIds.length === 0"
                     class="min-h-[3rem] flex items-center justify-center border-2 border-dashed border-primary/30 bg-primary/5 rounded-lg text-[10px] text-ink/40 italic px-2 text-center"
                   >
-                    Drag a formation from the right, or click one.
+                    Drag a training from the right, or click one.
                   </div>
 
                   <div
@@ -369,21 +369,21 @@ const handleSubmit = async () => {
           <!-- DROITE : FORMATIONS PUBLIÉES DISPONIBLES -->
           <div class="border border-mist rounded-xl overflow-hidden flex flex-col">
             <div class="px-4 py-3 bg-cream border-b border-mist">
-              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">Available Formations (Published)</p>
+              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">Available Trainings (Published)</p>
             </div>
 
             <div class="p-3 border-b border-mist">
               <input
                 v-model="searchQuery"
                 type="text"
-                placeholder="Search formation title..."
+                placeholder="Search training title..."
                 class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
 
             <div class="max-h-[28rem] overflow-y-auto divide-y divide-mist">
               <div v-if="availableFormations.length === 0" class="p-4 text-xs text-ink/40 italic">
-                No published formation matches your search, or all of them are already used in this path.
+                No published training matches your search, or all of them are already used in this path.
               </div>
               <div
                 v-for="f in availableFormations"

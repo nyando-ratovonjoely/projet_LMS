@@ -245,7 +245,7 @@ const handleSubmit = async () => {
               {{ isEditMode ? 'Edit Session' : 'Create New Session' }}
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Schedule a batch for a published formation and optionally assign trainers
+            Schedule a batch for a published training and optionally assign trainers
           </p>
         </div>
       </div>
@@ -274,22 +274,22 @@ const handleSubmit = async () => {
       <!-- ÉTAPE 1 : FORMATION -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Formation</h2>
-          <p class="text-xs text-ink/50 mt-1">Only published formations can have scheduled sessions</p>
+          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Training</h2>
+          <p class="text-xs text-ink/50 mt-1">Only published trainings can have scheduled sessions</p>
         </div>
 
         <div v-if="!selectedFormation">
-          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Search Formation *</label>
+          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Search Training *</label>
           <input
             v-model="formationSearchQuery"
             type="text"
-            placeholder="Type a formation title to search..."
+            placeholder="Type a training title to search..."
             class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
           />
 
           <div v-if="formationSearchQuery.trim()" class="mt-2 border border-mist rounded-lg divide-y divide-mist max-h-56 overflow-y-auto">
             <div v-if="formationSearchResults.length === 0" class="p-3 text-xs text-ink/40 italic">
-              No published formation matches "{{ formationSearchQuery }}".
+              No published training matches "{{ formationSearchQuery }}".
             </div>
             <button
               v-for="f in formationSearchResults"
@@ -304,7 +304,7 @@ const handleSubmit = async () => {
           </div>
 
           <p v-if="publishedFormations.length === 0" class="text-xs text-coral mt-2">
-            No published formation available yet. Publish a formation first.
+            No published training available yet. Publish a training first.
           </p>
         </div>
 
@@ -390,7 +390,7 @@ const handleSubmit = async () => {
         </div>
 
         <div v-if="!form.trainingId" class="text-xs text-ink/40 italic">
-          Select a formation first to see suggested trainers.
+          Select a training first to see suggested trainers.
         </div>
 
         <template v-else>

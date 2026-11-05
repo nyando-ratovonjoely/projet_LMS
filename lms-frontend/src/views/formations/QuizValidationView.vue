@@ -146,7 +146,7 @@ const validate = async () => {
 
       <RouterLink :to="`/formations/${trainingId}`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Formation
+        Back to Training
       </RouterLink>
       </div>
     </header>
@@ -195,7 +195,7 @@ const validate = async () => {
 
         <!-- Pas encore de quiz : génération -->
         <div v-if="statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
-          <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
+          <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per training</p>
           <p class="text-xs text-ink/60 max-w-md mx-auto">
             Based on {{ quiz.totalLessonMinutes }} minutes of lessons (2 questions per hour, at least 5),
             the AI will propose {{ quiz.numberOfQuestions }} multiple-choice questions for a {{ quiz.durationMinutes }}-minute quiz.

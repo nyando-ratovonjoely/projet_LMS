@@ -365,7 +365,7 @@ const exportPdf = async () => {
     </div>
 
     <div v-else-if="!formation" class="flex-1 flex items-center justify-center text-sm text-ink/50">
-      {{ errorMessage || 'Formation not found.' }}
+      {{ errorMessage || 'Training not found.' }}
     </div>
 
     <template v-else>
@@ -566,7 +566,7 @@ const exportPdf = async () => {
         <!-- ===================== MODULES ===================== -->
         <div v-else-if="activeTab === 'modules'" class="space-y-4">
           <div v-if="formation.modules.length === 0" class="bg-white p-10 rounded-xl border border-mist text-center">
-            <p class="text-sm text-ink/50">No modules have been added to this formation yet.</p>
+            <p class="text-sm text-ink/50">No modules have been added to this training yet.</p>
             <RouterLink :to="`/formations/${formation.id}/edit`" class="mt-3 inline-block text-xs font-bold text-primary hover:underline cursor-pointer">
               Add modules in the edit form →
             </RouterLink>
@@ -719,7 +719,7 @@ const exportPdf = async () => {
         <div v-else-if="activeTab === 'trainers'" class="space-y-4">
 
           <div v-if="statusCode !== 'PUBLISHED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-xl">
-            Trainer assignment is only available while this formation is published.
+            Trainer assignment is only available while this training is published.
           </div>
 
           <template v-else>
@@ -727,7 +727,7 @@ const exportPdf = async () => {
               <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Assigned Trainers ({{ assignedTrainers.length }})</p>
 
               <div v-if="assignedTrainers.length === 0" class="text-xs text-ink/40 italic">
-                No trainer assigned to this formation yet.
+                No trainer assigned to this training yet.
               </div>
 
               <div v-for="trainer in assignedTrainers" :key="trainer.id" class="flex items-center justify-between border border-mist rounded-lg px-4 py-2.5">
@@ -750,7 +750,7 @@ const exportPdf = async () => {
               <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Assign a Trainer</p>
 
               <div v-if="availableTrainers.length === 0" class="text-xs text-ink/40 italic">
-                All active trainers are already assigned to this formation.
+                All active trainers are already assigned to this training.
               </div>
 
               <div v-else class="flex flex-wrap gap-2 items-center">
@@ -834,7 +834,7 @@ const exportPdf = async () => {
 
           <!-- Pas encore de quiz -->
           <div v-else-if="quiz.statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
-            <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
+            <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per training</p>
             <p class="text-xs text-ink/60 max-w-md mx-auto">
               Based on {{ quiz.totalLessonMinutes }} minutes of lessons, the AI will propose
               {{ quiz.numberOfQuestions }} questions for a {{ quiz.durationMinutes }}-minute quiz.
