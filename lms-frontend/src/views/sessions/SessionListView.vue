@@ -450,12 +450,14 @@ watch(() => filteredSessions.value.length, (length) => {
             </div>
 
             <!-- Actions (History : quel que soit le statut) -->
+            <!-- Ordre : Cancel session ou Replan (selon le statut), puis History et Edit en icônes -->
             <div v-else class="pt-1 flex justify-end items-center gap-3">
               <button
-                @click="toggleHistory(session)"
-                class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer"
+                v-if="canCancel(session)"
+                @click="openCancel(session)"
+                class="text-xs font-semibold text-coral hover:underline cursor-pointer"
               >
-                {{ historySessionId === session.id ? 'Hide history' : 'History' }}
+                Cancel session
               </button>
               <button
                 v-if="canReplan(session)"
@@ -464,21 +466,24 @@ watch(() => filteredSessions.value.length, (length) => {
               >
                 Replan
               </button>
+              <!-- Historique (afficher / cacher) -->
+              <button
+                @click="toggleHistory(session)"
+                :title="historySessionId === session.id ? 'Hide history' : 'History'"
+                :aria-label="historySessionId === session.id ? 'Hide history' : 'History'"
+                :class="historySessionId === session.id ? 'text-primary-dark' : 'text-ink/40'"
+                class="p-1 hover:text-primary-dark transition-colors cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
               <RouterLink
                 v-if="canEdit(session)"
                 :to="`/sessions/${session.id}/edit`"
                 title="Edit" aria-label="Edit"
-                class="w-8 h-8 flex items-center justify-center rounded-lg border border-mist text-primary-dark hover:bg-cream transition-all cursor-pointer"
+                class="p-1 text-primary hover:text-primary-dark transition-colors cursor-pointer"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               </RouterLink>
-              <button
-                v-if="canCancel(session)"
-                @click="openCancel(session)"
-                class="text-xs font-semibold text-coral hover:underline cursor-pointer"
-              >
-                Cancel session
-              </button>
             </div>
 
             <!-- Historique simple de la session, sous les actions -->

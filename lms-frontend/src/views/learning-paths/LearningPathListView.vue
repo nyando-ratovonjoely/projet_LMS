@@ -305,15 +305,8 @@ watch(() => filteredPaths.value.length, (length) => {
             </template>
 
             <!-- Actions -->
+            <!-- Ordre comme pour les sessions : Publish / Republish / Archive, puis History et Edit en icônes -->
             <div class="pt-2 flex justify-end items-center gap-3">
-              <!-- Modifier : disponible pour tous les statuts -->
-              <RouterLink
-                :to="`/learning-paths/${path.id}/edit`"
-                title="Edit" aria-label="Edit"
-                class="w-8 h-8 flex items-center justify-center rounded-lg border border-mist text-primary-dark hover:bg-cream transition-all cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-              </RouterLink>
               <button
                 v-if="path.statusCode === 'DRAFT'"
                 @click="publish(path)"
@@ -335,12 +328,24 @@ watch(() => filteredPaths.value.length, (length) => {
               >
                 Archive this path
               </button>
+              <!-- Historique (afficher / cacher) -->
               <button
                 @click="toggleHistory(path)"
-                class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer"
+                :title="historyPathId === path.id ? 'Hide history' : 'History'"
+                :aria-label="historyPathId === path.id ? 'Hide history' : 'History'"
+                :class="historyPathId === path.id ? 'text-primary-dark' : 'text-ink/40'"
+                class="p-1 hover:text-primary-dark transition-colors cursor-pointer"
               >
-                {{ historyPathId === path.id ? 'Hide history' : 'History' }}
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               </button>
+              <!-- Modifier : disponible pour tous les statuts -->
+              <RouterLink
+                :to="`/learning-paths/${path.id}/edit`"
+                title="Edit" aria-label="Edit"
+                class="p-1 text-primary hover:text-primary-dark transition-colors cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </RouterLink>
             </div>
 
             <!-- Historique simple du parcours, sous les actions -->

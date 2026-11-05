@@ -443,7 +443,7 @@ const exportPdf = async () => {
             <RouterLink
               :to="`/formations/${formation.id}/edit`"
               title="Edit" aria-label="Edit"
-              class="w-9 h-9 flex items-center justify-center rounded-lg border border-mist text-ink/70 hover:text-primary-dark hover:bg-cream transition-all cursor-pointer"
+              class="p-1 text-primary hover:text-primary-dark transition-colors cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
             </RouterLink>
@@ -453,7 +453,7 @@ const exportPdf = async () => {
               type="button"
               @click="archive"
               title="Archive" aria-label="Archive"
-              class="w-9 h-9 flex items-center justify-center rounded-lg border border-coral/30 text-coral/80 hover:text-coral hover:bg-coral/5 transition-all cursor-pointer"
+              class="p-1 text-coral/80 hover:text-coral transition-colors cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
             </button>
@@ -462,8 +462,8 @@ const exportPdf = async () => {
               type="button"
               @click="showHistory = !showHistory"
               :title="showHistory ? 'Hide history' : 'History'" :aria-label="showHistory ? 'Hide history' : 'History'"
-              :class="showHistory ? 'bg-cream text-primary-dark border-primary/30' : 'border-mist text-ink/70 hover:text-primary-dark hover:bg-cream'"
-              class="w-9 h-9 flex items-center justify-center rounded-lg border transition-all cursor-pointer"
+              :class="showHistory ? 'text-primary-dark' : 'text-ink/40'"
+              class="p-1 hover:text-primary-dark transition-colors cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </button>
