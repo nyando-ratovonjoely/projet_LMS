@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainings, getTraining } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
@@ -213,6 +214,7 @@ const handleSubmit = async () => {
     if (isEditMode.value) {
       // Modification : retour à la liste des sessions
       await updateSession(route.params.id, buildRequest())
+      showToast('Session saved.')
       router.push('/sessions')
       return
     }
@@ -375,7 +377,7 @@ const handleSubmit = async () => {
             <select v-model="form.roomId" :disabled="!form.countryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-cream">
               <option :value="null">-- Select a room --</option>
               <option v-for="room in roomOptions" :key="room.id" :value="room.id">
-                {{ room.name }}{{ room.capacity ? ` (${room.capacity} seats)` : '' }}
+                {{ room.name }}{{ room.capacity ? ` (${room.capacity} ${room.capacity === 1 ? 'seat' : 'seats'})` : '' }}
               </option>
             </select>
           </div>

@@ -138,7 +138,7 @@ const validate = async () => {
           <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
             AI Quiz
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60 truncate">
+          <p class="hidden sm:block text-xs font-normal text-ink/60 truncate" :title="training ? training.title : ''">
             {{ training ? training.title : 'Loading...' }}
           </p>
         </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
@@ -87,6 +88,7 @@ const toggleStatus = async (company) => {
       await activateCompany(company.id)
     }
     companies.value = await getCompanies()   // on recharge la liste
+    showToast(company.active ? 'Company deactivated.' : 'Company reactivated.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -272,8 +274,8 @@ watch(() => filteredCompanies.value.length, (length) => {
                       {{ company.name.charAt(0) }}
                     </div>
                     <div class="min-w-0">
-                      <p class="font-semibold text-primary-dark truncate">{{ company.name }}</p>
-                      <p v-if="company.address" class="text-xs text-ink/50 truncate">{{ company.address }}</p>
+                      <p class="font-semibold text-primary-dark truncate" :title="company.name">{{ company.name }}</p>
+                      <p v-if="company.address" class="text-xs text-ink/50 truncate" :title="company.address">{{ company.address }}</p>
                     </div>
                   </div>
                 </td>
@@ -298,7 +300,7 @@ watch(() => filteredCompanies.value.length, (length) => {
                   </RouterLink>
                   <button @click="toggleStatus(company)"
                     :title="company.active ? 'Disable' : 'Enable'" :aria-label="company.active ? 'Disable' : 'Enable'"
-                    :class="company.active ? 'text-ink/40 hover:text-coral' : 'text-ink/40 hover:text-primary'"
+                    :class="company.active ? 'text-coral/80 hover:text-coral' : 'text-ink/40 hover:text-primary'"
                     class="p-1 transition-colors cursor-pointer">
                     <svg v-if="company.active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                     <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>

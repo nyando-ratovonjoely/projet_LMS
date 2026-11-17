@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import Pagination from '../../components/Pagination.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
@@ -119,6 +120,7 @@ const confirmCancel = async (session) => {
     await cancelSession(session.id, cancelReason.value)
     sessions.value = await getSessions()
     closeCancel()
+    showToast('Session cancelled.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -134,6 +136,7 @@ const replan = async (session) => {
   try {
     await replanSession(session.id)
     sessions.value = await getSessions()
+    showToast('Session replanned.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -380,7 +383,7 @@ watch(() => filteredSessions.value.length, (length) => {
                 :class="session.trainerCount === 0 ? 'text-gold' : 'text-ink/50'"
                 class="text-[10px] font-bold uppercase"
               >
-                {{ session.trainerCount }} trainer(s)
+                {{ session.trainerCount }} {{ session.trainerCount === 1 ? 'trainer' : 'trainers' }}
               </span>
               <svg :class="isSessionOpen(session.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>

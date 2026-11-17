@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getCompany, createCompany, updateCompany } from '../../services/companyService'
 import { getCountries } from '../../services/referenceService'
@@ -113,6 +114,7 @@ const handleSubmit = async () => {
     } else {
       await createCompany(buildRequest())
     }
+    showToast('Company saved.')
     router.push('/companies')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)

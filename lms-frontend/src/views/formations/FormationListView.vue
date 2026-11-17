@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import Pagination from '../../components/Pagination.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTrainings, publishTraining, duplicateTraining, archiveTraining } from '../../services/trainingService'
@@ -72,6 +73,7 @@ const publish = async (formation) => {
   try {
     await publishTraining(formation.id)
     formations.value = await getTrainings()
+    showToast(formation.statusCode === 'ARCHIVED' ? 'Training republished.' : 'Training published.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -83,6 +85,7 @@ const duplicate = async (formation) => {
   try {
     await duplicateTraining(formation.id)
     formations.value = await getTrainings()
+    showToast('Training duplicated.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -97,6 +100,7 @@ const archive = async (formation) => {
   try {
     await archiveTraining(formation.id)
     formations.value = await getTrainings()
+    showToast('Training archived.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -245,12 +249,12 @@ watch(() => filteredFormations.value.length, (length) => {
 
             <!-- Titre et catégorie -->
             <div>
-              <h3 class="font-bold text-sm text-primary-dark leading-snug line-clamp-2">{{ formation.title }}</h3>
+              <h3 class="font-bold text-sm text-primary-dark leading-snug line-clamp-2" :title="formation.title">{{ formation.title }}</h3>
               <p class="text-[11px] font-semibold text-primary mt-1">Category: {{ formation.categoryLabel }}</p>
             </div>
 
             <!-- Description -->
-            <p class="text-xs text-ink/70 line-clamp-3 leading-relaxed">
+            <p class="text-xs text-ink/70 line-clamp-3 leading-relaxed" :title="formation.description">
               {{ formation.description || 'No description provided for this course.' }}
             </p>
 
@@ -299,7 +303,7 @@ watch(() => filteredFormations.value.length, (length) => {
               <button
                 v-if="formation.statusCode !== 'ARCHIVED'"
                 @click.stop="archive(formation)"
-                class="text-coral/70 hover:text-coral text-xs font-semibold cursor-pointer"
+                class="text-coral text-xs font-semibold hover:underline cursor-pointer"
               >
                 Archive
               </button>

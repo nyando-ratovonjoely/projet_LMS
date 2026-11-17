@@ -128,7 +128,7 @@ const trainingStatusClass = (code) => ({
           <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Learning Paths</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ kpi.activeLearningPaths }}</p>
-            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.coveredTrainings }} trainings covered</p>
+            <p class="text-[10px] text-ink/50 mt-1">{{ kpi.coveredTrainings }} {{ kpi.coveredTrainings === 1 ? 'training' : 'trainings' }} covered</p>
           </div>
         </div>
 
@@ -201,7 +201,7 @@ const trainingStatusClass = (code) => ({
               {{ row.firstName.charAt(0) }}{{ row.lastName.charAt(0) }}
             </div>
             <div class="flex-1 min-w-0 space-y-1">
-              <p class="text-xs font-semibold text-primary-dark truncate">{{ row.firstName }} {{ row.lastName }}</p>
+              <p class="text-xs font-semibold text-primary-dark truncate" :title="`${row.firstName} ${row.lastName}`">{{ row.firstName }} {{ row.lastName }}</p>
               <div class="flex items-center gap-2">
                 <div class="flex-1 h-1.5 bg-cream rounded-full overflow-hidden">
                   <div class="h-full rounded-full bg-primary" :style="{ width: (row.totalCount ? row.percent * row.trainingCount / row.totalCount : 0) + '%' }"></div>
@@ -232,8 +232,8 @@ const trainingStatusClass = (code) => ({
               class="w-full text-left flex items-center justify-between border border-mist rounded-lg px-3 py-2.5 hover:bg-cream transition-colors cursor-pointer"
             >
               <div class="min-w-0">
-                <p class="text-xs font-semibold text-primary-dark truncate">{{ batchLabel(s) }}</p>
-                <p class="text-[10px] text-ink/50 truncate">{{ s.trainingTitle }} · {{ s.deliveryModeLabel }}</p>
+                <p class="text-xs font-semibold text-primary-dark truncate" :title="batchLabel(s)">{{ batchLabel(s) }}</p>
+                <p class="text-[10px] text-ink/50 truncate" :title="`${s.trainingTitle} · ${s.deliveryModeLabel}`">{{ s.trainingTitle }} · {{ s.deliveryModeLabel }}</p>
               </div>
               <span class="text-[10px] font-bold text-ink/50 flex-shrink-0 ml-2">{{ s.startDate }}</span>
             </RouterLink>
@@ -250,8 +250,8 @@ const trainingStatusClass = (code) => ({
               class="w-full text-left flex items-center justify-between border border-mist rounded-lg px-3 py-2.5 hover:bg-cream transition-colors cursor-pointer"
             >
               <div class="min-w-0">
-                <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-                <p class="text-[10px] text-ink/50 truncate">{{ f.categoryLabel }}</p>
+                <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
+                <p class="text-[10px] text-ink/50 truncate" :title="f.categoryLabel">{{ f.categoryLabel }}</p>
               </div>
               <span
                 :class="trainingStatusClass(f.statusCode)"

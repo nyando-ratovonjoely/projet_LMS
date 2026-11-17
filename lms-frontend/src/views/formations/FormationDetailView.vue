@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getTraining, publishTraining, archiveTraining, assignTrainer, unassignTrainer, exportTrainingPdf } from '../../services/trainingService'
@@ -142,8 +143,10 @@ const sessionStatusClass = (code) => ({
 const publish = async () => {
   errorMessage.value = ''
   try {
+    const message = statusCode.value === 'ARCHIVED' ? 'Training republished.' : 'Training published.'
     await publishTraining(formation.value.id)
     await loadFormation()
+    showToast(message)
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -158,6 +161,7 @@ const archive = async () => {
   try {
     await archiveTraining(formation.value.id)
     await loadFormation()
+    showToast('Training archived.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -217,6 +221,7 @@ const addTrainer = async (trainerId) => {
   try {
     await assignTrainer(formation.value.id, trainerId)
     await loadFormation()
+    showToast('Trainer assigned.')
     if (showTrainerHistory.value) await loadTrainerHistory()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -229,6 +234,7 @@ const removeTrainer = async (trainerId) => {
   try {
     await unassignTrainer(formation.value.id, trainerId)
     await loadFormation()
+    showToast('Trainer removed.')
     if (showTrainerHistory.value) await loadTrainerHistory()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -585,9 +591,9 @@ const exportPdf = async () => {
               >
                 <span class="text-[10px] font-bold text-ink/40 w-10 flex-shrink-0">{{ mi + 1 }}.{{ li + 1 }}</span>
                 <div class="flex-1 min-w-0">
-                  <p class="text-xs font-semibold text-ink truncate">{{ lesson.title }}</p>
+                  <p class="text-xs font-semibold text-ink truncate" :title="lesson.title">{{ lesson.title }}</p>
                   <p class="text-[10px] text-ink/50">
-                    {{ lessonTypeLabel(lesson.lessonTypeId) }} · {{ lesson.durationMinutes }} min · {{ lesson.attachments.length }} attachment(s)
+                    {{ lessonTypeLabel(lesson.lessonTypeId) }} · {{ lesson.durationMinutes }} min · {{ lesson.attachments.length }} {{ lesson.attachments.length === 1 ? 'attachment' : 'attachments' }}
                   </p>
                 </div>
                 <svg :class="isLessonOpen(lesson.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -676,11 +682,11 @@ const exportPdf = async () => {
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-primary-dark">
                     {{ formatDate(session.startDate) }} → {{ formatDate(session.endDate) }}
-                    <span class="text-ink/50 font-medium">· {{ sessionDays(session) }} day(s)</span>
+                    <span class="text-ink/50 font-medium">· {{ sessionDays(session) }} {{ sessionDays(session) === 1 ? 'day' : 'days' }}</span>
                   </p>
                   <p class="text-[11px] text-ink/50">
                     {{ session.deliveryModeLabel }} · {{ sessionPlace(session) }}
-                    <span v-if="session.maxParticipants"> · {{ session.maxParticipants }} seats</span>
+                    <span v-if="session.maxParticipants"> · {{ session.maxParticipants }} {{ session.maxParticipants === 1 ? 'seat' : 'seats' }}</span>
                   </p>
                 </div>
                 <div class="flex items-center gap-3 flex-shrink-0">
@@ -881,7 +887,7 @@ const exportPdf = async () => {
              @click.self="closePreview">
           <div class="bg-white rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-lg overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3 border-b border-mist">
-              <p class="text-sm font-bold text-primary-dark flex items-center gap-1.5 min-w-0"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span class="truncate">{{ previewFile.name }}</span></p>
+              <p class="text-sm font-bold text-primary-dark flex items-center gap-1.5 min-w-0"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span class="truncate" :title="previewFile.name">{{ previewFile.name }}</span></p>
               <div class="flex items-center gap-4 flex-shrink-0">
                 <a :href="previewFile.url" target="_blank" rel="noopener" class="text-xs font-semibold text-primary hover:underline">
                   Open in new tab

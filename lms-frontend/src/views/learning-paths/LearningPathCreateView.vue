@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainings } from '../../services/trainingService'
 import { getReferences } from '../../services/referenceService'
@@ -191,6 +192,7 @@ const handleSubmit = async () => {
     if (isEditMode.value) {
       // Modification : retour à la liste des parcours
       await updateLearningPath(route.params.id, buildRequest())
+      showToast('Learning path saved.')
       router.push('/learning-paths')
       return
     }
@@ -286,7 +288,7 @@ const handleSubmit = async () => {
           <div class="border border-mist rounded-xl overflow-hidden">
             <div class="px-4 py-3 bg-cream border-b border-mist">
               <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
-                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} training(s))
+                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} {{ totalFormationsInPath === 1 ? 'training' : 'trainings' }})
               </p>
               <p class="text-[10px] text-ink/50 mt-0.5">Drag section headers to reorder sections</p>
             </div>
@@ -343,9 +345,9 @@ const handleSubmit = async () => {
                     </span>
                     <span class="text-ink/30">⠿</span>
                     <div class="flex-1 min-w-0">
-                      <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
+                      <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
                       <p class="text-[10px] text-ink/50">
-                        {{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)
+                        {{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}
                         <!-- Formation qui n'est plus publiée : à retirer pour pouvoir enregistrer -->
                         <span v-if="f.statusCode !== 'PUBLISHED'" class="text-coral font-semibold">· {{ f.statusCode }} (remove it to save)</span>
                       </p>
@@ -395,8 +397,8 @@ const handleSubmit = async () => {
               >
                 <span class="text-ink/30">⠿</span>
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-                  <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)</p>
+                  <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
+                  <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}</p>
                 </div>
               </div>
             </div>

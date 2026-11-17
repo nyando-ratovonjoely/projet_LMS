@@ -81,7 +81,7 @@ const badgeClass = (action) => {
     <div v-else class="divide-y divide-mist">
       <div v-for="(entry, index) in visibleEntries" :key="index" class="py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <span class="text-ink/60 whitespace-nowrap w-36">{{ formatDate(entry.date) }}</span>
-        <span class="text-ink/60 w-40 truncate">{{ entry.adminName }}</span>
+        <span class="text-ink/60 w-40 truncate" :title="entry.adminName">{{ entry.adminName }}</span>
         <span class="px-2 py-0.5 rounded-md font-semibold" :class="badgeClass(entry.action)">{{ entry.action }}</span>
         <!-- Statuts seuls : l'action suffit ("Deactivated" dit déjà Active → Inactive) -->
         <span v-if="!statusOnly" class="text-ink flex-1 min-w-0">{{ detail(entry) }}</span>

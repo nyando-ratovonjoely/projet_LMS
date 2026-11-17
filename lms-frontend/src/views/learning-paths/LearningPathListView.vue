@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import Pagination from '../../components/Pagination.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
@@ -100,6 +101,7 @@ const publish = async (path) => {
   try {
     await publishLearningPath(path.id)
     await reload(path.id)
+    showToast(path.statusCode === 'ARCHIVED' ? 'Learning path republished.' : 'Learning path published.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -113,6 +115,7 @@ const archive = async (path) => {
   try {
     await archiveLearningPath(path.id)
     await reload(path.id)
+    showToast('Learning path archived.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -258,13 +261,13 @@ watch(() => filteredPaths.value.length, (length) => {
                 >
                   {{ path.statusCode }}
                 </span>
-                <p class="text-sm font-bold text-primary-dark truncate">{{ path.name }}</p>
+                <p class="text-sm font-bold text-primary-dark truncate" :title="path.name">{{ path.name }}</p>
               </div>
-              <p v-if="path.description" class="text-xs text-ink/50 mt-0.5 truncate">{{ path.description }}</p>
+              <p v-if="path.description" class="text-xs text-ink/50 mt-0.5 truncate" :title="path.description">{{ path.description }}</p>
             </div>
             <div class="flex items-center gap-3 flex-shrink-0">
               <span class="text-[10px] font-bold text-ink/50 uppercase">
-                {{ path.sectionCount }} section(s) · {{ path.trainingCount }} training(s) · {{ path.totalDays }} day(s)
+                {{ path.sectionCount }} {{ path.sectionCount === 1 ? 'section' : 'sections' }} · {{ path.trainingCount }} {{ path.trainingCount === 1 ? 'training' : 'trainings' }} · {{ path.totalDays }} {{ path.totalDays === 1 ? 'day' : 'days' }}
               </span>
               <svg :class="isOpen(path.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -288,11 +291,11 @@ watch(() => filteredPaths.value.length, (length) => {
                       {{ si + 1 }}.{{ fi + 1 }}
                     </span>
                     <div v-if="trainingById(trainingId)" class="min-w-0 flex-1">
-                      <RouterLink :to="`/formations/${trainingId}`" class="text-xs font-semibold text-primary-dark hover:underline truncate text-left block">
+                      <RouterLink :to="`/formations/${trainingId}`" :title="trainingById(trainingId).title" class="text-xs font-semibold text-primary-dark hover:underline truncate text-left block">
                         {{ trainingById(trainingId).title }}
                       </RouterLink>
                       <p class="text-[10px] text-ink/50">
-                        {{ trainingById(trainingId).categoryLabel }} · {{ trainingById(trainingId).numberOfDays }} day(s)
+                        {{ trainingById(trainingId).categoryLabel }} · {{ trainingById(trainingId).numberOfDays }} {{ trainingById(trainingId).numberOfDays === 1 ? 'day' : 'days' }}
                         <span v-if="trainingById(trainingId).statusCode !== 'PUBLISHED'" class="text-coral font-semibold">
                           · {{ trainingById(trainingId).statusCode }}
                         </span>

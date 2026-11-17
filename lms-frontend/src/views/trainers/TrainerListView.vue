@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
@@ -81,6 +82,7 @@ const toggleStatus = async (trainer) => {
       await activateTrainer(trainer.id)
     }
     trainers.value = await getTrainers()   // on recharge la liste
+    showToast(trainer.active ? 'Trainer deactivated.' : 'Trainer reactivated.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -340,11 +342,12 @@ watch(() => filteredTrainers.value.length, (length) => {
                       <RouterLink
                         :to="`/trainers/${trainer.id}`"
                         @click.stop
+                        :title="`${trainer.firstName} ${trainer.lastName}`"
                         class="block font-semibold text-primary-dark truncate hover:underline"
                       >
                         {{ trainer.firstName }} {{ trainer.lastName }}
                       </RouterLink>
-                      <p class="text-xs text-ink/50 truncate">{{ trainer.email }}</p>
+                      <p class="text-xs text-ink/50 truncate" :title="trainer.email">{{ trainer.email }}</p>
                       <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium flex items-center gap-1"><svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ trainer.phone }}</p>
                     </div>
                   </div>
@@ -404,7 +407,7 @@ watch(() => filteredTrainers.value.length, (length) => {
                   </RouterLink>
                   <button @click.stop="toggleStatus(trainer)"
                     :title="trainer.active ? 'Disable' : 'Enable'" :aria-label="trainer.active ? 'Disable' : 'Enable'"
-                    :class="trainer.active ? 'text-ink/40 hover:text-coral' : 'text-ink/40 hover:text-primary'"
+                    :class="trainer.active ? 'text-coral/80 hover:text-coral' : 'text-ink/40 hover:text-primary'"
                     class="p-1 transition-colors cursor-pointer">
                     <svg v-if="trainer.active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                     <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>

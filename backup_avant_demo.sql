@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict FxI5EuuuUo8aZhmBVt6UI3FdFvnYyO2wfVqmblofK7HwkXlPtcNfShBbfiYoLaN
+\restrict scWo6etE5K80cfbdlPqvrX3sYzQBuax13JE5U0La2aeI4ODeqtxea35wymAojIk
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -2381,424 +2381,340 @@ COPY public.admin (id, first_name, last_name, email, password, created_at, updat
 --
 
 COPY public.admin_action_field_change (id, admin_action_history_id, field_name, old_value, new_value) FROM stdin;
-1	1	name	\N	Tech Madagascar SARL
-2	1	email	\N	contact@techmada.mg
-3	1	phone	\N	+261 34 00 000 00
-4	1	address	\N	Antananarivo
-5	1	countryId	\N	1
-6	1	brief	\N	Partenaire de formation technique
-7	1	active	\N	true
-8	1	taxId_1	\N	3001234567
-9	1	taxId_2	\N	12345678901234
-10	2	email	contact@techmada.mg	direction@techmada.mg
-11	2	phone	+261 34 00 000 00	+261 34 11 111 11
-12	2	taxId_1	3001234567	3009999999
-13	3	taxId_2	12345678901234	\N
-14	4	active	true	false
-15	5	active	false	true
-16	6	name	\N	test
-17	6	email	\N	test@gmail.com
-18	6	phone	\N	+230 53146
-19	6	address	\N	jdklaj
-20	6	countryId	\N	2
-21	6	brief	\N	dha
-22	6	active	\N	true
-23	6	taxId_3	\N	23
-24	6	taxId_4	\N	324
-25	7	email	direction@techmada.mg	direction@techmada.m
-26	8	active	true	false
-27	9	name	test	tes
-28	10	email	direction@techmada.m	direction@techmada.mg
-29	10	taxId_2	\N	12345678901234
-30	11	taxId_2	12345678901234	\N
-31	12	active	false	true
-32	13	firstName	\N	Lova
-33	13	lastName	\N	Randria
-34	13	email	\N	lova.randria@techmada.mg
-35	13	phone	\N	+261 34 55 666 77
-36	13	countryId	\N	1
-37	13	companyId	\N	3
-38	13	specialty	\N	Data Engineering
-39	13	active	\N	true
-40	14	specialty	Data Engineering	Data Engineering & AI
-41	15	firstName	\N	ando
-42	15	lastName	\N	ratovo
-43	15	email	\N	ando@gmail.com
-44	15	phone	\N	+254 234567
-45	15	countryId	\N	4
-46	15	companyId	\N	3
-47	15	specialty	\N	salesforce
-48	15	active	\N	true
-49	16	active	true	false
-50	17	title	\N	Salesforce Fundamentals
-51	17	description	\N	Introduction to the Salesforce platform
-52	17	categoryId	\N	2
-53	17	numberOfDays	\N	1.5
-54	17	deliveryModeId	\N	1
-55	17	levelId	\N	1
-56	17	providerTypeId	\N	1
-57	17	maxParticipants	\N	20
-58	17	outline	\N	Introduction, Data model, Automation
-59	17	outcomes	\N	Understand the Salesforce data model
-60	17	statusId	\N	1
-61	17	targetRoleIds	\N	3,4
-62	17	competencies	\N	6:1
-63	17	moduleCount	\N	1
-64	17	lessonCount	\N	1
-65	18	title	\N	je test
-66	18	description	\N	test
-67	18	categoryId	\N	1
-68	18	numberOfDays	\N	0.1
-69	18	deliveryModeId	\N	1
-70	18	levelId	\N	1
-71	18	providerTypeId	\N	2
-72	18	maxParticipants	\N	7
-73	18	outline	\N	test\ntest\ntest
-74	18	outcomes	\N	test\ntest
-75	18	statusId	\N	1
-76	18	targetRoleIds	\N	2
-77	18	competencies	\N	3:1
-78	18	moduleCount	\N	1
-79	18	lessonCount	\N	1
-80	19	title	\N	Salesforce Fundamentals
-81	19	description	\N	Introduction to the Salesforce platform
-82	19	categoryId	\N	2
-83	19	numberOfDays	\N	1.5
-84	19	deliveryModeId	\N	1
-85	19	levelId	\N	1
-86	19	providerTypeId	\N	1
-87	19	maxParticipants	\N	20
-88	19	outline	\N	Introduction, Data model, Automation
-89	19	outcomes	\N	Understand the Salesforce data model
-90	19	statusId	\N	1
-91	19	targetRoleIds	\N	3,4
-92	19	competencies	\N	6:1
-93	19	moduleCount	\N	1
-94	19	lessonCount	\N	1
-95	20	title	\N	ando
-96	20	description	\N	gdq
-97	20	categoryId	\N	1
-98	20	numberOfDays	\N	7
-99	20	deliveryModeId	\N	1
-100	20	levelId	\N	1
-101	20	providerTypeId	\N	2
-102	20	maxParticipants	\N	56
-103	20	outline	\N	dau
-104	20	outcomes	\N	fdsu
-105	20	statusId	\N	1
-106	20	targetRoleIds	\N	16
-107	20	competencies	\N	5:1
-108	20	moduleCount	\N	1
-109	20	lessonCount	\N	1
-110	21	name	\N	test
-111	21	email	\N	test@gmail.com
-112	21	phone	\N	+230 2345
-113	21	address	\N	fcg
-114	21	countryId	\N	2
-115	21	brief	\N	fy
-116	21	active	\N	true
-117	21	taxId_3	\N	2345
-118	21	taxId_4	\N	234
-119	22	statusId	1	2
-120	23	title	\N	Salesforce Fundamentals (Copy)
-121	23	description	\N	Introduction to the Salesforce platform
-122	23	categoryId	\N	2
-123	23	numberOfDays	\N	1.5
-124	23	deliveryModeId	\N	1
-125	23	levelId	\N	1
-126	23	providerTypeId	\N	1
-127	23	maxParticipants	\N	20
-128	23	outline	\N	Introduction, Data model, Automation
-129	23	outcomes	\N	Understand the Salesforce data model
-130	23	statusId	\N	1
-131	23	targetRoleIds	\N	3,4
-132	23	competencies	\N	6:1
-133	23	moduleCount	\N	1
-134	23	lessonCount	\N	1
-135	24	statusId	1	2
-136	25	title	\N	ando (Copy)
-137	25	description	\N	gdq
-138	25	categoryId	\N	1
-139	25	numberOfDays	\N	7.0
-140	25	deliveryModeId	\N	1
-141	25	levelId	\N	1
-142	25	providerTypeId	\N	2
-143	25	maxParticipants	\N	56
-144	25	outline	\N	dau
-145	25	outcomes	\N	fdsu
-146	25	statusId	\N	1
-147	25	targetRoleIds	\N	16
-148	25	competencies	\N	5:1
-149	25	moduleCount	\N	1
-150	25	lessonCount	\N	1
-151	26	statusId	1	2
-152	27	title	\N	test final
-153	27	description	\N	test final ok
-154	27	categoryId	\N	2
-155	27	numberOfDays	\N	2
-156	27	deliveryModeId	\N	1
-157	27	levelId	\N	2
-158	27	providerTypeId	\N	2
-159	27	maxParticipants	\N	32
-160	27	outline	\N	test
-161	27	outcomes	\N	test
-162	27	statusId	\N	1
-163	27	targetRoleIds	\N	14
-164	27	competencies	\N	3:1
-165	27	moduleCount	\N	1
-166	27	lessonCount	\N	1
-167	27	structure	\N	test module 1 (test module 1 30min)
-168	28	description	test final ok	test final ok ok
-169	28	numberOfDays	2.0	2
-170	29	statusId	1	2
-171	30	title	\N	test final (Copy)
-172	30	description	\N	test final ok ok
-173	30	categoryId	\N	2
-174	30	numberOfDays	\N	2.0
-175	30	deliveryModeId	\N	1
-176	30	levelId	\N	2
-177	30	providerTypeId	\N	2
-178	30	maxParticipants	\N	32
-179	30	outline	\N	test
-180	30	outcomes	\N	test
-181	30	statusId	\N	1
-182	30	targetRoleIds	\N	14
-183	30	competencies	\N	3:1
-184	30	moduleCount	\N	1
-185	30	lessonCount	\N	1
-186	30	structure	\N	test module 1 (test module 1 30min)
-187	31	trainerIds		3
-188	32	trainerIds	3	
-189	33	statusId	1	2
-190	34	trainerIds		1
-191	35	trainerIds	1	
-192	36	trainerIds		1
-193	37	trainerIds	1	
-194	38	name	\N	star
-195	38	email	\N	star@gmail.com
-196	38	phone	\N	+230 2345
-197	38	address	\N	dcf
-198	38	countryId	\N	2
-199	38	brief	\N	cf
-200	38	taxId_3	\N	345
-201	38	taxId_4	\N	3456
-202	39	name	star	stare
-203	40	firstName	\N	star
-204	40	lastName	\N	star
-205	40	email	\N	star@gmail.com
-206	40	phone	\N	+230 344
-207	40	countryId	\N	2
-208	40	companyId	\N	6
-209	40	specialty	\N	ia
-210	41	firstName	star	stara
-211	42	title	\N	test star
-212	42	description	\N	test
-213	42	categoryId	\N	1
-214	42	numberOfDays	\N	6
-215	42	deliveryModeId	\N	2
-216	42	levelId	\N	1
-217	42	providerTypeId	\N	2
-218	42	maxParticipants	\N	56
-219	42	outline	\N	test
-220	42	outcomes	\N	test
-221	42	targetRoleIds	\N	2
-222	42	competencies	\N	
-223	42	trainerIds	\N	
-224	42	moduleCount	\N	2
-225	42	lessonCount	\N	1
-226	42	structure	\N	star1 (t [EXERCISE, 30min]) | star3 ()
-227	43	title	test star	test stare
-228	43	numberOfDays	6.0	6
-229	44	title	\N	test stare (Copy)
-230	44	description	\N	test
-231	44	categoryId	\N	1
-232	44	numberOfDays	\N	6.0
-233	44	deliveryModeId	\N	2
-234	44	levelId	\N	1
-235	44	providerTypeId	\N	2
-236	44	maxParticipants	\N	56
-237	44	outline	\N	test
-238	44	outcomes	\N	test
-239	44	targetRoleIds	\N	2
-240	44	competencies	\N	
-241	44	trainerIds	\N	
-242	44	moduleCount	\N	2
-243	44	lessonCount	\N	1
-244	44	structure	\N	star1 (t [EXERCISE, 30min]) | star3 ()
-245	45	numberOfDays	6.0	6
-246	46	numberOfDays	6.0	6
-247	46	lessonCount	1	0
-248	46	structure	star1 (t [EXERCISE, 30min]) | star3 ()	star1 () | star3 ()
-249	47	name	\N	Non publiée
-250	47	structure	\N	A (Salesforce Fundamentals)
-251	48	name	\N	Straeeee
-252	48	description	\N	atraee
-253	48	structure	\N	strae 1 (test final, test final (Copy)) | straee 2 (ando (Copy))
-254	49	numberOfDays	6.0	6
-255	49	lessonCount	0	1
-256	49	structure	star1 () | star3 ()	star1 (tret [THEORY, 30min]) | star3 ()
-257	50	trainingId	\N	10
-258	50	startDate	\N	2026-11-10
-259	50	endDate	\N	2026-11-11
-260	50	deliveryModeId	\N	1
-261	50	maxParticipants	\N	15
-262	50	countryId	\N	2
-263	50	roomId	\N	1
-264	50	trainerIds	\N	
-265	51	trainingId	\N	10
-266	51	startDate	\N	2026-10-06
-267	51	endDate	\N	2026-10-08
-268	51	deliveryModeId	\N	1
-269	51	maxParticipants	\N	10
-270	51	countryId	\N	1
-271	51	roomId	\N	4
-272	51	trainerIds	\N	
-273	52	trainingId	\N	10
-274	52	startDate	\N	2026-10-07
-275	52	endDate	\N	2026-10-07
-276	52	deliveryModeId	\N	2
-277	52	maxParticipants	\N	56
-278	52	meetingLink	\N	32
-279	52	trainerIds	\N	2
-280	53	trainingId	\N	3
-281	53	startDate	\N	2026-11-10
-282	53	endDate	\N	2026-11-10
-283	53	deliveryModeId	\N	2
-284	53	meetingLink	\N	https://teams.microsoft.com/l/meetup-join/abc
-285	53	trainerIds	\N	
-286	54	trainerIds		2
-287	55	trainingId	\N	10
-288	55	startDate	\N	2026-10-09
-289	55	endDate	\N	2026-10-09
-290	55	deliveryModeId	\N	2
-291	55	maxParticipants	\N	56
-292	55	meetingLink	\N	d
-293	55	trainerIds	\N	
-294	56	trainerIds		2
-295	57	name	\N	ordis
-296	57	email	\N	ordis@gmail.com
-297	57	phone	\N	+261 543872
-298	57	address	\N	analakely
-299	57	countryId	\N	1
-300	57	brief	\N	fournisseur d'ordis
-301	57	taxId_1	\N	541365
-302	57	taxId_2	\N	753671
-303	58	title	\N	ordis
-304	58	description	\N	utilisation d'ordinateur
-305	58	categoryId	\N	1
-306	58	numberOfDays	\N	5
-307	58	deliveryModeId	\N	1
-308	58	levelId	\N	1
-309	58	providerTypeId	\N	2
-310	58	maxParticipants	\N	50
-311	58	outline	\N	intro\nexam
-312	58	outcomes	\N	how to use
-313	58	targetRoleIds	\N	1
-314	58	competencies	\N	6:1
-315	58	trainerIds	\N	
-316	58	moduleCount	\N	1
-317	58	lessonCount	\N	1
-318	58	structure	\N	ordis base (les composants [THEORY, 30min, guide_utilisation_LMS.docx])
-319	59	numberOfDays	5.0	5
-320	60	firstName	Hery	Her
-321	61	numberOfDays	5.0	5
-322	61	lessonCount	1	0
-323	61	structure	ordis base (les composants [THEORY, 30min, guide_utilisation_LMS.docx])	ordis base ()
-324	62	trainerIds		2
-325	63	trainerIds		1
-326	64	trainerIds	1	
-327	65	trainingId	\N	10
-328	65	startDate	\N	2026-10-13
-329	65	endDate	\N	2026-10-14
-330	65	deliveryModeId	\N	2
-331	65	maxParticipants	\N	56
-332	65	meetingLink	\N	ujh
-333	65	trainerIds	\N	
-334	66	trainerIds		1
-335	67	taxId_1	541365	541360
-336	68	name	\N	im
-337	68	description	\N	,k
-338	68	structure	\N	Section 1 (test stare (Copy)) | Section 2 (Salesforce Fundamentals, ando (Copy))
-339	69	numberOfQuestions	\N	5
-340	69	durationMinutes	\N	8
-341	69	questions	\N	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A* | Answer B | Answer C | Answer D]
-342	70	numberOfQuestions	\N	5
-343	70	durationMinutes	\N	8
-344	70	questions	\N	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A* | Answer B | Answer C | Answer D]
-345	71	numberOfQuestions	\N	5
-346	71	durationMinutes	\N	8
-347	71	questions	\N	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A* | Answer B | Answer C | Answer D]
-348	72	numberOfQuestions	\N	5
-349	72	durationMinutes	\N	8
-350	72	questions	\N	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A* | Answer B | Answer C | Answer D]
-351	73	questions	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A* | Answer B | Answer C | Answer D]	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A | Answer B | Answer C | Answer D*]
-352	74	numberOfQuestions	\N	5
-353	74	durationMinutes	\N	8
-354	74	questions	\N	1. Sample question 1 about this training? [Answer A* | Answer B | Answer C | Answer D]\n2. Sample question 2 about this training? [Answer A | Answer B* | Answer C | Answer D]\n3. Sample question 3 about this training? [Answer A | Answer B | Answer C* | Answer D]\n4. Sample question 4 about this training? [Answer A | Answer B | Answer C | Answer D*]\n5. Sample question 5 about this training? [Answer A* | Answer B | Answer C | Answer D]
-355	75	title	\N	histore geographie
-356	75	description	\N	histoire geographie de base
-357	75	categoryId	\N	3
-358	75	numberOfDays	\N	1
-359	75	deliveryModeId	\N	1
-360	75	levelId	\N	1
-361	75	providerTypeId	\N	2
-362	75	maxParticipants	\N	20
-363	75	outline	\N	plan \n
-364	75	targetRoleIds	\N	1
-365	75	competencies	\N	
-366	75	trainerIds	\N	
-367	75	moduleCount	\N	1
-368	75	lessonCount	\N	1
-369	75	structure	\N	base (base [THEORY, 180min, Extrait-de-cours-6eme-Histoire-Geographie.pdf])
-370	76	numberOfQuestions	\N	6
-371	76	durationMinutes	\N	9
-372	76	questions	\N	1. What is the official title of the training course? [histore geographie* | mathematiques appliquees | sciences de la vie | histoire contemporaine]\n2. What is the stated description of the training? [geographie du monde | histoire geographie de base* | histoire moderne et ancienne | planification geographique]\n3. What type of lesson is 'base' designated as? [PRACTICE | WORKSHOP | THEORY* | ASSESSMENT]\n4. What is the planned duration for the lesson 'base'? [60 min | 90 min | 120 min | 180 min*]\n5. What is the outline provided for this training course? [sommaire | plan* | programme | agenda]\n6. What is the name of the module included in the training? [fondations | generalites | base* | introduction]
-373	77	title	\N	PDF Import Test
-374	77	description	\N	Training used to test the PDF import
-375	77	categoryId	\N	2
-376	77	numberOfDays	\N	0.5
-377	77	deliveryModeId	\N	1
-378	77	levelId	\N	1
-379	77	providerTypeId	\N	1
-380	77	targetRoleIds	\N	
-381	77	competencies	\N	
-382	77	trainerIds	\N	
-383	77	moduleCount	\N	1
-384	77	lessonCount	\N	1
-385	77	structure	\N	Module 1 (Lesson 1 [THEORY, 30min, test.pdf])
-386	78	title	\N	test
-387	78	description	\N	cg
-388	78	categoryId	\N	1
-389	78	numberOfDays	\N	0.1
-390	78	deliveryModeId	\N	1
-391	78	levelId	\N	2
-392	78	providerTypeId	\N	2
-393	78	maxParticipants	\N	76
-394	78	outline	\N	ygu
-395	78	outcomes	\N	gv
-396	78	targetRoleIds	\N	2
-397	78	competencies	\N	
-398	78	trainerIds	\N	
-399	78	moduleCount	\N	1
-400	78	lessonCount	\N	1
-401	78	structure	\N	t (t [THEORY, 30min, Extrait-de-cours-6eme-Histoire-Geographie.pdf])
-402	79	title	\N	robot
-403	79	description	\N	robot
-404	79	categoryId	\N	2
-405	79	numberOfDays	\N	3
-406	79	deliveryModeId	\N	1
-407	79	levelId	\N	2
-408	79	providerTypeId	\N	2
-409	79	maxParticipants	\N	30
-410	79	targetRoleIds	\N	1
-411	79	competencies	\N	
-412	79	trainerIds	\N	
-413	79	moduleCount	\N	1
-414	79	lessonCount	\N	1
-415	79	structure	\N	robot 1 (lesson 1 [THEORY, 180min, robot.pdf])
-416	80	numberOfQuestions	\N	6
-417	80	durationMinutes	\N	9
-418	80	questions	\N	1. How often does the Zorbix-7 cleaning robot need to be recharged? [Every 6 hours* | Every 12 hours | Every 14 hours | Every 24 hours]\n2. How often should the Zorbix-7's blue filter be changed? [Every 6 days | Every 14 days* | Every 21 days | Every 30 days]\n3. What color is the filter that must be replaced regularly on the Zorbix-7? [Orange | Green | Blue* | White]\n4. What should you do in the event of an orange alarm on the Zorbix-7? [Immediately recharge the robot for 6 hours | Replace the blue filter right away | Turn off the power switch completely | Press the Reset button for 3 seconds*]\n5. How long must the Reset button be held down in case of an orange alarm? [1 second | 3 seconds* | 6 seconds | 14 seconds]\n6. Under what condition or environment must the Zorbix-7 never be used? [On dusty floors | In dark rooms | On a wet surface* | On wooden surfaces]
+458	87	name	\N	Tech Madagascar SARL
+459	87	email	\N	contact@techmada.mg
+460	87	phone	\N	+261 20 22 345 67
+461	87	address	\N	Lot II M 85, Antsakaviro, Antananarivo
+462	87	countryId	\N	1
+463	87	brief	\N	Technology training partner in Madagascar, specialised in agile methods and data compliance.
+464	87	taxId_1	\N	3001234567
+465	87	taxId_2	\N	62011112015001234
+466	88	name	\N	Ocean Digital Ltd
+467	88	email	\N	hello@oceandigital.mu
+468	88	phone	\N	+230 404 1200
+469	88	address	\N	Cybercity, Ebene
+470	88	countryId	\N	2
+471	88	brief	\N	Mauritian consultancy delivering data and AI training for the Indian Ocean region.
+472	88	taxId_3	\N	C15123456
+473	88	taxId_4	\N	27123456
+474	89	name	\N	Antsiva Formation
+475	89	email	\N	contact@antsiva-formation.mg
+476	89	phone	\N	+261 34 20 456 78
+477	89	address	\N	Analakely, Antananarivo
+478	89	countryId	\N	1
+479	89	brief	\N	Malagasy training centre for digital marketing and CRM tools.
+480	89	taxId_1	\N	4002345678
+481	89	taxId_2	\N	85591112016002345
+482	90	name	\N	Indian Ocean Training Co
+483	90	email	\N	info@iotc-training.mu
+484	90	phone	\N	+230 211 5500
+485	90	address	\N	Royal Street, Port Louis
+486	90	countryId	\N	2
+487	90	brief	\N	Management and leadership training provider.
+488	90	taxId_3	\N	C18098765
+489	90	taxId_4	\N	27654321
+490	91	phone	+261 20 22 345 67	+261 20 22 345 99
+491	92	brief	Management and leadership training provider.	Management, leadership and soft-skills training provider for Mauritian companies.
+492	93	firstName	\N	Hery
+493	93	lastName	\N	Andriamanana
+494	93	email	\N	hery.andriamanana@techmada.mg
+495	93	phone	\N	+261 34 05 123 45
+496	93	countryId	\N	1
+497	93	companyId	\N	1
+498	93	specialty	\N	Agile & Scrum Coaching
+499	94	firstName	\N	Voahangy
+500	94	lastName	\N	Rasoanaivo
+501	94	email	\N	voahangy.rasoanaivo@techmada.mg
+502	94	phone	\N	+261 33 11 456 78
+503	94	countryId	\N	1
+504	94	companyId	\N	1
+505	94	specialty	\N	Data Privacy & Compliance
+506	95	firstName	\N	Arvind
+507	95	lastName	\N	Ramgoolam
+508	95	email	\N	arvind.ramgoolam@oceandigital.mu
+509	95	phone	\N	+230 5744 1122
+510	95	countryId	\N	2
+511	95	companyId	\N	2
+512	95	specialty	\N	Data Cloud & AI
+513	96	firstName	\N	Nadia
+514	96	lastName	\N	Jhurry
+515	96	email	\N	nadia.jhurry@oceandigital.mu
+516	96	phone	\N	+230 5791 2233
+517	96	countryId	\N	2
+518	96	companyId	\N	2
+519	96	specialty	\N	Analytics & Dashboards
+520	97	firstName	\N	Tiana
+521	97	lastName	\N	Rakotondrabe
+522	97	email	\N	tiana.rakotondrabe@antsiva-formation.mg
+523	97	phone	\N	+261 32 07 654 32
+524	97	countryId	\N	1
+525	97	companyId	\N	3
+526	97	specialty	\N	Digital Marketing & CRM
+527	98	firstName	\N	Sophie
+528	98	lastName	\N	Lagesse
+529	98	email	\N	sophie.lagesse@iotc-training.mu
+530	98	phone	\N	+230 5789 3344
+531	98	countryId	\N	2
+532	98	companyId	\N	4
+533	98	specialty	\N	Leadership & Team Management
+534	99	specialty	Data Privacy & Compliance	Data Privacy & GDPR Compliance
+535	100	title	\N	Salesforce Administrator Essentials
+536	100	description	\N	Configure and manage a Salesforce org: users, security, data model and automation.
+537	100	categoryId	\N	2
+538	100	numberOfDays	\N	2.0
+539	100	deliveryModeId	\N	1
+540	100	levelId	\N	1
+541	100	providerTypeId	\N	1
+542	100	maxParticipants	\N	20
+543	100	outline	\N	Two days to become autonomous on the daily administration of a Salesforce org.\n- Org setup and users\n- Security and sharing model\n- Objects, fields and relationships
+544	100	outcomes	\N	Configure an org, manage users and security, build a data model and automate processes with Flow.
+545	100	targetRoleIds	\N	1,3,4
+546	100	competencies	\N	1:1,6:1
+547	100	trainerIds	\N	
+548	100	moduleCount	\N	2
+549	100	lessonCount	\N	4
+550	100	structure	\N	Org Setup and Users (Navigating Setup and company settings [THEORY, 60min, Trailhead - Admin Beginner], Creating users, profiles and roles [PRACTICE, 90min]) | Security and Data Model (Sharing model: OWD, roles and sharing rules [THEORY, 90min], Custom objects, fields and relationships [PRACTICE, 120min])
+551	101	outline	Two days to become autonomous on the daily administration of a Salesforce org.\n- Org setup and users\n- Security and sharing model\n- Objects, fields and relationships	Two days to become autonomous on the daily administration of a Salesforce org.\n- Org setup and users\n- Security and sharing model\n- Objects, fields and relationships\n- Flows and validation rules
+552	101	moduleCount	2	3
+553	101	lessonCount	4	6
+778	140	firstName	\N	Luc
+554	101	structure	Org Setup and Users (Navigating Setup and company settings [THEORY, 60min, Trailhead - Admin Beginner], Creating users, profiles and roles [PRACTICE, 90min]) | Security and Data Model (Sharing model: OWD, roles and sharing rules [THEORY, 90min], Custom objects, fields and relationships [PRACTICE, 120min])	Org Setup and Users (Navigating Setup and company settings [THEORY, 60min, Trailhead - Admin Beginner], Creating users, profiles and roles [PRACTICE, 90min]) | Security and Data Model (Sharing model: OWD, roles and sharing rules [THEORY, 90min], Custom objects, fields and relationships [PRACTICE, 120min]) | Automation (Validation rules and formulas [EXERCISE, 60min], Building a record-triggered Flow [CASE_STUDY, 120min])
+555	102	trainerIds		1
+556	103	trainerIds	1	1,6
+557	104	title	\N	Apex & Lightning Web Components
+558	104	description	\N	Develop on the Salesforce platform with Apex, SOQL and Lightning Web Components.
+559	104	categoryId	\N	2
+560	104	numberOfDays	\N	3.0
+561	104	deliveryModeId	\N	3
+562	104	levelId	\N	2
+563	104	providerTypeId	\N	1
+564	104	maxParticipants	\N	15
+565	104	outline	\N	Hands-on development training for consultants who already know Salesforce administration.\n- Apex classes, triggers and tests\n- SOQL and governor limits\n- Lightning Web Components
+566	104	outcomes	\N	Write tested Apex code, respect governor limits and build Lightning Web Components.
+567	104	targetRoleIds	\N	4,5,6
+568	104	competencies	\N	6:2
+569	104	trainerIds	\N	
+570	104	moduleCount	\N	3
+571	104	lessonCount	\N	7
+572	104	structure	\N	Apex Fundamentals (Apex syntax, classes and collections [THEORY, 90min], SOQL, DML and governor limits [PRACTICE, 120min], Triggers and the trigger handler pattern [PRACTICE, 120min]) | Testing and Deployment (Writing unit tests and test data [EXERCISE, 90min], Deploying with the Salesforce CLI [THEORY, 60min]) | Lightning Web Components (LWC structure, data binding and events [THEORY, 90min], Building a component with Apex data [CASE_STUDY, 150min])
+573	105	trainerIds		1
+574	106	trainerIds	1	1,7
+575	107	maxParticipants	15	16
+576	108	title	\N	Sales Cloud for Consultants
+577	108	description	\N	Configure the Sales Cloud lead-to-cash process.
+578	108	categoryId	\N	1
+579	108	numberOfDays	\N	1.5
+580	108	deliveryModeId	\N	2
+581	108	levelId	\N	2
+582	108	providerTypeId	\N	1
+583	108	maxParticipants	\N	25
+584	108	outline	\N	The Sales Cloud features most often requested by customers, seen from a consultant point of view.\n- Leads, accounts and opportunities\n- Forecasts and reports\n- Running a discovery workshop
+585	108	outcomes	\N	Map a customer sales process to Sales Cloud and lead a discovery workshop.
+586	108	targetRoleIds	\N	3,4,5
+587	108	competencies	\N	1:2
+588	108	trainerIds	\N	
+589	108	moduleCount	\N	3
+590	108	lessonCount	\N	5
+591	108	structure	\N	Lead to Opportunity (Leads, conversion and assignment rules [THEORY, 60min], Opportunities, stages and products [PRACTICE, 90min]) | Forecasting and Reporting (Collaborative forecasts [THEORY, 60min], Reports and dashboards for sales managers [EXERCISE, 90min]) | Customer Discovery (Running a discovery workshop [CASE_STUDY, 120min])
+592	109	description	Configure the Sales Cloud lead-to-cash process.	Understand and configure the Sales Cloud lead-to-cash process for customer projects.
+593	110	title	\N	Agile Project Management with Scrum
+594	110	description	\N	Run Salesforce projects with Scrum: roles, ceremonies, backlog and estimation.
+595	110	categoryId	\N	4
+596	110	numberOfDays	\N	2.0
+597	110	deliveryModeId	\N	1
+598	110	levelId	\N	1
+599	110	providerTypeId	\N	2
+600	110	maxParticipants	\N	20
+601	110	outline	\N	A practical introduction to Scrum applied to CRM implementation projects.\n- Scrum roles and ceremonies\n- User stories and backlog\n- Estimation and sprint planning
+602	110	outcomes	\N	Organise a project in sprints, write user stories and facilitate Scrum ceremonies.
+603	110	targetRoleIds	\N	5,6,7,8
+604	110	competencies	\N	2:1,5:1
+605	110	trainerIds	\N	
+606	110	moduleCount	\N	2
+607	110	lessonCount	\N	5
+608	110	structure	\N	Scrum Framework (Agile values and the Scrum framework [THEORY, 90min], Roles: Product Owner, Scrum Master, team [THEORY, 60min]) | Backlog and Planning (Writing good user stories [EXERCISE, 90min], Estimation with planning poker [PRACTICE, 60min], Sprint simulation [CASE_STUDY, 150min])
+609	111	trainerIds		8
+610	112	trainerIds	8	13,8
+611	113	title	\N	Einstein AI & Data Cloud Fundamentals
+612	113	description	\N	Discover Salesforce AI and Data Cloud use cases and how to position them with customers.
+613	113	categoryId	\N	5
+614	113	numberOfDays	\N	1.0
+615	113	deliveryModeId	\N	2
+616	113	levelId	\N	2
+617	113	providerTypeId	\N	2
+618	113	maxParticipants	\N	30
+619	113	outline	\N	An overview of the Salesforce AI offer for consultants and pre-sales.\n- Data Cloud concepts\n- Einstein and generative AI\n- Responsible AI
+620	113	outcomes	\N	Explain Data Cloud and Einstein AI use cases and identify AI opportunities in a project.
+621	113	targetRoleIds	\N	6,7,8,9
+622	113	competencies	\N	3:2,4:1
+623	113	trainerIds	\N	
+624	113	moduleCount	\N	2
+625	113	lessonCount	\N	4
+779	140	lastName	\N	Luc
+780	140	email	\N	luc@gmail.com
+781	140	phone	\N	+230 435678
+782	140	countryId	\N	2
+626	113	structure	\N	Data Cloud (Data Cloud concepts: ingestion, harmonisation, segments [THEORY, 90min], Demo: unifying customer profiles [VIDEO, 45min]) | Einstein and Generative AI (Predictive and generative AI in Salesforce [THEORY, 60min], Responsible AI and the trust layer [CASE_STUDY, 60min])
+627	114	trainerIds		10
+628	115	trainerIds	10	10,11
+629	116	title	\N	GDPR & Data Privacy Essentials
+630	116	description	\N	Understand GDPR obligations when handling customer data in CRM projects.
+631	116	categoryId	\N	6
+632	116	numberOfDays	\N	0.5
+633	116	deliveryModeId	\N	4
+634	116	levelId	\N	1
+635	116	providerTypeId	\N	2
+636	116	outline	\N	Short e-learning on personal data protection.\n- GDPR principles\n- Data subject rights
+637	116	outcomes	\N	Apply the main GDPR principles in a Salesforce project.
+638	116	targetRoleIds	\N	16
+639	116	competencies	\N	1:1
+640	116	trainerIds	\N	
+641	116	moduleCount	\N	1
+642	116	lessonCount	\N	2
+643	116	structure	\N	GDPR Basics (GDPR principles and legal bases [THEORY, 60min], Data subject rights in Salesforce [VIDEO, 30min])
+644	117	trainerIds		9
+645	118	title	\N	Leading High-Performing Teams
+646	118	description	\N	Develop the leadership skills needed to manage consulting teams.
+647	118	categoryId	\N	3
+648	118	numberOfDays	\N	1.0
+649	118	deliveryModeId	\N	1
+650	118	levelId	\N	3
+651	118	providerTypeId	\N	2
+652	118	maxParticipants	\N	12
+653	118	outline	\N	For senior consultants and managers who lead project teams.\n- Leadership styles\n- Feedback and difficult conversations
+654	118	outcomes	\N	Adapt a leadership style, give constructive feedback and manage conflicts.
+655	118	targetRoleIds	\N	10,11,9
+656	118	competencies	\N	2:3
+657	118	trainerIds	\N	
+658	118	moduleCount	\N	1
+659	118	lessonCount	\N	1
+660	118	structure	\N	Leadership Styles (Situational leadership [THEORY, 90min])
+661	119	lessonCount	1	2
+662	119	structure	Leadership Styles (Situational leadership [THEORY, 90min])	Leadership Styles (Situational leadership [THEORY, 90min], Feedback role-play [PRACTICE, 90min])
+663	120	title	\N	Salesforce Integration Patterns
+664	120	description	\N	Design integrations between Salesforce and external systems with REST APIs and events.
+665	120	categoryId	\N	2
+666	120	numberOfDays	\N	2.0
+667	120	deliveryModeId	\N	2
+668	120	levelId	\N	3
+669	120	providerTypeId	\N	1
+670	120	maxParticipants	\N	15
+671	120	outline	\N	Integration architecture for experienced developers.\n- REST and Bulk APIs\n- OAuth 2.0 flows\n- Platform Events
+672	120	outcomes	\N	Choose the right integration pattern and secure it with OAuth 2.0.
+673	120	targetRoleIds	\N	6,7,8
+674	120	competencies	\N	4:2,6:3
+675	120	trainerIds	\N	
+676	120	moduleCount	\N	2
+677	120	lessonCount	\N	3
+678	120	structure	\N	APIs and Security (REST API and SOQL queries [THEORY, 90min], OAuth 2.0: authorization code and client credentials [PRACTICE, 120min]) | Event-Driven Integration (Platform Events and Change Data Capture [THEORY, 90min])
+679	121	name	\N	Salesforce Consultant Onboarding
+680	121	description	\N	The first path for every new consultant.
+681	121	structure	\N	Foundations (Salesforce Administrator Essentials, Sales Cloud for Consultants) | Going Technical (Apex & Lightning Web Components)
+682	122	description	The first path for every new consultant.	The first path for every new consultant: administration, sales process, then development.
+683	123	name	\N	Project Leadership Path
+684	123	description	\N	Agile methods and AI awareness for future project leads.
+685	123	structure	\N	Agile Delivery (Agile Project Management with Scrum) | Innovation (Einstein AI & Data Cloud Fundamentals)
+686	124	name	\N	AI & Data Track
+687	124	description	\N	For consultants who want to position Salesforce AI and Data Cloud with customers.
+688	124	structure	\N	Discover AI (Einstein AI & Data Cloud Fundamentals)
+689	125	structure	Discover AI (Einstein AI & Data Cloud Fundamentals)	Discover AI (Einstein AI & Data Cloud Fundamentals) | Business Context (Sales Cloud for Consultants)
+690	126	trainingId	\N	4
+691	126	startDate	\N	2026-09-25
+692	126	endDate	\N	2026-09-26
+693	126	deliveryModeId	\N	1
+694	126	maxParticipants	\N	20
+695	126	countryId	\N	2
+696	126	roomId	\N	1
+697	126	trainerIds	\N	8
+698	127	trainingId	\N	1
+699	127	startDate	\N	2026-10-15
+700	127	endDate	\N	2026-10-16
+701	127	deliveryModeId	\N	1
+702	127	maxParticipants	\N	18
+703	127	countryId	\N	2
+704	127	roomId	\N	1
+705	127	trainerIds	\N	6
+706	128	trainingId	\N	5
+707	128	startDate	\N	2026-10-30
+708	128	endDate	\N	2026-10-30
+709	128	deliveryModeId	\N	2
+710	128	maxParticipants	\N	30
+711	128	meetingLink	\N	https://zoom.us/j/7700112233
+712	128	trainerIds	\N	11
+713	129	startDate	2026-10-30	2026-11-07
+714	129	endDate	2026-10-30	2026-11-07
+715	130	trainingId	\N	2
+716	130	startDate	\N	2026-11-03
+717	130	endDate	\N	2026-11-05
+718	130	deliveryModeId	\N	3
+719	130	maxParticipants	\N	15
+720	130	meetingLink	\N	https://meet.google.com/spoon-apex-lwc
+721	130	countryId	\N	1
+722	130	roomId	\N	3
+723	130	trainerIds	\N	1,7
+724	131	maxParticipants	15	14
+725	132	trainingId	\N	3
+726	132	startDate	\N	2026-11-11
+727	132	endDate	\N	2026-11-12
+728	132	deliveryModeId	\N	2
+729	132	maxParticipants	\N	25
+730	132	meetingLink	\N	https://teams.microsoft.com/l/meetup-join/spoon-sales-cloud
+731	132	trainerIds	\N	
+732	133	trainingId	\N	5
+733	133	startDate	\N	2026-11-14
+734	133	endDate	\N	2026-11-14
+735	133	deliveryModeId	\N	2
+736	133	maxParticipants	\N	30
+737	133	meetingLink	\N	https://zoom.us/j/7712345678
+738	133	trainerIds	\N	10
+739	134	trainingId	\N	1
+740	134	startDate	\N	2026-11-16
+741	134	endDate	\N	2026-11-17
+742	134	deliveryModeId	\N	1
+743	134	maxParticipants	\N	20
+744	134	countryId	\N	1
+745	134	roomId	\N	3
+746	134	trainerIds	\N	6
+747	135	startDate	2026-11-16	2026-11-18
+748	135	endDate	2026-11-17	2026-11-19
+749	136	trainingId	\N	4
+750	136	startDate	\N	2026-11-25
+751	136	endDate	\N	2026-11-26
+752	136	deliveryModeId	\N	1
+753	136	maxParticipants	\N	20
+754	136	countryId	\N	2
+755	136	roomId	\N	2
+756	136	trainerIds	\N	13,8
+757	137	trainingId	\N	3
+758	137	startDate	\N	2026-12-04
+759	137	endDate	\N	2026-12-05
+760	137	deliveryModeId	\N	2
+761	137	maxParticipants	\N	25
+762	137	meetingLink	\N	https://teams.microsoft.com/l/meetup-join/spoon-sales-cloud-2
+763	137	trainerIds	\N	
+783	140	companyId	\N	4
+784	140	specialty	\N	test
+787	143	trainerIds	1,7	7
+788	144	trainerIds	7	11,7
+789	145	phone	+261 34 20 456 78	+261 32 9444304
+790	146	phone	+230 211 5500	+230 4355676
+793	149	title	\N	Salesforce Flow: Automate Business Processes
+794	149	description	\N	Build automated business processes in Salesforce with Flow Builder, without writing code.
+795	149	categoryId	\N	2
+796	149	numberOfDays	\N	1
+797	149	deliveryModeId	\N	1
+798	149	levelId	\N	2
+799	149	providerTypeId	\N	1
+800	149	maxParticipants	\N	15
+801	149	outline	\N	One day to automate business processes with Flow Builder.\n- Types of flows and when to use them\n- Record-triggered flows\n- Screen flows for guided processes\n- Testing, debugging and best practices
+802	149	outcomes	\N	Design, build and test record-triggered and screen flows that automate a customer business process.
+803	149	targetRoleIds	\N	4,5
+804	149	competencies	\N	
+805	149	trainerIds	\N	
+806	149	moduleCount	\N	1
+807	149	lessonCount	\N	2
+808	149	structure	\N	Flow Fundamentals (Introduction to Flow Builder and flow types [THEORY, 45min, Flow_Fundamentals.pdf], Variables, resources and decisions [THEORY, 30min])
+764	138	firstName	\N	Luce
 419	81	firstName	\N	Kevin
 420	81	lastName	\N	Lebon
 421	81	email	\N	kevin.lebon@spoon-lms.com
@@ -2806,31 +2722,26 @@ COPY public.admin_action_field_change (id, admin_action_history_id, field_name, 
 423	81	countryId	\N	2
 424	81	specialty	\N	QA Engineer
 425	81	salesforceEmployeeId	\N	005WU00001Aa74kYAB
-426	82	trainingId	\N	10
-427	82	startDate	\N	2026-10-24
-428	82	endDate	\N	2026-10-24
-429	82	deliveryModeId	\N	2
-430	82	maxParticipants	\N	56
-431	82	meetingLink	\N	qw
-432	82	trainerIds	\N	2
-433	83	title	\N	Geographie
-434	83	description	\N	geographie de base
-435	83	categoryId	\N	1
-436	83	numberOfDays	\N	2
-437	83	deliveryModeId	\N	1
-438	83	levelId	\N	1
-439	83	providerTypeId	\N	1
-440	83	maxParticipants	\N	33
-441	83	targetRoleIds	\N	1
-442	83	competencies	\N	
-443	83	trainerIds	\N	
-444	83	moduleCount	\N	1
-445	83	lessonCount	\N	1
-446	83	structure	\N	Base (lesson 1 [PRACTICE, 30min, Extrait-de-cours-6eme-Histoire-Geographie.pdf])
-447	84	numberOfQuestions	\N	5
-448	84	durationMinutes	\N	8
-449	84	questions	\N	1. What tool, made from a carved reed, was used by Mesopotamian scribes to press cuneiform signs into soft clay tablets? [An araire | A calame* | A naos | A biface]\n2. Which artifact discovered in 1799 allowed Jean-François Champollion to decipher Egyptian hieroglyphs in 1822? [The Papyrus of Ani | The Stele of Hammurabi | The Rosetta Stone* | The Narmer Palette]\n3. In ancient Egypt, what was symbolized by the pharaoh wearing the 'pschent' crown? [Rule over both Upper Egypt (white crown) and Lower Egypt (red crown)* | The union between the pharaoh and the sun god Aton | The supreme military command over infantry and chariots | The succession of power from the deceased pharaoh to his eldest son]\n4. In the ancient Egyptian judgment before Osiris, what was the heart of the deceased weighed against on the balance? [An ankh cross held by the god Anubis | A gold amulet engraved with protective spells | A sacred scarab dedicated to Ra | The ostrich feather of the goddess Maat*]\n5. What type of Egyptian tomb, carved directly into the cliffs of the Nile valley (such as in the Valley of the Kings), replaced the pyramid during the New Kingdom? [A dolmen | A hypogeum* | A mastaba | A ziggurat]
-450	85	questions	1. What tool, made from a carved reed, was used by Mesopotamian scribes to press cuneiform signs into soft clay tablets? [An araire | A calame* | A naos | A biface]\n2. Which artifact discovered in 1799 allowed Jean-François Champollion to decipher Egyptian hieroglyphs in 1822? [The Papyrus of Ani | The Stele of Hammurabi | The Rosetta Stone* | The Narmer Palette]\n3. In ancient Egypt, what was symbolized by the pharaoh wearing the 'pschent' crown? [Rule over both Upper Egypt (white crown) and Lower Egypt (red crown)* | The union between the pharaoh and the sun god Aton | The supreme military command over infantry and chariots | The succession of power from the deceased pharaoh to his eldest son]\n4. In the ancient Egyptian judgment before Osiris, what was the heart of the deceased weighed against on the balance? [An ankh cross held by the god Anubis | A gold amulet engraved with protective spells | A sacred scarab dedicated to Ra | The ostrich feather of the goddess Maat*]\n5. What type of Egyptian tomb, carved directly into the cliffs of the Nile valley (such as in the Valley of the Kings), replaced the pyramid during the New Kingdom? [A dolmen | A hypogeum* | A mastaba | A ziggurat]	1. What tool, made from a carved reed, was used by Mesopotamian scribes to press cuneiform signs into soft clay tablets? [An araire | A calame* | A naos | A biface]\n2. Which artifact discovered in 1799 allowed Jean-François Champollion to decipher Egyptian hieroglyphs in 1822? [The Papyrus of Ani | The Stele of Hammurabi | The Rosetta Stone* | The Narmer Palette]\n3. In ancient Egypt, what was symbolized by the pharaoh wearing the 'pschent' crown? [Rule over both Upper Egypt (white crown) and Lower Egypt (red crown)* | The union between the pharaoh and the sun god Aton | The supreme military command over infantry and chariots | The succession of power from the deceased pharaoh to his eldest son]\n4. In the ancient Egyptian judgment before Osiris, what was the heart of the deceased weighed against on the balance? [An ankh cross held by the god Anubis | A gold amulet engraved with protective spells | A sacred scarab dedicated to Ra | The ostrich feather of the goddess Maat*]\n5. What type of Egyptian tomb, carved directly into the cliffs of the Nile valley (such as in the Valley of the Kings), replaced the pyramid during the New Kingdom? [A dolmen | A hypogeum | A mastaba* | A ziggurat]
+765	138	lastName	\N	Smith
+766	138	email	\N	luce@gmail.com
+767	138	phone	\N	+230 000000000
+768	138	countryId	\N	2
+769	138	companyId	\N	4
+770	138	specialty	\N	training
+771	139	firstName	\N	Jacuqe
+772	139	lastName	\N	Smith
+773	139	email	\N	jauqe@gmail.com
+774	139	phone	\N	+230 33333333
+775	139	countryId	\N	2
+776	139	companyId	\N	4
+777	139	specialty	\N	trainng
+785	141	trainerIds		8
+786	142	trainerIds	8	7,8
+791	147	phone	+261 20 22 345 99	+261 32 93 444 99
+792	148	address	Lot II M 85, Antsakaviro, Antananarivo	Lot II M 92 Ivato
+809	150	numberOfQuestions	\N	5
+810	150	durationMinutes	\N	8
+811	150	questions	\N	1. Which type of flow is launched when a user clicks a button or opens a page, typically used for guided forms and onboarding wizards? [Autolaunched flow | Screen flow* | Record-triggered flow | Scheduled flow]\n2. What is the primary use case for a before-save record-triggered flow ("Fast Field Updates")? [Sending automated email alerts and creating tasks | Updating related records on parent or child objects | Executing Apex code and calling external APIs | Updating fields on the record that triggered the flow before it is saved*]\n3. According to Salesforce Flow best practices, how should database elements such as Get Records or Update Records be handled around loops? [Never place them inside a loop; collect the data first, then update it once* | Always place an Update Records element inside the loop to commit changes immediately | Place Get Records inside the loop, but keep Update Records outside | Include them inside the loop only if the collection contains fewer than 200 items]\n4. Which flow element is specifically designed to set or modify the value of a variable, such as a counter or a status? [Decision | Get Records | Assignment* | Create Records]\n5. Which legacy Salesforce automation tools are replaced by Flow Builder and are no longer recommended for new automation? [Validation Rules and Auto-Response Rules | Workflow Rules and Process Builder* | Apex Triggers and Batch Apex | Approval Processes and Escalation Rules]
 451	86	firstName	\N	jean
 452	86	lastName	\N	claude
 453	86	email	\N	jean.claude@spoon-lms.com
@@ -2838,35 +2749,6 @@ COPY public.admin_action_field_change (id, admin_action_history_id, field_name, 
 455	86	countryId	\N	1
 456	86	specialty	\N	senior salesforce developper
 457	86	salesforceEmployeeId	\N	005WU00001AjYNRYA3
-458	87	name	ordis	ordiso
-459	88	title	\N	Geographie (Copy)
-460	88	description	\N	geographie de base
-461	88	categoryId	\N	1
-462	88	numberOfDays	\N	2.0
-463	88	deliveryModeId	\N	1
-464	88	levelId	\N	1
-465	88	providerTypeId	\N	1
-466	88	maxParticipants	\N	33
-467	88	targetRoleIds	\N	1
-468	88	competencies	\N	
-469	88	trainerIds	\N	
-470	88	moduleCount	\N	1
-471	88	lessonCount	\N	1
-472	88	structure	\N	Base (lesson 1 [PRACTICE, 30min, Extrait-de-cours-6eme-Histoire-Geographie.pdf])
-473	89	title	\N	Geographie (Copy) (Copy)
-474	89	description	\N	geographie de base
-475	89	categoryId	\N	1
-476	89	numberOfDays	\N	2.0
-477	89	deliveryModeId	\N	1
-478	89	levelId	\N	1
-479	89	providerTypeId	\N	1
-480	89	maxParticipants	\N	33
-481	89	targetRoleIds	\N	1
-482	89	competencies	\N	
-483	89	trainerIds	\N	
-484	89	moduleCount	\N	1
-485	89	lessonCount	\N	1
-486	89	structure	\N	Base (lesson 1 [PRACTICE, 30min, Extrait-de-cours-6eme-Histoire-Geographie.pdf])
 \.
 
 
@@ -2875,95 +2757,72 @@ COPY public.admin_action_field_change (id, admin_action_history_id, field_name, 
 --
 
 COPY public.admin_action_history (id, admin_id, action_type_id, entity_name, entity_id, action_date) FROM stdin;
-1	\N	1	COMPANY	3	2026-09-27 09:38:49.121195+03
-2	\N	2	COMPANY	3	2026-09-27 09:51:58.879876+03
-3	\N	2	COMPANY	3	2026-09-27 09:52:36.999909+03
-4	\N	2	COMPANY	3	2026-09-27 09:58:10.686063+03
-5	\N	2	COMPANY	3	2026-09-27 09:58:58.1232+03
-6	\N	1	COMPANY	4	2026-09-27 10:45:49.865369+03
-7	\N	2	COMPANY	3	2026-09-27 10:46:12.172077+03
-8	\N	2	COMPANY	3	2026-09-27 10:46:15.743767+03
-9	\N	2	COMPANY	4	2026-09-27 10:51:23.754541+03
-10	\N	2	COMPANY	3	2026-09-27 11:48:42.876901+03
-11	\N	2	COMPANY	3	2026-09-27 11:49:13.95721+03
-12	\N	2	COMPANY	3	2026-09-28 22:09:51.341013+03
-13	\N	1	TRAINER	3	2026-09-28 22:09:57.744544+03
-14	\N	2	TRAINER	3	2026-09-28 22:10:29.699359+03
-15	\N	1	TRAINER	4	2026-09-28 22:25:19.639291+03
-16	\N	2	TRAINER	2	2026-09-28 22:58:05.823561+03
-17	\N	1	TRAINING	1	2026-09-29 14:04:59.239116+03
-18	\N	1	TRAINING	2	2026-09-29 14:35:49.305669+03
-19	\N	1	TRAINING	3	2026-09-29 14:49:43.483193+03
-20	\N	1	TRAINING	4	2026-09-29 14:52:08.321441+03
-21	\N	1	COMPANY	5	2026-10-01 11:53:34.596216+03
-22	\N	2	TRAINING	1	2026-10-01 16:01:24.638982+03
-23	\N	1	TRAINING	5	2026-10-01 16:01:42.386606+03
-24	\N	2	TRAINING	3	2026-10-01 16:05:13.567213+03
-25	\N	1	TRAINING	6	2026-10-01 16:05:46.75315+03
-26	\N	2	TRAINING	6	2026-10-01 16:05:50.074994+03
-27	\N	1	TRAINING	7	2026-10-01 16:28:44.805351+03
-28	\N	2	TRAINING	7	2026-10-01 16:41:44.641816+03
-29	\N	2	TRAINING	7	2026-10-01 16:41:58.781969+03
-30	\N	1	TRAINING	8	2026-10-01 16:42:05.116634+03
-31	\N	2	TRAINING	1	2026-10-02 08:32:33.244972+03
-32	\N	2	TRAINING	1	2026-10-02 08:32:48.351037+03
-33	\N	2	TRAINING	8	2026-10-02 08:41:44.367023+03
-34	\N	2	TRAINING	8	2026-10-02 08:41:49.279619+03
-35	\N	2	TRAINING	8	2026-10-02 08:41:58.345317+03
-36	\N	2	TRAINING	8	2026-10-02 08:45:08.609674+03
-37	\N	2	TRAINING	8	2026-10-02 08:45:23.158463+03
-38	\N	1	COMPANY	6	2026-10-06 11:50:48.54706+03
-39	\N	2	COMPANY	6	2026-10-06 11:51:15.812765+03
-40	\N	1	TRAINER	5	2026-10-06 11:53:22.030822+03
-41	\N	2	TRAINER	5	2026-10-06 11:53:59.132916+03
-42	\N	1	TRAINING	9	2026-10-06 12:04:14.461273+03
-43	\N	2	TRAINING	9	2026-10-06 12:04:45.263182+03
-44	\N	1	TRAINING	10	2026-10-06 12:04:53.996166+03
-45	\N	2	TRAINING	9	2026-10-06 12:06:59.29433+03
-46	\N	2	TRAINING	10	2026-10-06 12:07:19.277325+03
-47	\N	1	LEARNING_PATH	1	2026-10-07 08:14:19.678255+03
-48	\N	1	LEARNING_PATH	2	2026-10-07 08:20:05.854282+03
-49	\N	2	TRAINING	10	2026-10-07 10:07:45.969793+03
-50	\N	1	TRAINING_SESSION	1	2026-10-07 10:07:58.611345+03
-51	\N	1	TRAINING_SESSION	2	2026-10-07 10:15:19.64285+03
-52	\N	1	TRAINING_SESSION	3	2026-10-07 10:34:58.858461+03
-53	\N	1	TRAINING_SESSION	4	2026-10-07 14:35:01.62868+03
-54	\N	2	TRAINING_SESSION	4	2026-10-07 14:48:01.732379+03
-55	\N	1	TRAINING_SESSION	5	2026-10-08 08:39:04.233211+03
-56	\N	2	TRAINING_SESSION	5	2026-10-08 08:39:32.492624+03
-57	\N	1	COMPANY	7	2026-10-13 15:19:50.524847+03
-58	\N	1	TRAINING	11	2026-10-13 15:23:35.529668+03
-59	\N	2	TRAINING	11	2026-10-13 15:24:39.298631+03
-60	\N	2	TRAINER	2	2026-10-13 15:45:22.011849+03
-61	\N	2	TRAINING	11	2026-10-13 15:50:28.222783+03
-62	\N	2	TRAINING	8	2026-10-13 15:54:14.599408+03
-63	\N	2	TRAINING	10	2026-10-13 15:57:11.651011+03
-64	\N	2	TRAINING	10	2026-10-13 15:57:13.26872+03
-65	\N	1	TRAINING_SESSION	6	2026-10-13 16:00:43.699264+03
-66	\N	2	TRAINING_SESSION	6	2026-10-13 16:01:18.240526+03
-67	\N	2	COMPANY	7	2026-10-13 16:10:09.693966+03
-68	\N	1	LEARNING_PATH	3	2026-10-13 16:50:05.026822+03
-69	\N	1	QUIZ	1	2026-10-14 11:23:08.774932+03
-70	\N	1	QUIZ	2	2026-10-14 11:43:25.360385+03
-71	\N	1	QUIZ	3	2026-10-14 11:48:34.797053+03
-72	\N	1	QUIZ	4	2026-10-14 11:59:37.115583+03
-73	\N	2	QUIZ	4	2026-10-14 11:59:46.559128+03
-74	\N	1	QUIZ	5	2026-10-14 12:05:55.310528+03
-75	\N	1	TRAINING	12	2026-10-14 16:04:21.467383+03
-76	\N	1	QUIZ	6	2026-10-15 13:25:14.796223+03
-77	\N	1	TRAINING	13	2026-10-16 08:33:45.4064+03
-78	\N	1	TRAINING	14	2026-10-16 08:50:54.636455+03
-79	\N	1	TRAINING	15	2026-10-16 15:44:58.463521+03
-80	\N	1	QUIZ	7	2026-10-16 15:45:26.627357+03
+87	1	1	COMPANY	1	2026-07-07 11:29:32.712937+03
+88	1	1	COMPANY	2	2026-07-12 11:29:32.712937+03
+89	1	1	COMPANY	3	2026-07-17 11:29:32.712937+03
+90	1	1	COMPANY	4	2026-07-27 11:29:32.712937+03
+91	1	2	COMPANY	1	2026-09-05 11:29:32.712937+03
+92	1	2	COMPANY	4	2026-09-25 11:29:32.712937+03
+93	1	1	TRAINER	8	2026-07-09 11:29:32.712937+03
+94	1	1	TRAINER	9	2026-07-10 11:29:32.712937+03
+95	1	1	TRAINER	10	2026-07-14 11:29:32.712937+03
+96	1	1	TRAINER	11	2026-07-15 11:29:32.712937+03
+97	1	1	TRAINER	12	2026-07-19 11:29:32.712937+03
+98	1	1	TRAINER	13	2026-07-29 11:29:32.712937+03
+99	1	2	TRAINER	9	2026-09-15 11:29:32.712937+03
+100	1	1	TRAINING	1	2026-07-27 11:29:32.712937+03
+101	1	2	TRAINING	1	2026-07-31 11:29:32.712937+03
+102	1	2	TRAINING	1	2026-08-02 11:29:32.712937+03
+103	1	2	TRAINING	1	2026-08-03 11:29:32.712937+03
+104	1	1	TRAINING	2	2026-08-06 11:29:32.712937+03
+105	1	2	TRAINING	2	2026-08-09 11:29:32.712937+03
+106	1	2	TRAINING	2	2026-08-10 11:29:32.712937+03
+107	1	2	TRAINING	2	2026-09-05 11:29:32.712937+03
+108	1	1	TRAINING	3	2026-08-11 11:29:32.712937+03
+109	1	2	TRAINING	3	2026-08-12 11:29:32.712937+03
+110	1	1	TRAINING	4	2026-08-16 11:29:32.712937+03
+111	1	2	TRAINING	4	2026-08-19 11:29:32.712937+03
+112	1	2	TRAINING	4	2026-08-20 11:29:32.712937+03
+113	1	1	TRAINING	5	2026-08-21 11:29:32.712937+03
+114	1	2	TRAINING	5	2026-08-24 11:29:32.712937+03
+115	1	2	TRAINING	5	2026-08-25 11:29:32.712937+03
+116	1	1	TRAINING	6	2026-07-17 11:29:32.712937+03
+117	1	2	TRAINING	6	2026-07-20 11:29:32.712937+03
+118	1	1	TRAINING	7	2026-10-29 11:29:32.712937+03
+119	1	2	TRAINING	7	2026-10-30 11:29:32.712937+03
+120	1	1	TRAINING	8	2026-11-02 11:29:32.712937+03
+121	1	1	LEARNING_PATH	1	2026-08-16 11:29:32.712937+03
+122	1	2	LEARNING_PATH	1	2026-09-15 11:29:32.712937+03
+123	1	1	LEARNING_PATH	2	2026-08-31 11:29:32.712937+03
+124	1	1	LEARNING_PATH	3	2026-10-25 11:29:32.712937+03
+125	1	2	LEARNING_PATH	3	2026-10-26 11:29:32.712937+03
+126	1	1	TRAINING_SESSION	1	2026-09-10 11:29:32.712937+03
+127	1	1	TRAINING_SESSION	2	2026-09-25 11:29:32.712937+03
+128	1	1	TRAINING_SESSION	3	2026-09-30 11:29:32.712937+03
+129	1	2	TRAINING_SESSION	3	2026-10-08 11:29:32.712937+03
+130	1	1	TRAINING_SESSION	4	2026-10-05 11:29:32.712937+03
+131	1	2	TRAINING_SESSION	4	2026-10-10 11:29:32.712937+03
+132	1	1	TRAINING_SESSION	5	2026-10-15 11:29:32.712937+03
+133	1	1	TRAINING_SESSION	6	2026-10-17 11:29:32.712937+03
+134	1	1	TRAINING_SESSION	7	2026-10-20 11:29:32.712937+03
+135	1	2	TRAINING_SESSION	7	2026-10-21 11:29:32.712937+03
+136	1	1	TRAINING_SESSION	8	2026-10-23 11:29:32.712937+03
+137	1	1	TRAINING_SESSION	9	2026-11-01 11:29:32.712937+03
+138	1	1	TRAINER	14	2026-11-04 11:50:38.840176+03
+139	1	1	TRAINER	15	2026-11-04 11:51:18.442129+03
+140	1	1	TRAINER	16	2026-11-04 11:51:47.394902+03
+141	1	2	TRAINING	8	2026-11-10 11:21:17.314452+03
+142	1	2	TRAINING	8	2026-11-10 11:21:42.61539+03
+143	1	2	TRAINING	2	2026-11-10 11:32:32.669762+03
+144	1	2	TRAINING	2	2026-11-10 11:32:36.338216+03
+145	1	2	COMPANY	3	2026-11-10 11:35:14.614849+03
+146	1	2	COMPANY	4	2026-11-10 11:35:47.443081+03
+147	1	2	COMPANY	1	2026-11-10 11:36:36.735527+03
+148	1	2	COMPANY	1	2026-11-10 11:36:57.730297+03
+149	1	1	TRAINING	9	2026-11-10 12:01:05.413909+03
+150	1	1	QUIZ	1	2026-11-10 13:33:26.464525+03
 81	1	1	TRAINER	6	2026-10-21 16:44:28.930974+03
-82	1	1	TRAINING_SESSION	7	2026-10-23 14:58:56.594045+03
-83	1	1	TRAINING	16	2026-10-27 14:10:35.391772+03
-84	1	1	QUIZ	8	2026-10-29 10:05:53.09122+03
-85	1	2	QUIZ	8	2026-10-29 10:06:44.122406+03
 86	1	1	TRAINER	7	2026-10-29 10:07:19.559865+03
-87	1	2	COMPANY	7	2026-11-03 14:48:35.279514+03
-88	1	1	TRAINING	17	2026-11-03 14:57:48.66221+03
-89	1	1	TRAINING	18	2026-11-04 09:32:21.27376+03
 \.
 
 
@@ -2972,174 +2831,26 @@ COPY public.admin_action_history (id, admin_id, action_type_id, entity_name, ent
 --
 
 COPY public.answer (id, question_id, text, is_correct, "position") FROM stdin;
-1	1	Answer A	t	1
-2	1	Answer B	f	2
-3	1	Answer C	f	3
-4	1	Answer D	f	4
-5	2	Answer A	f	1
-6	2	Answer B	t	2
-7	2	Answer C	f	3
-8	2	Answer D	f	4
-9	3	Answer A	f	1
-10	3	Answer B	f	2
-11	3	Answer C	t	3
-12	3	Answer D	f	4
-13	4	Answer A	f	1
-14	4	Answer B	f	2
-15	4	Answer C	f	3
-16	4	Answer D	t	4
-17	5	Answer A	t	1
-18	5	Answer B	f	2
-19	5	Answer C	f	3
-20	5	Answer D	f	4
-21	6	Answer A	t	1
-22	6	Answer B	f	2
-23	6	Answer C	f	3
-24	6	Answer D	f	4
-25	7	Answer A	f	1
-26	7	Answer B	t	2
-27	7	Answer C	f	3
-28	7	Answer D	f	4
-29	8	Answer A	f	1
-30	8	Answer B	f	2
-31	8	Answer C	t	3
-32	8	Answer D	f	4
-33	9	Answer A	f	1
-34	9	Answer B	f	2
-35	9	Answer C	f	3
-36	9	Answer D	t	4
-37	10	Answer A	t	1
-38	10	Answer B	f	2
-39	10	Answer C	f	3
-40	10	Answer D	f	4
-41	11	Answer A	t	1
-42	11	Answer B	f	2
-43	11	Answer C	f	3
-44	11	Answer D	f	4
-45	12	Answer A	f	1
-46	12	Answer B	t	2
-47	12	Answer C	f	3
-48	12	Answer D	f	4
-49	13	Answer A	f	1
-50	13	Answer B	f	2
-51	13	Answer C	t	3
-52	13	Answer D	f	4
-53	14	Answer A	f	1
-54	14	Answer B	f	2
-55	14	Answer C	f	3
-56	14	Answer D	t	4
-57	15	Answer A	t	1
-58	15	Answer B	f	2
-59	15	Answer C	f	3
-60	15	Answer D	f	4
-81	21	Answer A	t	1
-82	21	Answer B	f	2
-83	21	Answer C	f	3
-84	21	Answer D	f	4
-85	22	Answer A	f	1
-86	22	Answer B	t	2
-87	22	Answer C	f	3
-88	22	Answer D	f	4
-89	23	Answer A	f	1
-90	23	Answer B	f	2
-91	23	Answer C	t	3
-92	23	Answer D	f	4
-93	24	Answer A	f	1
-94	24	Answer B	f	2
-95	24	Answer C	f	3
-96	24	Answer D	t	4
-97	25	Answer A	f	1
-98	25	Answer B	f	2
-99	25	Answer C	f	3
-100	25	Answer D	t	4
-101	26	Answer A	t	1
-102	26	Answer B	f	2
-103	26	Answer C	f	3
-104	26	Answer D	f	4
-105	27	Answer A	f	1
-106	27	Answer B	t	2
-107	27	Answer C	f	3
-108	27	Answer D	f	4
-109	28	Answer A	f	1
-110	28	Answer B	f	2
-111	28	Answer C	t	3
-112	28	Answer D	f	4
-113	29	Answer A	f	1
-114	29	Answer B	f	2
-115	29	Answer C	f	3
-116	29	Answer D	t	4
-117	30	Answer A	t	1
-118	30	Answer B	f	2
-119	30	Answer C	f	3
-120	30	Answer D	f	4
-121	31	histore geographie	t	1
-122	31	mathematiques appliquees	f	2
-123	31	sciences de la vie	f	3
-124	31	histoire contemporaine	f	4
-125	32	geographie du monde	f	1
-126	32	histoire geographie de base	t	2
-127	32	histoire moderne et ancienne	f	3
-128	32	planification geographique	f	4
-129	33	PRACTICE	f	1
-130	33	WORKSHOP	f	2
-131	33	THEORY	t	3
-132	33	ASSESSMENT	f	4
-133	34	60 min	f	1
-134	34	90 min	f	2
-135	34	120 min	f	3
-136	34	180 min	t	4
-137	35	sommaire	f	1
-138	35	plan	t	2
-139	35	programme	f	3
-140	35	agenda	f	4
-141	36	fondations	f	1
-142	36	generalites	f	2
-143	36	base	t	3
-144	36	introduction	f	4
-145	37	Every 6 hours	t	1
-146	37	Every 12 hours	f	2
-147	37	Every 14 hours	f	3
-148	37	Every 24 hours	f	4
-149	38	Every 6 days	f	1
-150	38	Every 14 days	t	2
-151	38	Every 21 days	f	3
-152	38	Every 30 days	f	4
-153	39	Orange	f	1
-154	39	Green	f	2
-155	39	Blue	t	3
-156	39	White	f	4
-157	40	Immediately recharge the robot for 6 hours	f	1
-158	40	Replace the blue filter right away	f	2
-159	40	Turn off the power switch completely	f	3
-160	40	Press the Reset button for 3 seconds	t	4
-161	41	1 second	f	1
-162	41	3 seconds	t	2
-163	41	6 seconds	f	3
-164	41	14 seconds	f	4
-165	42	On dusty floors	f	1
-166	42	In dark rooms	f	2
-167	42	On a wet surface	t	3
-168	42	On wooden surfaces	f	4
-189	48	An araire	f	1
-190	48	A calame	t	2
-191	48	A naos	f	3
-192	48	A biface	f	4
-193	49	The Papyrus of Ani	f	1
-194	49	The Stele of Hammurabi	f	2
-195	49	The Rosetta Stone	t	3
-196	49	The Narmer Palette	f	4
-197	50	Rule over both Upper Egypt (white crown) and Lower Egypt (red crown)	t	1
-198	50	The union between the pharaoh and the sun god Aton	f	2
-199	50	The supreme military command over infantry and chariots	f	3
-200	50	The succession of power from the deceased pharaoh to his eldest son	f	4
-201	51	An ankh cross held by the god Anubis	f	1
-202	51	A gold amulet engraved with protective spells	f	2
-203	51	A sacred scarab dedicated to Ra	f	3
-204	51	The ostrich feather of the goddess Maat	t	4
-205	52	A dolmen	f	1
-206	52	A hypogeum	f	2
-207	52	A mastaba	t	3
-208	52	A ziggurat	f	4
+1	1	Autolaunched flow	f	1
+2	1	Screen flow	t	2
+3	1	Record-triggered flow	f	3
+4	1	Scheduled flow	f	4
+5	2	Sending automated email alerts and creating tasks	f	1
+6	2	Updating related records on parent or child objects	f	2
+7	2	Executing Apex code and calling external APIs	f	3
+8	2	Updating fields on the record that triggered the flow before it is saved	t	4
+9	3	Never place them inside a loop; collect the data first, then update it once	t	1
+10	3	Always place an Update Records element inside the loop to commit changes immediately	f	2
+11	3	Place Get Records inside the loop, but keep Update Records outside	f	3
+12	3	Include them inside the loop only if the collection contains fewer than 200 items	f	4
+13	4	Decision	f	1
+14	4	Get Records	f	2
+15	4	Assignment	t	3
+16	4	Create Records	f	4
+17	5	Validation Rules and Auto-Response Rules	f	1
+18	5	Workflow Rules and Process Builder	t	2
+19	5	Apex Triggers and Batch Apex	f	3
+20	5	Approval Processes and Escalation Rules	f	4
 \.
 
 
@@ -3158,11 +2869,10 @@ COPY public.attachment_type (id, code, label) FROM stdin;
 --
 
 COPY public.company (id, name, email, phone, address, country_id, brief, created_at, updated_at) FROM stdin;
-4	tes	test@gmail.com	+230 53146	jdklaj	2	dha	2026-09-27 10:45:49.698066+03	2026-09-27 10:51:23.754541+03
-3	Tech Madagascar SARL	direction@techmada.mg	+261 34 11 111 11	Antananarivo	1	Partenaire de formation technique	2026-09-27 09:38:48.989609+03	2026-09-28 22:09:51.438169+03
-5	test	test@gmail.com	+230 2345	fcg	2	fy	2026-10-01 11:53:34.520469+03	2026-10-01 11:53:34.520469+03
-6	stare	star@gmail.com	+230 2345	dcf	2	cf	2026-10-06 11:50:48.497169+03	2026-10-06 11:51:15.796649+03
-7	ordiso	ordis@gmail.com	+261 543872	analakely	1	fournisseur d'ordis	2026-10-13 15:19:50.472614+03	2026-11-03 14:48:35.199818+03
+2	Ocean Digital Ltd	hello@oceandigital.mu	+230 404 1200	Cybercity, Ebene	2	Mauritian consultancy delivering data and AI training for the Indian Ocean region.	2026-07-12 11:29:32.712937+03	2026-07-12 11:29:32.712937+03
+3	Antsiva Formation	contact@antsiva-formation.mg	+261 32 9444304	Analakely, Antananarivo	1	Malagasy training centre for digital marketing and CRM tools.	2026-07-17 11:29:32.712937+03	2026-11-10 11:35:14.58362+03
+4	Indian Ocean Training Co	info@iotc-training.mu	+230 4355676	Royal Street, Port Louis	2	Management, leadership and soft-skills training provider for Mauritian companies.	2026-07-27 11:29:32.712937+03	2026-11-10 11:35:47.425598+03
+1	Tech Madagascar SARL	contact@techmada.mg	+261 32 93 444 99	Lot II M 92 Ivato	1	Technology training partner in Madagascar, specialised in agile methods and data compliance.	2026-07-07 11:29:32.712937+03	2026-11-10 11:36:57.717914+03
 \.
 
 
@@ -3171,18 +2881,15 @@ COPY public.company (id, name, email, phone, address, country_id, brief, created
 --
 
 COPY public.company_status_history (id, company_id, activation_status_id, admin_id, changed_at, comment) FROM stdin;
-1	4	1	\N	2026-09-27 10:45:49.698066+03	\N
-2	3	1	\N	2026-09-27 09:38:48.989609+03	\N
-3	5	1	\N	2026-10-01 11:53:34.520469+03	\N
-4	3	2	\N	2026-10-06 11:17:47.106631+03	\N
-5	3	1	\N	2026-10-06 11:17:54.482684+03	\N
-6	3	2	\N	2026-10-06 11:18:40.503745+03	\N
-7	3	1	\N	2026-10-06 11:18:45.717511+03	\N
-8	6	1	\N	2026-10-06 11:50:48.579799+03	\N
-9	6	2	\N	2026-10-06 11:51:22.77203+03	\N
-10	6	1	\N	2026-10-06 11:51:30.589022+03	\N
-11	6	2	\N	2026-10-06 11:54:50.379888+03	\N
-12	7	1	\N	2026-10-13 15:19:50.569287+03	\N
+1	1	1	1	2026-07-07 11:29:32.712937+03	\N
+2	2	1	1	2026-07-12 11:29:32.712937+03	\N
+3	3	1	1	2026-07-17 11:29:32.712937+03	\N
+4	4	1	1	2026-07-27 11:29:32.712937+03	\N
+5	3	2	1	2026-10-20 11:29:32.712937+03	\N
+6	4	2	1	2026-11-10 11:34:36.689025+03	\N
+7	4	1	1	2026-11-10 11:34:42.64978+03	\N
+8	1	2	1	2026-11-10 11:36:14.762387+03	\N
+9	1	1	1	2026-11-10 11:36:18.774282+03	\N
 \.
 
 
@@ -3191,15 +2898,14 @@ COPY public.company_status_history (id, company_id, activation_status_id, admin_
 --
 
 COPY public.company_tax_id (id, company_id, tax_id_type_id, value) FROM stdin;
-4	4	3	23
-5	4	4	324
-12	3	1	3009999999
-13	5	3	2345
-14	5	4	234
-17	6	3	345
-18	6	4	3456
-23	7	1	541360
-24	7	2	753671
+3	2	3	C15123456
+4	2	4	27123456
+9	3	1	4002345678
+10	3	2	85591112016002345
+11	4	3	C18098765
+12	4	4	27654321
+15	1	1	3001234567
+16	1	2	62011112015001234
 \.
 
 
@@ -3296,9 +3002,9 @@ COPY public.flyway_schema_history (installed_rank, version, description, type, s
 --
 
 COPY public.learning_path (id, name, description, created_at, updated_at) FROM stdin;
-1	Non publiée	\N	2026-10-07 08:14:19.64474+03	2026-10-07 08:14:19.64474+03
-2	Straeeee	atraee	2026-10-07 08:20:05.846296+03	2026-10-07 08:20:05.846296+03
-3	im	,k	2026-10-13 16:50:04.988377+03	2026-10-13 16:50:04.988377+03
+1	Salesforce Consultant Onboarding	The first path for every new consultant: administration, sales process, then development.	2026-08-16 11:29:32.712937+03	2026-09-15 11:29:32.712937+03
+2	Project Leadership Path	Agile methods and AI awareness for future project leads.	2026-08-31 11:29:32.712937+03	2026-08-31 11:29:32.712937+03
+3	AI & Data Track	For consultants who want to position Salesforce AI and Data Cloud with customers.	2026-10-25 11:29:32.712937+03	2026-10-26 11:29:32.712937+03
 \.
 
 
@@ -3307,11 +3013,12 @@ COPY public.learning_path (id, name, description, created_at, updated_at) FROM s
 --
 
 COPY public.learning_path_section (id, learning_path_id, title, "position", created_at, updated_at) FROM stdin;
-1	1	A	1	2026-10-07 08:14:19.661256+03	2026-10-07 08:14:19.661256+03
-4	2	strae 1	1	2026-10-13 16:05:11.484026+03	2026-10-13 16:05:11.484026+03
-5	2	straee 2	2	2026-10-13 16:05:11.484026+03	2026-10-13 16:05:11.484026+03
-6	3	Section 1	1	2026-10-13 16:50:05.008733+03	2026-10-13 16:50:05.008733+03
-7	3	Section 2	2	2026-10-13 16:50:05.008733+03	2026-10-13 16:50:05.008733+03
+1	1	Foundations	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+2	1	Going Technical	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+3	2	Agile Delivery	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+4	2	Innovation	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+5	3	Discover AI	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+6	3	Business Context	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
 \.
 
 
@@ -3320,13 +3027,13 @@ COPY public.learning_path_section (id, learning_path_id, title, "position", crea
 --
 
 COPY public.learning_path_section_training (learning_path_section_id, training_id, "position") FROM stdin;
-1	3	1
-4	7	1
-4	8	2
-5	6	1
-6	10	1
-7	3	1
-7	6	2
+1	1	1
+1	3	2
+2	2	1
+3	4	1
+4	5	1
+5	5	1
+6	3	1
 \.
 
 
@@ -3346,14 +3053,13 @@ COPY public.learning_path_status (id, code, label) FROM stdin;
 --
 
 COPY public.learning_path_status_history (id, learning_path_id, learning_path_status_id, admin_id, changed_at, comment) FROM stdin;
-1	1	1	\N	2026-10-07 08:14:19.671254+03	\N
-2	2	1	\N	2026-10-07 08:20:05.850303+03	\N
-3	1	2	\N	2026-10-07 09:14:41.915016+03	\N
-4	1	3	\N	2026-10-07 09:14:44.327346+03	\N
-5	1	2	\N	2026-10-07 09:14:50.850688+03	\N
-6	2	3	\N	2026-10-07 09:18:07.620016+03	\N
-7	2	2	\N	2026-10-07 09:18:13.896632+03	\N
-8	3	1	\N	2026-10-13 16:50:05.021227+03	\N
+1	1	1	1	2026-08-16 11:29:32.712937+03	\N
+2	1	2	1	2026-08-17 11:29:32.712937+03	\N
+3	2	1	1	2026-08-31 11:29:32.712937+03	\N
+4	2	2	1	2026-09-01 11:29:32.712937+03	\N
+5	2	3	1	2026-10-05 11:29:32.712937+03	\N
+6	2	2	1	2026-10-10 11:29:32.712937+03	\N
+7	3	1	1	2026-10-25 11:29:32.712937+03	\N
 \.
 
 
@@ -3362,23 +3068,42 @@ COPY public.learning_path_status_history (id, learning_path_id, learning_path_st
 --
 
 COPY public.lesson (id, module_id, title, "position", lesson_type_id, duration_minutes, created_at, updated_at) FROM stdin;
-1	1	Overview	1	1	30	2026-09-29 14:04:59.225597+03	2026-09-29 14:04:59.225597+03
-2	2	test lesson	1	1	30	2026-09-29 14:35:49.296351+03	2026-09-29 14:35:49.296351+03
-3	3	Overview	1	1	30	2026-09-29 14:49:43.469948+03	2026-09-29 14:49:43.469948+03
-4	4	ando	1	2	30	2026-09-29 14:52:08.318336+03	2026-09-29 14:52:08.318336+03
-5	5	Overview	1	1	30	2026-10-01 16:01:42.380608+03	2026-10-01 16:01:42.380608+03
-6	6	ando	1	2	30	2026-10-01 16:05:46.75015+03	2026-10-01 16:05:46.75015+03
-8	8	test module 1	1	2	30	2026-10-01 16:41:44.632788+03	2026-10-01 16:41:44.632788+03
-9	9	test module 1	1	2	30	2026-10-01 16:42:05.11213+03	2026-10-01 16:42:05.11313+03
-13	16	t	1	4	30	2026-10-06 12:06:59.29433+03	2026-10-06 12:06:59.29433+03
-14	20	tret	1	1	30	2026-10-07 10:07:45.96176+03	2026-10-07 10:07:45.96176+03
-17	25	base	1	1	180	2026-10-14 16:04:21.451179+03	2026-10-14 16:04:21.451179+03
-18	26	Lesson 1	1	1	30	2026-10-16 08:33:45.364313+03	2026-10-16 08:33:45.364313+03
-19	27	t	1	1	30	2026-10-16 08:50:54.629455+03	2026-10-16 08:50:54.629455+03
-20	28	lesson 1	1	1	180	2026-10-16 15:44:58.435639+03	2026-10-16 15:44:58.435639+03
-21	29	lesson 1	1	2	30	2026-10-27 14:10:35.355761+03	2026-10-27 14:10:35.355761+03
-22	30	lesson 1	1	2	30	2026-11-03 14:57:48.63716+03	2026-11-03 14:57:48.63716+03
-23	31	lesson 1	1	2	30	2026-11-04 09:32:21.252416+03	2026-11-04 09:32:21.252416+03
+1	1	Navigating Setup and company settings	1	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+2	1	Creating users, profiles and roles	2	2	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+3	2	Sharing model: OWD, roles and sharing rules	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+4	2	Custom objects, fields and relationships	2	2	120	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+5	3	Validation rules and formulas	1	4	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+6	3	Building a record-triggered Flow	2	3	120	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+7	4	Apex syntax, classes and collections	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+8	4	SOQL, DML and governor limits	2	2	120	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+9	4	Triggers and the trigger handler pattern	3	2	120	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+10	5	Writing unit tests and test data	1	4	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+11	5	Deploying with the Salesforce CLI	2	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+12	6	LWC structure, data binding and events	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+13	6	Building a component with Apex data	2	3	150	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+14	7	Leads, conversion and assignment rules	1	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+15	7	Opportunities, stages and products	2	2	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+16	8	Collaborative forecasts	1	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+17	8	Reports and dashboards for sales managers	2	4	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+18	9	Running a discovery workshop	1	3	120	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+19	10	Agile values and the Scrum framework	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+20	10	Roles: Product Owner, Scrum Master, team	2	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+21	11	Writing good user stories	1	4	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+22	11	Estimation with planning poker	2	2	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+23	11	Sprint simulation	3	3	150	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+24	12	Data Cloud concepts: ingestion, harmonisation, segments	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+25	12	Demo: unifying customer profiles	2	5	45	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+26	13	Predictive and generative AI in Salesforce	1	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+27	13	Responsible AI and the trust layer	2	3	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+28	14	GDPR principles and legal bases	1	1	60	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+29	14	Data subject rights in Salesforce	2	5	30	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+30	15	Situational leadership	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+31	15	Feedback role-play	2	2	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+32	16	REST API and SOQL queries	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+33	16	OAuth 2.0: authorization code and client credentials	2	2	120	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+34	17	Platform Events and Change Data Capture	1	1	90	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+35	18	Introduction to Flow Builder and flow types	1	1	45	2026-11-10 12:01:05.38563+03	2026-11-10 12:01:05.38563+03
+36	18	Variables, resources and decisions	2	1	30	2026-11-10 12:01:05.395197+03	2026-11-10 12:01:05.395197+03
 \.
 
 
@@ -3387,26 +3112,8 @@ COPY public.lesson (id, module_id, title, "position", lesson_type_id, duration_m
 --
 
 COPY public.lesson_attachment (id, lesson_id, attachment_type_id, file_url, file_extension, external_link, name, "position", created_at) FROM stdin;
-1	1	1	\N	PPTX	\N	Intro.pptx	1	2026-09-29 14:04:59.228597+03
-2	1	2	\N	\N	https://trailhead.salesforce.com	https://trailhead.salesforce.com	2	2026-09-29 14:04:59.233108+03
-3	2	1	\N	DOCX	\N	SFDC-568 — Land contract amounts.docx	1	2026-09-29 14:35:49.299348+03
-4	3	1	\N	PPTX	\N	Intro.pptx	1	2026-09-29 14:49:43.472948+03
-5	3	2	\N	\N	https://trailhead.salesforce.com	https://trailhead.salesforce.com	2	2026-09-29 14:49:43.475948+03
-6	4	1	\N	XLSX	\N	US_QC_OOC - Land Managent Deployment_Spoon.xlsx	1	2026-09-29 14:52:08.319434+03
-7	5	1	\N	PPTX	\N	Intro.pptx	1	2026-10-01 16:01:42.38161+03
-8	5	2	\N	\N	https://trailhead.salesforce.com	https://trailhead.salesforce.com	2	2026-10-01 16:01:42.383609+03
-9	6	1	\N	XLSX	\N	US_QC_OOC - Land Managent Deployment_Spoon.xlsx	1	2026-10-01 16:05:46.751152+03
-12	8	1	\N	PDF	\N	Mémoire Andy.pdf	1	2026-10-01 16:41:44.633788+03
-13	8	2	\N	\N	https://www.stage.itu-labs.com/C_Etudiant/detailFiche/3128	https://www.stage.itu-labs.com/C_Etudiant/detailFiche/3128	2	2026-10-01 16:41:44.634784+03
-14	9	1	\N	PDF	\N	Mémoire Andy.pdf	1	2026-10-01 16:42:05.11313+03
-15	9	2	\N	\N	https://www.stage.itu-labs.com/C_Etudiant/detailFiche/3128	https://www.stage.itu-labs.com/C_Etudiant/detailFiche/3128	2	2026-10-01 16:42:05.11413+03
-18	17	1	\N	PDF	\N	Extrait-de-cours-6eme-Histoire-Geographie.pdf	1	2026-10-14 16:04:21.453344+03
-19	18	1	/files/f8d38156-23e7-487d-b89b-6d94db0352e2.pdf	PDF	\N	test.pdf	1	2026-10-16 08:33:45.380529+03
-20	19	1	/files/bde30ac4-898c-4082-96d0-a3d6972a1b9d.pdf	PDF	\N	Extrait-de-cours-6eme-Histoire-Geographie.pdf	1	2026-10-16 08:50:54.630455+03
-21	20	1	/files/7c038c0a-311c-4268-886a-14989bce7c9d.pdf	PDF	\N	robot.pdf	1	2026-10-16 15:44:58.440649+03
-22	21	1	/files/dc3eb26b-941f-4767-8265-750bfd346f24.pdf	PDF	\N	Extrait-de-cours-6eme-Histoire-Geographie.pdf	1	2026-10-27 14:10:35.362312+03
-23	22	1	/files/dc3eb26b-941f-4767-8265-750bfd346f24.pdf	PDF	\N	Extrait-de-cours-6eme-Histoire-Geographie.pdf	1	2026-11-03 14:57:48.639159+03
-24	23	1	/files/dc3eb26b-941f-4767-8265-750bfd346f24.pdf	PDF	\N	Extrait-de-cours-6eme-Histoire-Geographie.pdf	1	2026-11-04 09:32:21.252416+03
+1	1	2	\N	\N	https://trailhead.salesforce.com/content/learn/trails/force_com_admin_beginner	Trailhead - Admin Beginner	1	2026-11-04 11:29:32.712937+03
+2	35	1	/files/25f1310b-1fa9-4525-a07e-b9f9983ae156.pdf	PDF	\N	Flow_Fundamentals.pdf	1	2026-11-10 12:01:05.395197+03
 \.
 
 
@@ -3428,26 +3135,24 @@ COPY public.lesson_type (id, code, label) FROM stdin;
 --
 
 COPY public.module (id, training_id, title, "position", created_at, updated_at) FROM stdin;
-1	1	Introduction	1	2026-09-29 14:04:59.221087+03	2026-09-29 14:04:59.221087+03
-2	2	test module	1	2026-09-29 14:35:49.291349+03	2026-09-29 14:35:49.291349+03
-3	3	Introduction	1	2026-09-29 14:49:43.466948+03	2026-09-29 14:49:43.466948+03
-4	4	ando	1	2026-09-29 14:52:08.317231+03	2026-09-29 14:52:08.317231+03
-5	5	Introduction	1	2026-10-01 16:01:42.378608+03	2026-10-01 16:01:42.378608+03
-6	6	ando	1	2026-10-01 16:05:46.74915+03	2026-10-01 16:05:46.74915+03
-8	7	test module 1	1	2026-10-01 16:41:44.624523+03	2026-10-01 16:41:44.624523+03
-9	8	test module 1	1	2026-10-01 16:42:05.11213+03	2026-10-01 16:42:05.11213+03
-16	9	star1	1	2026-10-06 12:06:59.29433+03	2026-10-06 12:06:59.29433+03
-17	9	star3	2	2026-10-06 12:06:59.29433+03	2026-10-06 12:06:59.29433+03
-20	10	star1	1	2026-10-07 10:07:45.95197+03	2026-10-07 10:07:45.95197+03
-21	10	star3	2	2026-10-07 10:07:45.963771+03	2026-10-07 10:07:45.963771+03
-24	11	ordis base	1	2026-10-13 15:50:28.219784+03	2026-10-13 15:50:28.219784+03
-25	12	base	1	2026-10-14 16:04:21.44918+03	2026-10-14 16:04:21.44918+03
-26	13	Module 1	1	2026-10-16 08:33:45.364313+03	2026-10-16 08:33:45.364313+03
-27	14	t	1	2026-10-16 08:50:54.629455+03	2026-10-16 08:50:54.629455+03
-28	15	robot 1	1	2026-10-16 15:44:58.430106+03	2026-10-16 15:44:58.430106+03
-29	16	Base	1	2026-10-27 14:10:35.349758+03	2026-10-27 14:10:35.349758+03
-30	17	Base	1	2026-11-03 14:57:48.63516+03	2026-11-03 14:57:48.63516+03
-31	18	Base	1	2026-11-04 09:32:21.252416+03	2026-11-04 09:32:21.252416+03
+1	1	Org Setup and Users	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+2	1	Security and Data Model	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+3	1	Automation	3	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+4	2	Apex Fundamentals	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+5	2	Testing and Deployment	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+6	2	Lightning Web Components	3	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+7	3	Lead to Opportunity	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+8	3	Forecasting and Reporting	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+9	3	Customer Discovery	3	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+10	4	Scrum Framework	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+11	4	Backlog and Planning	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+12	5	Data Cloud	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+13	5	Einstein and Generative AI	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+14	6	GDPR Basics	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+15	7	Leadership Styles	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+16	8	APIs and Security	1	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+17	8	Event-Driven Integration	2	2026-11-04 11:29:32.712937+03	2026-11-04 11:29:32.712937+03
+18	9	Flow Fundamentals	1	2026-11-10 12:01:05.38563+03	2026-11-10 12:01:05.38563+03
 \.
 
 
@@ -3456,48 +3161,11 @@ COPY public.module (id, training_id, title, "position", created_at, updated_at) 
 --
 
 COPY public.question (id, quiz_id, statement, "position") FROM stdin;
-1	1	Sample question 1 about this training?	1
-2	1	Sample question 2 about this training?	2
-3	1	Sample question 3 about this training?	3
-4	1	Sample question 4 about this training?	4
-5	1	Sample question 5 about this training?	5
-6	2	Sample question 1 about this training?	1
-7	2	Sample question 2 about this training?	2
-8	2	Sample question 3 about this training?	3
-9	2	Sample question 4 about this training?	4
-10	2	Sample question 5 about this training?	5
-11	3	Sample question 1 about this training?	1
-12	3	Sample question 2 about this training?	2
-13	3	Sample question 3 about this training?	3
-14	3	Sample question 4 about this training?	4
-15	3	Sample question 5 about this training?	5
-21	4	Sample question 1 about this training?	1
-22	4	Sample question 2 about this training?	2
-23	4	Sample question 3 about this training?	3
-24	4	Sample question 4 about this training?	4
-25	4	Sample question 5 about this training?	5
-26	5	Sample question 1 about this training?	1
-27	5	Sample question 2 about this training?	2
-28	5	Sample question 3 about this training?	3
-29	5	Sample question 4 about this training?	4
-30	5	Sample question 5 about this training?	5
-31	6	What is the official title of the training course?	1
-32	6	What is the stated description of the training?	2
-33	6	What type of lesson is 'base' designated as?	3
-34	6	What is the planned duration for the lesson 'base'?	4
-35	6	What is the outline provided for this training course?	5
-36	6	What is the name of the module included in the training?	6
-37	7	How often does the Zorbix-7 cleaning robot need to be recharged?	1
-38	7	How often should the Zorbix-7's blue filter be changed?	2
-39	7	What color is the filter that must be replaced regularly on the Zorbix-7?	3
-40	7	What should you do in the event of an orange alarm on the Zorbix-7?	4
-41	7	How long must the Reset button be held down in case of an orange alarm?	5
-42	7	Under what condition or environment must the Zorbix-7 never be used?	6
-48	8	What tool, made from a carved reed, was used by Mesopotamian scribes to press cuneiform signs into soft clay tablets?	1
-49	8	Which artifact discovered in 1799 allowed Jean-François Champollion to decipher Egyptian hieroglyphs in 1822?	2
-50	8	In ancient Egypt, what was symbolized by the pharaoh wearing the 'pschent' crown?	3
-51	8	In the ancient Egyptian judgment before Osiris, what was the heart of the deceased weighed against on the balance?	4
-52	8	What type of Egyptian tomb, carved directly into the cliffs of the Nile valley (such as in the Valley of the Kings), replaced the pyramid during the New Kingdom?	5
+1	1	Which type of flow is launched when a user clicks a button or opens a page, typically used for guided forms and onboarding wizards?	1
+2	1	What is the primary use case for a before-save record-triggered flow ("Fast Field Updates")?	2
+3	1	According to Salesforce Flow best practices, how should database elements such as Get Records or Update Records be handled around loops?	3
+4	1	Which flow element is specifically designed to set or modify the value of a variable, such as a counter or a status?	4
+5	1	Which legacy Salesforce automation tools are replaced by Flow Builder and are no longer recommended for new automation?	5
 \.
 
 
@@ -3506,14 +3174,7 @@ COPY public.question (id, quiz_id, statement, "position") FROM stdin;
 --
 
 COPY public.quiz (id, training_id, number_of_questions, duration_minutes, generated_at, created_at, updated_at) FROM stdin;
-1	2	5	8	2026-10-14 11:23:08.704677+03	2026-10-14 11:23:08.714179+03	2026-10-14 11:23:08.714179+03
-2	10	5	8	2026-10-14 11:43:25.293424+03	2026-10-14 11:43:25.303051+03	2026-10-14 11:43:25.303051+03
-3	9	5	8	2026-10-14 11:48:34.776928+03	2026-10-14 11:48:34.777926+03	2026-10-14 11:48:34.777926+03
-4	8	5	8	2026-10-14 11:59:37.095709+03	2026-10-14 11:59:37.095709+03	2026-10-14 11:59:37.095709+03
-5	6	5	8	2026-10-14 12:05:55.290949+03	2026-10-14 12:05:55.290948+03	2026-10-14 12:05:55.290948+03
-6	12	6	9	2026-10-15 13:25:14.729498+03	2026-10-15 13:25:14.739047+03	2026-10-15 13:25:14.739047+03
-7	15	6	9	2026-10-16 15:45:26.553368+03	2026-10-16 15:45:26.553368+03	2026-10-16 15:45:26.553368+03
-8	16	5	8	2026-10-29 10:05:52.958188+03	2026-10-29 10:05:52.970074+03	2026-10-29 10:05:52.970074+03
+1	9	5	8	2026-11-10 13:33:26.417159+03	2026-11-10 13:33:26.420684+03	2026-11-10 13:33:26.420684+03
 \.
 
 
@@ -3533,20 +3194,7 @@ COPY public.quiz_status (id, code, label) FROM stdin;
 --
 
 COPY public.quiz_status_history (id, quiz_id, quiz_status_id, admin_id, changed_at, comment) FROM stdin;
-1	1	2	\N	2026-10-14 11:23:08.765125+03	\N
-2	1	3	\N	2026-10-14 11:24:29.703999+03	\N
-3	2	2	\N	2026-10-14 11:43:25.354149+03	\N
-4	2	3	\N	2026-10-14 11:43:38.643489+03	\N
-5	3	2	\N	2026-10-14 11:48:34.793403+03	\N
-6	4	2	\N	2026-10-14 11:59:37.113584+03	\N
-7	4	3	\N	2026-10-14 11:59:46.575646+03	\N
-8	5	2	\N	2026-10-14 12:05:55.307531+03	\N
-9	6	2	\N	2026-10-15 13:25:14.789159+03	\N
-10	6	3	\N	2026-10-15 13:25:28.727078+03	\N
-11	7	2	\N	2026-10-16 15:45:26.613642+03	\N
-12	7	3	\N	2026-10-16 15:46:01.92029+03	\N
-13	8	2	1	2026-10-29 10:05:53.073652+03	\N
-14	8	3	1	2026-10-29 10:06:44.175043+03	\N
+1	1	2	1	2026-11-10 13:33:26.456999+03	\N
 \.
 
 
@@ -3579,11 +3227,15 @@ COPY public.session_status (id, code, label) FROM stdin;
 --
 
 COPY public.session_trainer (training_session_id, trainer_id) FROM stdin;
-3	2
-4	2
-5	2
-6	1
-7	2
+1	8
+2	6
+3	11
+4	1
+4	7
+6	10
+7	6
+8	8
+8	13
 \.
 
 
@@ -3629,12 +3281,17 @@ COPY public.tax_id_type (id, country_id, code, label, created_at, updated_at) FR
 
 COPY public.trainer (id, trainer_type_id, first_name, last_name, email, phone, country_id, specialty, company_id, salesforce_employee_id, created_at, updated_at) FROM stdin;
 1	1	Aina	Rakoto	aina.rakoto@spoon.mu	+230 5712 3456	2	Salesforce Development	\N	EMP-001	2026-09-28 21:41:55.805029+03	2026-09-28 21:41:55.805029+03
-3	2	Lova	Randria	lova.randria@techmada.mg	+261 34 55 666 77	1	Data Engineering & AI	3	\N	2026-09-28 22:09:57.742261+03	2026-09-28 22:10:29.699359+03
-4	2	ando	ratovo	ando@gmail.com	+254 234567	4	salesforce	3	\N	2026-09-28 22:25:19.59374+03	2026-09-28 22:25:19.59374+03
-5	2	stara	star	star@gmail.com	+230 344	2	ia	6	\N	2026-10-06 11:53:22.026947+03	2026-10-06 11:53:59.132916+03
-2	2	Her	Andria	hery.andria@techmada.mg	+261 34 12 345 67	1	Cloud Architecture	3	\N	2026-09-28 21:41:55.835892+03	2026-10-13 15:45:22.013858+03
 6	1	Kevin	Lebon	kevin.lebon@spoon-lms.com	+230 582345234567	2	QA Engineer	\N	005WU00001Aa74kYAB	2026-10-21 16:44:28.907546+03	2026-10-21 16:44:28.907546+03
 7	1	jean	claude	jean.claude@spoon-lms.com	+261 341234567	1	senior salesforce developper	\N	005WU00001AjYNRYA3	2026-10-29 10:07:19.543209+03	2026-10-29 10:07:19.543209+03
+8	2	Hery	Andriamanana	hery.andriamanana@techmada.mg	+261 34 05 123 45	1	Agile & Scrum Coaching	1	\N	2026-07-09 11:29:32.712937+03	2026-07-09 11:29:32.712937+03
+10	2	Arvind	Ramgoolam	arvind.ramgoolam@oceandigital.mu	+230 5744 1122	2	Data Cloud & AI	2	\N	2026-07-14 11:29:32.712937+03	2026-07-14 11:29:32.712937+03
+11	2	Nadia	Jhurry	nadia.jhurry@oceandigital.mu	+230 5791 2233	2	Analytics & Dashboards	2	\N	2026-07-15 11:29:32.712937+03	2026-07-15 11:29:32.712937+03
+12	2	Tiana	Rakotondrabe	tiana.rakotondrabe@antsiva-formation.mg	+261 32 07 654 32	1	Digital Marketing & CRM	3	\N	2026-07-19 11:29:32.712937+03	2026-07-19 11:29:32.712937+03
+13	2	Sophie	Lagesse	sophie.lagesse@iotc-training.mu	+230 5789 3344	2	Leadership & Team Management	4	\N	2026-07-29 11:29:32.712937+03	2026-07-29 11:29:32.712937+03
+9	2	Voahangy	Rasoanaivo	voahangy.rasoanaivo@techmada.mg	+261 33 11 456 78	1	Data Privacy & GDPR Compliance	1	\N	2026-07-10 11:29:32.712937+03	2026-09-15 11:29:32.712937+03
+14	2	Luce	Smith	luce@gmail.com	+230 000000000	2	training	4	\N	2026-11-04 11:50:38.819176+03	2026-11-04 11:50:38.819176+03
+15	2	Jacuqe	Smith	jauqe@gmail.com	+230 33333333	2	trainng	4	\N	2026-11-04 11:51:18.442129+03	2026-11-04 11:51:18.442129+03
+16	2	Luc	Luc	luc@gmail.com	+230 435678	2	test	4	\N	2026-11-04 11:51:47.394902+03	2026-11-04 11:51:47.394902+03
 \.
 
 
@@ -3644,17 +3301,20 @@ COPY public.trainer (id, trainer_type_id, first_name, last_name, email, phone, c
 
 COPY public.trainer_status_history (id, trainer_id, activation_status_id, admin_id, changed_at, comment) FROM stdin;
 1	1	1	\N	2026-09-28 21:41:55.805029+03	\N
-2	3	1	\N	2026-09-28 22:09:57.742261+03	\N
-3	4	1	\N	2026-09-28 22:25:19.59374+03	\N
-4	2	1	\N	2026-09-28 21:41:55.835892+03	\N
-5	2	2	\N	2026-09-28 22:58:05.842156+03	\N
-6	3	2	\N	2026-10-06 11:21:54.975279+03	\N
-7	3	1	\N	2026-10-06 11:22:01.593614+03	\N
-8	5	1	\N	2026-10-06 11:53:22.030822+03	\N
-9	5	2	\N	2026-10-06 11:54:24.195302+03	\N
-10	2	1	\N	2026-10-06 11:54:42.111608+03	\N
 11	6	1	1	2026-10-21 16:44:28.958278+03	\N
 12	7	1	1	2026-10-29 10:07:19.584453+03	\N
+13	8	1	1	2026-07-09 11:29:32.712937+03	\N
+14	9	1	1	2026-07-10 11:29:32.712937+03	\N
+15	10	1	1	2026-07-14 11:29:32.712937+03	\N
+16	11	1	1	2026-07-15 11:29:32.712937+03	\N
+17	12	1	1	2026-07-19 11:29:32.712937+03	\N
+18	13	1	1	2026-07-29 11:29:32.712937+03	\N
+19	12	2	1	2026-10-20 11:29:32.712937+03	\N
+20	14	1	1	2026-11-04 11:50:38.871188+03	\N
+21	15	1	1	2026-11-04 11:51:18.442129+03	\N
+22	16	1	1	2026-11-04 11:51:47.407341+03	\N
+23	8	2	1	2026-11-05 09:12:59.051452+03	\N
+24	8	1	1	2026-11-05 09:13:10.311778+03	\N
 \.
 
 
@@ -3673,24 +3333,15 @@ COPY public.trainer_type (id, code, label) FROM stdin;
 --
 
 COPY public.training (id, title, description, category_id, number_of_days, delivery_mode_id, level_id, provider_type_id, max_participants, outline, outcomes, created_at, updated_at) FROM stdin;
-2	je test	test	1	0.1	1	1	2	7	test\ntest\ntest	test\ntest	2026-09-29 14:35:49.287351+03	2026-09-29 14:35:49.287351+03
-4	ando	gdq	1	7.0	1	1	2	56	dau	fdsu	2026-09-29 14:52:08.316923+03	2026-09-29 14:52:08.316923+03
-1	Salesforce Fundamentals	Introduction to the Salesforce platform	2	1.5	1	1	1	20	Introduction, Data model, Automation	Understand the Salesforce data model	2026-09-29 14:04:59.200866+03	2026-10-01 16:01:24.655017+03
-5	Salesforce Fundamentals (Copy)	Introduction to the Salesforce platform	2	1.5	1	1	1	20	Introduction, Data model, Automation	Understand the Salesforce data model	2026-10-01 16:01:42.376599+03	2026-10-01 16:01:42.376599+03
-3	Salesforce Fundamentals	Introduction to the Salesforce platform	2	1.5	1	1	1	20	Introduction, Data model, Automation	Understand the Salesforce data model	2026-09-29 14:49:43.452704+03	2026-10-01 16:05:13.578731+03
-6	ando (Copy)	gdq	1	7.0	1	1	2	56	dau	fdsu	2026-10-01 16:05:46.748143+03	2026-10-01 16:05:50.077009+03
-7	test final	test final ok ok	2	2.0	1	2	2	32	test	test	2026-10-01 16:28:44.773864+03	2026-10-01 16:41:58.784969+03
-8	test final (Copy)	test final ok ok	2	2.0	1	2	2	32	test	test	2026-10-01 16:42:05.110131+03	2026-10-02 08:41:44.370023+03
-9	test stare	test	1	6.0	2	1	2	56	test	test	2026-10-06 12:04:14.444215+03	2026-10-06 12:04:45.260186+03
-10	test stare (Copy)	test	1	6.0	2	1	2	56	test	test	2026-10-06 12:04:53.987876+03	2026-10-06 12:04:53.987876+03
-11	ordis	utilisation d'ordinateur	1	5.0	1	1	2	50	intro\nexam	how to use	2026-10-13 15:23:35.513871+03	2026-10-13 15:23:35.513871+03
-12	histore geographie	histoire geographie de base	3	1.0	1	1	2	20	plan \n	\N	2026-10-14 16:04:21.42882+03	2026-10-14 16:04:21.42882+03
-13	PDF Import Test	Training used to test the PDF import	2	0.5	1	1	1	\N	\N	\N	2026-10-16 08:33:45.347237+03	2026-10-16 08:33:45.347237+03
-14	test	cg	1	0.1	1	2	2	76	ygu	gv	2026-10-16 08:50:54.627456+03	2026-10-16 08:50:54.627456+03
-15	robot	robot	2	3.0	1	2	2	30	\N	\N	2026-10-16 15:44:58.399548+03	2026-10-16 15:44:58.399548+03
-16	Geographie	geographie de base	1	2.0	1	1	1	33	\N	\N	2026-10-27 14:10:35.313187+03	2026-10-27 14:10:35.313187+03
-17	Geographie (Copy)	geographie de base	1	2.0	1	1	1	33	\N	\N	2026-11-03 14:57:48.625036+03	2026-11-03 14:57:48.625036+03
-18	Geographie (Copy) (Copy)	geographie de base	1	2.0	1	1	1	33	\N	\N	2026-11-04 09:32:21.23667+03	2026-11-04 09:32:21.23667+03
+3	Sales Cloud for Consultants	Understand and configure the Sales Cloud lead-to-cash process for customer projects.	1	1.5	2	2	1	25	The Sales Cloud features most often requested by customers, seen from a consultant point of view.\n- Leads, accounts and opportunities\n- Forecasts and reports\n- Running a discovery workshop	Map a customer sales process to Sales Cloud and lead a discovery workshop.	2026-08-11 11:29:32.712937+03	2026-08-12 11:29:32.712937+03
+1	Salesforce Administrator Essentials	Configure and manage a Salesforce org: users, security, data model and automation.	2	2.0	1	1	1	20	Two days to become autonomous on the daily administration of a Salesforce org.\n- Org setup and users\n- Security and sharing model\n- Objects, fields and relationships\n- Flows and validation rules	Configure an org, manage users and security, build a data model and automate processes with Flow.	2026-07-27 11:29:32.712937+03	2026-08-03 11:29:32.712937+03
+2	Apex & Lightning Web Components	Develop on the Salesforce platform with Apex, SOQL and Lightning Web Components.	2	3.0	3	2	1	16	Hands-on development training for consultants who already know Salesforce administration.\n- Apex classes, triggers and tests\n- SOQL and governor limits\n- Lightning Web Components	Write tested Apex code, respect governor limits and build Lightning Web Components.	2026-08-06 11:29:32.712937+03	2026-09-05 11:29:32.712937+03
+4	Agile Project Management with Scrum	Run Salesforce projects with Scrum: roles, ceremonies, backlog and estimation.	4	2.0	1	1	2	20	A practical introduction to Scrum applied to CRM implementation projects.\n- Scrum roles and ceremonies\n- User stories and backlog\n- Estimation and sprint planning	Organise a project in sprints, write user stories and facilitate Scrum ceremonies.	2026-08-16 11:29:32.712937+03	2026-08-20 11:29:32.712937+03
+5	Einstein AI & Data Cloud Fundamentals	Discover Salesforce AI and Data Cloud use cases and how to position them with customers.	5	1.0	2	2	2	30	An overview of the Salesforce AI offer for consultants and pre-sales.\n- Data Cloud concepts\n- Einstein and generative AI\n- Responsible AI	Explain Data Cloud and Einstein AI use cases and identify AI opportunities in a project.	2026-08-21 11:29:32.712937+03	2026-08-25 11:29:32.712937+03
+6	GDPR & Data Privacy Essentials	Understand GDPR obligations when handling customer data in CRM projects.	6	0.5	4	1	2	\N	Short e-learning on personal data protection.\n- GDPR principles\n- Data subject rights	Apply the main GDPR principles in a Salesforce project.	2026-07-17 11:29:32.712937+03	2026-07-20 11:29:32.712937+03
+7	Leading High-Performing Teams	Develop the leadership skills needed to manage consulting teams.	3	1.0	1	3	2	12	For senior consultants and managers who lead project teams.\n- Leadership styles\n- Feedback and difficult conversations	Adapt a leadership style, give constructive feedback and manage conflicts.	2026-10-29 11:29:32.712937+03	2026-10-30 11:29:32.712937+03
+8	Salesforce Integration Patterns	Design integrations between Salesforce and external systems with REST APIs and events.	2	2.0	2	3	1	15	Integration architecture for experienced developers.\n- REST and Bulk APIs\n- OAuth 2.0 flows\n- Platform Events	Choose the right integration pattern and secure it with OAuth 2.0.	2026-11-02 11:29:32.712937+03	2026-11-02 11:29:32.712937+03
+9	Salesforce Flow: Automate Business Processes	Build automated business processes in Salesforce with Flow Builder, without writing code.	2	1.0	1	2	1	15	One day to automate business processes with Flow Builder.\n- Types of flows and when to use them\n- Record-triggered flows\n- Screen flows for guided processes\n- Testing, debugging and best practices	Design, build and test record-triggered and screen flows that automate a customer business process.	2026-11-10 12:01:05.36682+03	2026-11-10 12:01:05.36682+03
 \.
 
 
@@ -3714,14 +3365,17 @@ COPY public.training_category (id, code, label) FROM stdin;
 
 COPY public.training_competency (training_id, competency_id, competency_level_id) FROM stdin;
 1	6	1
-2	3	1
-3	6	1
+1	1	1
+2	6	2
+3	1	2
 4	5	1
-5	6	1
-6	5	1
-7	3	1
-8	3	1
-11	6	1
+4	2	1
+5	3	2
+5	4	1
+6	1	1
+7	2	3
+8	6	3
+8	4	2
 \.
 
 
@@ -3742,13 +3396,15 @@ COPY public.training_level (id, code, label) FROM stdin;
 --
 
 COPY public.training_session (id, training_id, start_date, end_date, created_at, updated_at, delivery_mode_id, max_participants, meeting_link, country_id, room_id) FROM stdin;
-1	10	2026-11-10	2026-11-11	2026-10-07 10:07:58.597715+03	2026-10-07 10:07:58.597715+03	1	15	\N	2	1
-2	10	2026-10-06	2026-10-08	2026-10-07 10:15:19.629052+03	2026-10-07 10:15:19.629052+03	1	10	\N	1	4
-3	10	2026-10-07	2026-10-07	2026-10-07 10:34:58.836536+03	2026-10-07 10:34:58.836536+03	2	56	32	\N	\N
-4	3	2026-11-10	2026-11-10	2026-10-07 14:35:01.602662+03	2026-10-07 14:35:01.602662+03	2	\N	https://teams.microsoft.com/l/meetup-join/abc	\N	\N
-5	10	2026-10-09	2026-10-09	2026-10-08 08:39:04.208955+03	2026-10-08 08:39:04.208955+03	2	56	d	\N	\N
-6	10	2026-10-13	2026-10-14	2026-10-13 16:00:43.689077+03	2026-10-13 16:00:43.689077+03	2	56	ujh	\N	\N
-7	10	2026-10-24	2026-10-24	2026-10-23 14:58:56.556001+03	2026-10-23 14:58:56.556001+03	2	56	qw	\N	\N
+1	4	2026-09-25	2026-09-26	2026-09-10 11:29:32.712937+03	2026-09-10 11:29:32.712937+03	1	20	\N	2	1
+2	1	2026-10-15	2026-10-16	2026-09-25 11:29:32.712937+03	2026-09-25 11:29:32.712937+03	1	18	\N	2	1
+3	5	2026-11-07	2026-11-07	2026-09-30 11:29:32.712937+03	2026-10-08 11:29:32.712937+03	2	30	https://zoom.us/j/7700112233	\N	\N
+4	2	2026-11-03	2026-11-05	2026-10-05 11:29:32.712937+03	2026-10-10 11:29:32.712937+03	3	14	https://meet.google.com/spoon-apex-lwc	1	3
+5	3	2026-11-11	2026-11-12	2026-10-15 11:29:32.712937+03	2026-10-15 11:29:32.712937+03	2	25	https://teams.microsoft.com/l/meetup-join/spoon-sales-cloud	\N	\N
+6	5	2026-11-14	2026-11-14	2026-10-17 11:29:32.712937+03	2026-10-17 11:29:32.712937+03	2	30	https://zoom.us/j/7712345678	\N	\N
+7	1	2026-11-18	2026-11-19	2026-10-20 11:29:32.712937+03	2026-10-21 11:29:32.712937+03	1	20	\N	1	3
+8	4	2026-11-25	2026-11-26	2026-10-23 11:29:32.712937+03	2026-10-23 11:29:32.712937+03	1	20	\N	2	2
+9	3	2026-12-04	2026-12-05	2026-11-01 11:29:32.712937+03	2026-11-01 11:29:32.712937+03	2	25	https://teams.microsoft.com/l/meetup-join/spoon-sales-cloud-2	\N	\N
 \.
 
 
@@ -3757,25 +3413,26 @@ COPY public.training_session (id, training_id, start_date, end_date, created_at,
 --
 
 COPY public.training_session_status_history (id, training_session_id, session_status_id, admin_id, changed_at, comment) FROM stdin;
-1	1	1	\N	2026-10-07 10:07:58.599118+03	\N
-2	2	1	\N	2026-10-07 10:15:19.63885+03	\N
-3	3	1	\N	2026-10-07 10:34:58.856451+03	\N
-4	4	1	\N	2026-10-07 14:35:01.622685+03	\N
-5	1	4	\N	2026-10-07 14:35:38.147046+03	Formateur indisponible
-6	4	4	\N	2026-10-07 14:48:17.634751+03	chsdc
-7	5	1	\N	2026-10-08 08:39:04.233211+03	\N
-8	6	1	\N	2026-10-13 16:00:43.695266+03	\N
-9	7	1	1	2026-10-23 14:58:56.586013+03	\N
-10	2	2	\N	2026-10-23 16:04:08.278078+03	Automatic update (dates)
-11	2	3	\N	2026-10-23 16:04:08.313116+03	Automatic update (dates)
-12	3	2	\N	2026-10-23 16:04:08.316116+03	Automatic update (dates)
-13	3	3	\N	2026-10-23 16:04:08.318113+03	Automatic update (dates)
-14	5	2	\N	2026-10-23 16:04:08.321118+03	Automatic update (dates)
-15	5	3	\N	2026-10-23 16:04:08.325119+03	Automatic update (dates)
-16	6	2	\N	2026-10-23 16:04:08.327111+03	Automatic update (dates)
-17	6	3	\N	2026-10-23 16:04:08.329112+03	Automatic update (dates)
-18	7	2	\N	2026-10-26 13:25:07.413393+03	Automatic update (dates)
-19	7	3	\N	2026-10-26 13:25:07.433278+03	Automatic update (dates)
+1	1	1	1	2026-09-10 11:29:32.712937+03	\N
+2	1	2	\N	2026-09-25 00:05:00+03	Automatic update (dates)
+3	1	3	\N	2026-09-27 00:05:00+03	Automatic update (dates)
+4	2	1	1	2026-09-25 11:29:32.712937+03	\N
+5	2	2	\N	2026-10-15 00:05:00+03	Automatic update (dates)
+6	2	3	\N	2026-10-17 00:05:00+03	Automatic update (dates)
+7	3	1	1	2026-09-30 11:29:32.712937+03	\N
+8	3	4	1	2026-10-07 11:29:32.712937+03	Not enough participants registered
+9	3	1	1	2026-10-08 11:29:32.712937+03	\N
+10	4	1	1	2026-10-05 11:29:32.712937+03	\N
+11	4	2	\N	2026-11-03 00:05:00+03	Automatic update (dates)
+12	5	1	1	2026-10-15 11:29:32.712937+03	\N
+13	6	1	1	2026-10-17 11:29:32.712937+03	\N
+14	6	4	1	2026-10-29 11:29:32.712937+03	Trainer unavailable on this date, to be rescheduled next month
+15	7	1	1	2026-10-20 11:29:32.712937+03	\N
+16	8	1	1	2026-10-23 11:29:32.712937+03	\N
+17	9	1	1	2026-11-01 11:29:32.712937+03	\N
+18	4	3	\N	2026-11-09 21:24:01.373012+03	Automatic update (dates)
+19	3	2	\N	2026-11-09 21:24:01.4057+03	Automatic update (dates)
+20	3	3	\N	2026-11-09 21:24:01.4057+03	Automatic update (dates)
 \.
 
 
@@ -3795,41 +3452,24 @@ COPY public.training_status (id, code, label) FROM stdin;
 --
 
 COPY public.training_status_history (id, training_id, training_status_id, admin_id, changed_at, comment) FROM stdin;
-1	2	1	\N	2026-09-29 14:35:49.287351+03	\N
-2	4	1	\N	2026-09-29 14:52:08.316923+03	\N
-3	1	1	\N	2026-09-29 14:04:59.200866+03	\N
-4	5	1	\N	2026-10-01 16:01:42.376599+03	\N
-5	3	1	\N	2026-09-29 14:49:43.452704+03	\N
-6	6	1	\N	2026-10-01 16:05:46.748143+03	\N
-7	7	1	\N	2026-10-01 16:28:44.773864+03	\N
-8	8	1	\N	2026-10-01 16:42:05.110131+03	\N
-9	8	2	\N	2026-10-02 08:41:44.370023+03	\N
-10	7	2	\N	2026-10-01 16:41:58.784969+03	\N
-11	6	2	\N	2026-10-01 16:05:50.077009+03	\N
-12	3	2	\N	2026-10-01 16:05:13.578731+03	\N
-13	1	2	\N	2026-10-01 16:01:24.655017+03	\N
-14	1	3	\N	2026-10-06 11:22:37.208237+03	\N
-15	1	2	\N	2026-10-06 11:22:43.422894+03	\N
-16	1	3	\N	2026-10-06 11:22:46.962028+03	\N
-17	9	1	\N	2026-10-06 12:04:14.455268+03	\N
-18	9	2	\N	2026-10-06 12:04:49.87323+03	\N
-19	10	1	\N	2026-10-06 12:04:53.99304+03	\N
-20	9	3	\N	2026-10-06 12:05:13.223842+03	\N
-21	9	2	\N	2026-10-06 12:06:28.436875+03	\N
-22	9	3	\N	2026-10-06 12:06:43.870705+03	\N
-23	9	1	\N	2026-10-06 12:06:59.29433+03	\N
-24	10	2	\N	2026-10-07 10:07:50.656295+03	\N
-25	11	1	\N	2026-10-13 15:23:35.529668+03	\N
-26	11	2	\N	2026-10-13 15:23:52.682168+03	\N
-27	11	3	\N	2026-10-13 15:24:16.019562+03	\N
-28	11	1	\N	2026-10-13 15:24:39.304321+03	\N
-29	12	1	\N	2026-10-14 16:04:21.460875+03	\N
-30	13	1	\N	2026-10-16 08:33:45.399728+03	\N
-31	14	1	\N	2026-10-16 08:50:54.632455+03	\N
-32	15	1	\N	2026-10-16 15:44:58.454279+03	\N
-33	16	1	1	2026-10-27 14:10:35.381042+03	\N
-34	17	1	1	2026-11-03 14:57:48.649188+03	\N
-35	18	1	1	2026-11-04 09:32:21.264902+03	\N
+1	1	1	1	2026-07-27 11:29:32.712937+03	\N
+2	1	2	1	2026-08-01 11:29:32.712937+03	\N
+3	2	1	1	2026-08-06 11:29:32.712937+03	\N
+4	2	2	1	2026-08-08 11:29:32.712937+03	\N
+5	3	1	1	2026-08-11 11:29:32.712937+03	\N
+6	3	2	1	2026-08-13 11:29:32.712937+03	\N
+7	4	1	1	2026-08-16 11:29:32.712937+03	\N
+8	4	2	1	2026-08-18 11:29:32.712937+03	\N
+9	5	1	1	2026-08-21 11:29:32.712937+03	\N
+10	5	2	1	2026-08-23 11:29:32.712937+03	\N
+11	6	1	1	2026-07-17 11:29:32.712937+03	\N
+12	6	2	1	2026-07-19 11:29:32.712937+03	\N
+13	6	3	1	2026-10-15 11:29:32.712937+03	\N
+14	7	1	1	2026-10-29 11:29:32.712937+03	\N
+15	8	1	1	2026-11-02 11:29:32.712937+03	\N
+16	8	2	1	2026-11-10 11:21:08.433646+03	\N
+17	9	1	1	2026-11-10 12:01:05.407905+03	\N
+18	9	2	1	2026-11-10 12:01:08.036695+03	\N
 \.
 
 
@@ -3838,26 +3478,32 @@ COPY public.training_status_history (id, training_id, training_status_id, admin_
 --
 
 COPY public.training_target_role (training_id, target_role_id) FROM stdin;
+1	1
 1	3
 1	4
-2	2
+2	4
+2	5
+2	6
 3	3
 3	4
-4	16
-5	3
-5	4
+3	5
+4	5
+4	6
+4	7
+4	8
+5	6
+5	7
+5	8
+5	9
 6	16
-7	14
-8	14
-9	2
-10	2
-11	1
-12	1
-14	2
-15	1
-16	1
-17	1
-18	1
+7	9
+7	10
+7	11
+8	6
+8	7
+8	8
+9	4
+9	5
 \.
 
 
@@ -3866,7 +3512,17 @@ COPY public.training_target_role (training_id, target_role_id) FROM stdin;
 --
 
 COPY public.training_trainer (training_id, trainer_id) FROM stdin;
-8	2
+1	1
+1	6
+2	7
+4	8
+4	13
+5	10
+5	11
+6	9
+8	8
+8	7
+2	11
 \.
 
 
@@ -3888,14 +3544,14 @@ SELECT pg_catalog.setval('public.activation_status_id_seq', 2, true);
 -- Name: admin_action_field_change_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.admin_action_field_change_id_seq', 486, true);
+SELECT pg_catalog.setval('public.admin_action_field_change_id_seq', 811, true);
 
 
 --
 -- Name: admin_action_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.admin_action_history_id_seq', 89, true);
+SELECT pg_catalog.setval('public.admin_action_history_id_seq', 150, true);
 
 
 --
@@ -3909,7 +3565,7 @@ SELECT pg_catalog.setval('public.admin_id_seq', 1, true);
 -- Name: answer_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.answer_id_seq', 208, true);
+SELECT pg_catalog.setval('public.answer_id_seq', 20, true);
 
 
 --
@@ -3923,21 +3579,21 @@ SELECT pg_catalog.setval('public.attachment_type_id_seq', 2, true);
 -- Name: company_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.company_id_seq', 7, true);
+SELECT pg_catalog.setval('public.company_id_seq', 4, true);
 
 
 --
 -- Name: company_status_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.company_status_history_id_seq', 12, true);
+SELECT pg_catalog.setval('public.company_status_history_id_seq', 9, true);
 
 
 --
 -- Name: company_tax_id_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.company_tax_id_id_seq', 24, true);
+SELECT pg_catalog.setval('public.company_tax_id_id_seq', 16, true);
 
 
 --
@@ -3979,14 +3635,14 @@ SELECT pg_catalog.setval('public.learning_path_id_seq', 3, true);
 -- Name: learning_path_section_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.learning_path_section_id_seq', 7, true);
+SELECT pg_catalog.setval('public.learning_path_section_id_seq', 6, true);
 
 
 --
 -- Name: learning_path_status_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.learning_path_status_history_id_seq', 8, true);
+SELECT pg_catalog.setval('public.learning_path_status_history_id_seq', 7, true);
 
 
 --
@@ -4000,14 +3656,14 @@ SELECT pg_catalog.setval('public.learning_path_status_id_seq', 3, true);
 -- Name: lesson_attachment_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.lesson_attachment_id_seq', 24, true);
+SELECT pg_catalog.setval('public.lesson_attachment_id_seq', 2, true);
 
 
 --
 -- Name: lesson_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.lesson_id_seq', 23, true);
+SELECT pg_catalog.setval('public.lesson_id_seq', 36, true);
 
 
 --
@@ -4021,28 +3677,28 @@ SELECT pg_catalog.setval('public.lesson_type_id_seq', 5, true);
 -- Name: module_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.module_id_seq', 31, true);
+SELECT pg_catalog.setval('public.module_id_seq', 18, true);
 
 
 --
 -- Name: question_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.question_id_seq', 52, true);
+SELECT pg_catalog.setval('public.question_id_seq', 5, true);
 
 
 --
 -- Name: quiz_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.quiz_id_seq', 8, true);
+SELECT pg_catalog.setval('public.quiz_id_seq', 1, true);
 
 
 --
 -- Name: quiz_status_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.quiz_status_history_id_seq', 14, true);
+SELECT pg_catalog.setval('public.quiz_status_history_id_seq', 1, true);
 
 
 --
@@ -4084,14 +3740,14 @@ SELECT pg_catalog.setval('public.tax_id_type_id_seq', 4, true);
 -- Name: trainer_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.trainer_id_seq', 7, true);
+SELECT pg_catalog.setval('public.trainer_id_seq', 16, true);
 
 
 --
 -- Name: trainer_status_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.trainer_status_history_id_seq', 12, true);
+SELECT pg_catalog.setval('public.trainer_status_history_id_seq', 24, true);
 
 
 --
@@ -4112,7 +3768,7 @@ SELECT pg_catalog.setval('public.training_category_id_seq', 6, true);
 -- Name: training_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.training_id_seq', 18, true);
+SELECT pg_catalog.setval('public.training_id_seq', 9, true);
 
 
 --
@@ -4126,21 +3782,21 @@ SELECT pg_catalog.setval('public.training_level_id_seq', 4, true);
 -- Name: training_session_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.training_session_id_seq', 7, true);
+SELECT pg_catalog.setval('public.training_session_id_seq', 9, true);
 
 
 --
 -- Name: training_session_status_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.training_session_status_history_id_seq', 19, true);
+SELECT pg_catalog.setval('public.training_session_status_history_id_seq', 20, true);
 
 
 --
 -- Name: training_status_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.training_status_history_id_seq', 35, true);
+SELECT pg_catalog.setval('public.training_status_history_id_seq', 18, true);
 
 
 --
@@ -5456,5 +5112,5 @@ ALTER TABLE ONLY public.training_trainer
 -- PostgreSQL database dump complete
 --
 
-\unrestrict FxI5EuuuUo8aZhmBVt6UI3FdFvnYyO2wfVqmblofK7HwkXlPtcNfShBbfiYoLaN
+\unrestrict scWo6etE5K80cfbdlPqvrX3sYzQBuax13JE5U0La2aeI4ODeqtxea35wymAojIk
 

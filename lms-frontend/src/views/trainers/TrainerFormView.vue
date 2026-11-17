@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import {
   getTrainer, createExternalTrainer, updateExternalTrainer,
@@ -177,6 +178,7 @@ const handleSubmit = async () => {
     } else {
       await createExternalTrainer(buildRequest())
     }
+    showToast('Trainer saved.')
     router.push('/trainers')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -301,12 +303,12 @@ const handleSubmit = async () => {
                 class="w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer"
               >
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-primary-dark truncate">
+                  <p class="text-xs font-semibold text-primary-dark truncate" :title="`${emp.firstName} ${emp.lastName} · ${emp.employeeNumber}`">
                     {{ emp.firstName }} {{ emp.lastName }}
                     <span class="text-ink/40 font-medium">· {{ emp.employeeNumber }}</span>
                   </p>
-                  <p class="text-[11px] text-ink/60 truncate">{{ emp.title || '—' }} · {{ emp.department || '—' }}</p>
-                  <p class="text-[10px] text-ink/50 truncate">{{ emp.email || 'No email' }}</p>
+                  <p class="text-[11px] text-ink/60 truncate" :title="`${emp.title || '—'} · ${emp.department || '—'}`">{{ emp.title || '—' }} · {{ emp.department || '—' }}</p>
+                  <p class="text-[10px] text-ink/50 truncate" :title="emp.email || 'No email'">{{ emp.email || 'No email' }}</p>
                 </div>
                 <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold flex-shrink-0">
                   {{ emp.country || '—' }}

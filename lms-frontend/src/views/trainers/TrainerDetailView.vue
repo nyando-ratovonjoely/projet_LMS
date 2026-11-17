@@ -211,10 +211,10 @@ const sessionStatusClass = (code) => ({
           <div v-else class="divide-y divide-mist">
             <div v-for="training in trainings" :key="training.id" class="py-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <RouterLink :to="`/formations/${training.id}`" class="text-xs font-semibold text-primary-dark hover:underline truncate block">
+                <RouterLink :to="`/formations/${training.id}`" :title="training.title" class="text-xs font-semibold text-primary-dark hover:underline truncate block">
                   {{ training.title }}
                 </RouterLink>
-                <p class="text-[11px] text-ink/50">{{ training.categoryLabel }} · {{ training.numberOfDays }} day(s)</p>
+                <p class="text-[11px] text-ink/50">{{ training.categoryLabel }} · {{ training.numberOfDays }} {{ training.numberOfDays === 1 ? 'day' : 'days' }}</p>
               </div>
               <span :class="trainingStatusClass(training.statusCode)" class="px-2.5 py-1 rounded-full text-[10px] font-bold border flex-shrink-0">
                 {{ training.statusLabel }}
@@ -230,7 +230,7 @@ const sessionStatusClass = (code) => ({
           <div v-else class="divide-y divide-mist">
             <div v-for="session in sessions" :key="session.id" class="py-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-xs font-semibold text-primary-dark truncate">{{ session.trainingTitle }}</p>
+                <p class="text-xs font-semibold text-primary-dark truncate" :title="session.trainingTitle">{{ session.trainingTitle }}</p>
                 <p class="text-[11px] text-ink/50">
                   {{ formatDate(session.startDate) }} → {{ formatDate(session.endDate) }}
                   · {{ session.deliveryModeLabel }} · {{ sessionPlace(session) }}

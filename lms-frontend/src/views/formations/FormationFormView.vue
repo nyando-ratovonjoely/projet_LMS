@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getTraining, createTraining, updateTraining } from '../../services/trainingService'
@@ -285,6 +286,7 @@ const handleSubmit = async () => {
     } else {
       await createTraining(buildRequest())
     }
+    showToast('Training saved.')
     router.push('/formations')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -523,7 +525,7 @@ const handleSubmit = async () => {
             <div class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">3</div>
             <div class="text-left">
               <p class="text-sm font-bold text-primary-dark uppercase tracking-wider">3. Modules & Lessons (Attachments, Type & Duration)</p>
-              <p class="text-xs text-ink/50 mt-0.5">{{ form.modules.length }} module(s) · {{ totalLessons }} lesson(s)</p>
+              <p class="text-xs text-ink/50 mt-0.5">{{ form.modules.length }} {{ form.modules.length === 1 ? 'module' : 'modules' }} · {{ totalLessons }} {{ totalLessons === 1 ? 'lesson' : 'lessons' }}</p>
             </div>
           </div>
           <svg :class="step3Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -608,8 +610,8 @@ const handleSubmit = async () => {
                       <div class="max-w-[200px] truncate">
                         <!-- PDF importé : le nom ouvre le fichier -->
                         <a v-if="att.fileUrl" :href="fileLink(att.fileUrl)" target="_blank" rel="noopener"
-                           class="font-bold truncate text-[11px] text-primary hover:underline block">{{ att.name }}</a>
-                        <p v-else class="font-bold truncate text-[11px]">{{ att.name }}</p>
+                           :title="att.name" class="font-bold truncate text-[11px] text-primary hover:underline block">{{ att.name }}</a>
+                        <p v-else class="font-bold truncate text-[11px]" :title="att.name">{{ att.name }}</p>
                         <p class="text-[9px] text-ink/50 uppercase">{{ att.fileExtension || 'LINK' }}</p>
                       </div>
                       <button type="button" @click="removeAttachment(lesson, ai)" class="text-coral font-bold text-sm hover:opacity-80 ml-1 cursor-pointer">&times;</button>
