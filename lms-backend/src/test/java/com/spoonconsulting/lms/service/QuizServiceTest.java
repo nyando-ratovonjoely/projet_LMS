@@ -12,8 +12,10 @@ import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.file.FileStorageService;
 import com.spoonconsulting.lms.repository.QuizRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -47,6 +49,15 @@ class QuizServiceTest {
     @Mock private FileStorageService fileStorageService;
 
     @InjectMocks private QuizService quizService;
+
+    // Sans Spring, application.yaml n'est pas lu : on donne les mêmes valeurs que la configuration
+    @BeforeEach
+    void setUpRules() {
+        ReflectionTestUtils.setField(quizService, "questionsPerHour", 2);
+        ReflectionTestUtils.setField(quizService, "minQuestions", 5);
+        ReflectionTestUtils.setField(quizService, "minutesPerQuestion", 1.5);
+        ReflectionTestUtils.setField(quizService, "maxPdfSizeMb", 10);
+    }
 
     // Une formation avec un module et une leçon de "minutes" minutes
     private Training trainingWithLesson(int minutes) {

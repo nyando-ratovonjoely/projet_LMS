@@ -18,6 +18,7 @@ import com.spoonconsulting.lms.file.FileStorageService;
 import com.spoonconsulting.lms.repository.QuizRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,13 +33,19 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class QuizService {
 
-    // Règles de calcul du quiz
-    private static final int QUESTIONS_PER_HOUR = 2;
-    private static final int MIN_QUESTIONS = 5;
-    private static final double MINUTES_PER_QUESTION = 1.5;
+    // Règles de calcul du quiz : lues dans application.yaml (lms.quiz.*)
+    @Value("${lms.quiz.questions-per-hour}")
+    private int questionsPerHour;
 
-    // Taille maximum des PDF envoyés à l'IA pour une génération (10 Mo au total)
-    private static final long MAX_PDF_BYTES = 10 * 1024 * 1024;
+    @Value("${lms.quiz.min-questions}")
+    private int minQuestions;
+
+    @Value("${lms.quiz.minutes-per-question}")
+    private double minutesPerQuestion;
+
+    // Taille maximum des PDF envoyés à l'IA pour une génération (en Mo, au total)
+    @Value("${lms.quiz.max-pdf-size-mb}")
+    private int maxPdfSizeMb;
 
     private final QuizRepository quizRepository;
     private final TrainingRepository trainingRepository;
@@ -158,15 +165,15 @@ public class QuizService {
         return total;
     }
 
-    // 2 questions par heure de leçons, au moins 5
+    // N questions par heure de leçons, avec un minimum (valeurs de la configuration)
     private int numberOfQuestions(int totalMinutes) {
-        int count = (int) Math.round(totalMinutes / 60.0 * QUESTIONS_PER_HOUR);
-        return Math.max(MIN_QUESTIONS, count);
+        int count = (int) Math.round(totalMinutes / 60.0 * questionsPerHour);
+        return Math.max(minQuestions, count);
     }
 
-    // 1,5 minute par question, arrondie au-dessus
+    // N minutes par question, arrondies au-dessus
     private int durationMinutes(int numberOfQuestions) {
-        return (int) Math.ceil(numberOfQuestions * MINUTES_PER_QUESTION);
+        return (int) Math.ceil(numberOfQuestions * minutesPerQuestion);
     }
 
     // ---------- RÈGLES ----------
@@ -237,7 +244,7 @@ public class QuizService {
                         continue;   // fichier absent du disque : on l'ignore
                     }
                     // Limite de taille atteinte : on garde les PDF déjà pris
-                    if (totalSize + content.length > MAX_PDF_BYTES) {
+                    if (totalSize + content.length > maxPdfSizeMb * 1024L * 1024L) {
                         return pdfs;
                     }
                     pdfs.add(content);

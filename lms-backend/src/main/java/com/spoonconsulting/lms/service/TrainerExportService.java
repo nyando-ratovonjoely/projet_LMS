@@ -13,6 +13,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,8 +39,10 @@ public class TrainerExportService {
             "Country", "Specialty", "Status", "Salesforce ID", "Created on"
     };
 
-    // Un formateur interne n'a pas d'entreprise partenaire : il travaille chez Spoon Consulting
-    private static final String INTERNAL_COMPANY = "Spoon Consulting";
+    // Un formateur interne n'a pas d'entreprise partenaire : il travaille chez nous
+    // (nom de l'entreprise lu dans application.yaml : lms.company-name)
+    @Value("${lms.company-name}")
+    private String internalCompany;
 
     private final TrainerListViewRepository trainerListViewRepository;
 
@@ -117,7 +120,7 @@ public class TrainerExportService {
     // Entreprise affichée : celle de l'externe, ou Spoon Consulting pour un interne (comme dans la liste)
     private String companyOf(TrainerListView trainer) {
         if ("INTERNAL".equals(trainer.getTrainerTypeCode()) && trainer.getCompanyName() == null) {
-            return INTERNAL_COMPANY;
+            return internalCompany;
         }
         return textOrEmpty(trainer.getCompanyName());
     }

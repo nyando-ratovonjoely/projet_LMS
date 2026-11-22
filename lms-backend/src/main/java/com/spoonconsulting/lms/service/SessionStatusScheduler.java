@@ -21,8 +21,8 @@ public class SessionStatusScheduler {
 
     private final TrainingSessionService sessionService;
 
-    // Chaque nuit à 00:05 (secondes minutes heures jour mois jour-de-semaine)
-    @Scheduled(cron = "0 5 0 * * *")
+    // Chaque nuit, à l'heure de la configuration (lms.sessions.status-update-cron)
+    @Scheduled(cron = "${lms.sessions.status-update-cron}")
     public void everyNight() {
         run();
     }

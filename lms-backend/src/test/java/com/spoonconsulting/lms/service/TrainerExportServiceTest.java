@@ -6,8 +6,10 @@ import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,6 +31,12 @@ class TrainerExportServiceTest {
     @Mock private TrainerListViewRepository trainerListViewRepository;
 
     @InjectMocks private TrainerExportService trainerExportService;
+
+    // Sans Spring, application.yaml n'est pas lu : on donne la même valeur que la configuration
+    @BeforeEach
+    void setUpCompanyName() {
+        ReflectionTestUtils.setField(trainerExportService, "internalCompany", "Spoon Consulting");
+    }
 
     // Une ligne de la vue v_trainer_list (l'entité n'a que des getters : on la mocke)
     private TrainerListView trainer(Long id, String lastName, String typeCode, String typeLabel,
