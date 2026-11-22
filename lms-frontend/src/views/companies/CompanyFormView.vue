@@ -43,6 +43,7 @@ onMounted(async () => {
     } else {
       const mauritius = countries.value.find(c => c.abbreviation === 'MU')
       form.value.countryId = mauritius ? mauritius.id : countries.value[0]?.id
+      fillDemoCompany()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -72,6 +73,29 @@ const fillForm = (company) => {
     countryId: company.countryId,
     address: company.address || '',
     brief: company.brief || '',
+    taxValues
+  }
+}
+
+// PRÉSENTATION : pré-remplit le formulaire de création avec une entreprise de démonstration.
+// Les identifiants fiscaux sont retrouvés par leur code (NIF, STAT) : aucun id écrit en dur.
+const fillDemoCompany = () => {
+  const madagascar = countries.value.find(c => c.abbreviation === 'MG')
+  if (!madagascar) return
+
+  const taxValues = {}
+  for (const type of madagascar.taxIdTypes) {
+    if (type.code === 'NIF') taxValues[type.id] = '9007890123'
+    if (type.code === 'STAT') taxValues[type.id] = '62011112021007890'
+  }
+
+  form.value = {
+    name: 'Mahajanga Tech Partners SARL',
+    email: 'contact@mahajanga-tech.mg',
+    phoneNumber: '20 62 245 18',   // l'indicatif +261 est ajouté à l'enregistrement
+    countryId: madagascar.id,
+    address: 'Rue Flacourt, Mahajanga',
+    brief: 'Salesforce automation and CRM training partner in the north-west of Madagascar.',
     taxValues
   }
 }

@@ -60,6 +60,7 @@ onMounted(async () => {
       // Venue de la page d'une formation (/sessions/new?trainingId=5) : formation déjà choisie
       await selectFormation(Number(route.query.trainingId))
     }
+    if (!isEditMode.value) fillDemoSession()   // PRÉSENTATION : supprimer cette ligne après la soutenance
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -78,6 +79,20 @@ const fillForm = (session) => {
     roomId: session.roomId,
     trainerIds: [...session.trainerIds]
   }
+}
+
+// PRÉSENTATION : pré-remplit une session d'un jour, le 5 janvier, en présentiel à Antananarivo.
+// La formation et les formateurs sont choisis à la main. Aucun id écrit en dur (codes et noms).
+const fillDemoSession = () => {
+  const madagascar = countries.value.find(c => c.abbreviation === 'MG')
+  const room = rooms.value.find(r => r.name === 'Antananarivo Meeting Room')
+
+  form.value.startDate = '2027-01-05'
+  form.value.endDate = '2027-01-05'   // 1 jour : même date de début et de fin
+  form.value.deliveryModeId = deliveryModes.value.find(m => m.code === 'FACE_TO_FACE')?.id ?? null
+  form.value.maxParticipants = 25
+  form.value.countryId = madagascar ? madagascar.id : null
+  form.value.roomId = room ? room.id : null
 }
 
 // Code du mode choisi (FACE_TO_FACE, VIRTUAL, HYBRID, ELEARNING)
@@ -128,6 +143,7 @@ const selectFormation = async (trainingId) => {
       .filter(t => training.trainerIds.includes(t.id) && t.active)
       .map(t => t.id)
     formationSearchQuery.value = ''
+    if (!isEditMode.value) fillDemoSession()   // PRÉSENTATION : garde 25 places (sinon celles de la formation)
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }

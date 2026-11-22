@@ -112,6 +112,7 @@ onMounted(async () => {
     } else {
       const mauritius = countries.value.find(c => c.abbreviation === 'MU')
       form.value.countryId = mauritius ? mauritius.id : countries.value[0]?.id
+      fillDemoTrainer()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -138,6 +139,22 @@ const fillForm = (trainer) => {
     specialty: trainer.specialty
   }
   currentCompanyId.value = trainer.companyId
+}
+
+// PRÉSENTATION : pré-remplit le formulaire du formateur externe avec un formateur de démonstration.
+// Le pays est retrouvé par son code (aucun id écrit en dur) ; l'entreprise est choisie à la main.
+const fillDemoTrainer = () => {
+  const madagascar = countries.value.find(c => c.abbreviation === 'MG')
+
+  form.value = {
+    firstName: 'Jean',
+    lastName: 'Randria',
+    email: 'jean.randria@mahajanga-tech.mg',
+    phoneNumber: '34 56 789 01',   // l'indicatif +261 est ajouté à l'enregistrement
+    countryId: madagascar ? madagascar.id : form.value.countryId,
+    companyId: null,   // choisie à la main pendant la démo
+    specialty: 'Salesforce Flow & Automation'
+  }
 }
 
 // ----- Enregistrement -----

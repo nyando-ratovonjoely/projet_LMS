@@ -41,6 +41,8 @@ onMounted(async () => {
     pathStatuses.value = references.learningPathStatuses
     if (isEditMode.value) {
       fillForm(await getLearningPath(route.params.id))
+    } else {
+      fillDemoPath()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -55,6 +57,24 @@ const fillForm = (path) => {
   }
   form.value = { name: path.name, description: path.description || '', sections }
   pathInfo.value = { statusId: path.statusId, createdAt: path.createdAt, updatedAt: path.updatedAt }
+}
+
+// PRÉSENTATION : pré-remplit le parcours de démonstration.
+// Les formations sont retrouvées par leur titre, parmi les formations publiées (aucun id écrit en dur).
+const fillDemoPath = () => {
+  const demoSection = (title, trainingTitle) => {
+    const training = formations.value.find(f => f.title === trainingTitle && f.statusCode === 'PUBLISHED')
+    return { key: nextKey++, title, trainingIds: training ? [training.id] : [] }
+  }
+
+  form.value = {
+    name: 'Automation Specialist Path',
+    description: 'Declarative automation first, then code: the path for consultants who automate business processes.',
+    sections: [
+      demoSection('Declarative Automation', 'Salesforce Administrator Essentials'),
+      demoSection('Going Further with Code', 'Apex & Lightning Web Components')
+    ]
+  }
 }
 
 // Code du statut du parcours (DRAFT en création)

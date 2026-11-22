@@ -16,8 +16,9 @@ const isEditMode = computed(() => !!route.params.id)
 
 // ----- Sections ouvertes / fermées -----
 const step1Open = ref(true)
-const step2Open = ref(true)
-const step3Open = ref(true)
+// Étapes 2 et 3 : fermées en création, ouvertes en modification
+const step2Open = ref(isEditMode.value)
+const step3Open = ref(isEditMode.value)
 
 // ----- Listes venant de la base -----
 const refs = ref({
@@ -67,6 +68,7 @@ onMounted(async () => {
       fillForm(training)
     } else {
       form.value.providerTypeId = idOf(refs.value.trainerTypes, 'INTERNAL')
+      fillDemoTraining()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -127,6 +129,84 @@ const fillForm = (training) => {
     statusId: training.statusId,
     createdAt: training.createdAt,
     updatedAt: training.updatedAt
+  }
+}
+
+// PRÉSENTATION : pré-remplit le formulaire de création avec une formation de démonstration.
+// Toutes les références sont retrouvées par leur code (ou leur nom) : aucun id écrit en dur.
+// Le PDF de la dernière leçon n'est pas pré-rempli : il est importé à la main pendant la démo.
+const competencyIdByName = (name) => competences.value.find(c => c.name === name)?.id ?? null
+
+const demoLesson = (title, typeCode, minutes, link) => {
+  const attachments = []
+  if (link) {
+    attachments.push({
+      attachmentTypeId: idOf(refs.value.attachmentTypes, 'LINK'),
+      name: link,
+      fileExtension: null,
+      externalLink: link,
+      fileUrl: null
+    })
+  }
+  return {
+    key: nextKey++,
+    title,
+    lessonTypeId: idOf(refs.value.lessonTypes, typeCode),
+    durationMinutes: minutes,
+    expanded: false,
+    newExternalLink: '',
+    attachments
+  }
+}
+
+const fillDemoTraining = () => {
+  const roleIds = []
+  for (const code of ['G0', 'G1']) {
+    const id = idOf(refs.value.targetRoles, code)
+    if (id !== null) roleIds.push(id)
+  }
+
+  form.value = {
+    title: 'Salesforce Flow Automation',
+    categoryId: idOf(refs.value.trainingCategories, 'TECHNICAL'),
+    numberOfDays: 1,
+    deliveryModeId: idOf(refs.value.deliveryModes, 'FACE_TO_FACE'),
+    levelId: idOf(refs.value.trainingLevels, 'BEGINNER'),
+    providerTypeId: idOf(refs.value.trainerTypes, 'EXTERNAL'),
+    maxParticipants: 18,
+    targetRoleIds: roleIds,
+    description: 'Automate business processes in Salesforce with Flow Builder, without writing code.',
+    outline: 'One day to automate the most common business processes with Flow.\n'
+      + '• Flow Builder and flow types\n'
+      + '• Screen flows\n'
+      + '• Record-triggered flows\n'
+      + '• Best practices and debugging',
+    outcomes: 'Build screen and record-triggered flows and apply Flow best practices.',
+    competencies: [
+      { competencyId: competencyIdByName('Technical Expertise'), competencyLevelId: idOf(refs.value.competencyLevels, 'INTERMEDIATE') },
+      { competencyId: competencyIdByName('Business Acumen'), competencyLevelId: idOf(refs.value.competencyLevels, 'BASIC') }
+    ],
+    modules: [
+      {
+        key: nextKey++,
+        title: 'Flow Basics',
+        lessons: [
+          demoLesson('Introduction to Flow Builder', 'THEORY', 60,
+            'https://trailhead.salesforce.com/content/learn/trails/build-flows-with-flow-builder'),
+          demoLesson('Building a Screen Flow', 'PRACTICE', 90,
+            'https://trailhead.salesforce.com/content/learn/modules/screen-flows')
+        ]
+      },
+      {
+        key: nextKey++,
+        title: 'Automation in Practice',
+        lessons: [
+          demoLesson('Record-Triggered Flows', 'THEORY', 60,
+            'https://trailhead.salesforce.com/content/learn/modules/record-triggered-flows'),
+          demoLesson('Best Practices and Debugging', 'CASE_STUDY', 60, null)   // PDF importé à la main
+        ]
+      }
+    ]
   }
 }
 
