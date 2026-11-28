@@ -28,9 +28,11 @@ import com.spoonconsulting.lms.repository.TrainerRepository;
 import com.spoonconsulting.lms.salesforce.SalesforceClient;
 import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -54,6 +56,13 @@ public class TrainerService {
     private final TrainingSessionRepository trainingSessionRepository;
     private final TrainingListViewRepository trainingListViewRepository;
     private final SessionListViewRepository sessionListViewRepository;
+    private final TrainingService trainingService;
+    private final TrainingSessionService trainingSessionService;
+
+    // Délai de prévenance : une session qui a lieu entre aujourd'hui et aujourd'hui + N jours
+    // bloque la désactivation (application.yaml : lms.trainers.deactivation-notice-days)
+    @Value("${lms.trainers.deactivation-notice-days}")
+    private int noticeDays;
 
     // ---------- LECTURE ----------
 
@@ -222,8 +231,94 @@ public class TrainerService {
             throw new BusinessException(active ? "The trainer is already active" : "The trainer is already inactive");
         }
 
-        statusHistoryService.changeTrainerStatus(id, active ? "ACTIVE" : "INACTIVE");
+        if (active) {
+            // Réactivation : son entreprise doit être active (formateur externe)
+            checkCompanyIsActive(trainer);
+            statusHistoryService.changeTrainerStatus(id, "ACTIVE");
+        } else {
+            // Désactivation : blocage si une session a lieu bientôt, sinon retraits puis INACTIVE
+            LocalDate today = LocalDate.now();   // même date que SessionStatusScheduler
+            if (leadsSessionSoon(id, today)) {
+                throw new BusinessException("This trainer cannot be deactivated: they lead a session today or within "
+                        + "the next " + noticeDays + " days. Replace them on this session first.");
+            }
+            deactivateAndUnassign(id, today);
+        }
         return TrainerDetailDto.from(trainer, active);
+    }
+
+    // ---------- DÉSACTIVATION (formateur seul ou entreprise : CompanyService) ----------
+
+    // Délai de prévenance (pour les messages d'erreur)
+    public int getNoticeDays() {
+        return noticeDays;
+    }
+
+    // Sessions d'un formateur dont le statut actuel est PLANNED ou IN_PROGRESS
+    // (COMPLETED et CANCELLED ne changent jamais : elles gardent leurs formateurs)
+    public List<SessionListView> plannedOrInProgressSessions(Long trainerId) {
+        List<SessionListView> result = new ArrayList<>();
+        List<Long> sessionIds = trainingSessionRepository.findIdsByTrainerId(trainerId);
+        for (SessionListView session : sessionListViewRepository.findByIdInOrderByStartDateDesc(sessionIds)) {
+            String status = session.getStatusCode();
+            if (status.equals("PLANNED") || status.equals("IN_PROGRESS")) {
+                result.add(session);
+            }
+        }
+        return result;
+    }
+
+    // Règle : une session bloque la désactivation si elle a lieu entre aujourd'hui et aujourd'hui + N jours
+    // (début ≤ aujourd'hui + N ET fin ≥ aujourd'hui) ; une session en cours bloque donc toujours
+    public boolean isBlocking(SessionListView session, LocalDate today) {
+        String status = session.getStatusCode();
+        boolean activeStatus = status.equals("PLANNED") || status.equals("IN_PROGRESS");
+        return activeStatus
+                && !session.getStartDate().isAfter(today.plusDays(noticeDays))
+                && !session.getEndDate().isBefore(today);
+    }
+
+    // Le formateur anime-t-il une session bloquante ?
+    public boolean leadsSessionSoon(Long trainerId, LocalDate today) {
+        for (SessionListView session : plannedOrInProgressSessions(trainerId)) {
+            if (isBlocking(session, today)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Retrait des sessions planifiées à venir (après aujourd'hui + N jours) et de toutes ses formations,
+    // puis passage en INACTIVE. Chaque étape a son historique. Le blocage doit être vérifié AVANT.
+    @Transactional
+    public void deactivateAndUnassign(Long trainerId, LocalDate today) {
+        // a. Sessions planifiées qui commencent après le délai
+        for (SessionListView session : plannedOrInProgressSessions(trainerId)) {
+            if (session.getStatusCode().equals("PLANNED")
+                    && session.getStartDate().isAfter(today.plusDays(noticeDays))) {
+                trainingSessionService.removeTrainer(session.getId(), trainerId);
+            }
+        }
+
+        // b. Toutes ses formations (même logique que le retrait manuel)
+        for (Long trainingId : trainingRepository.findIdsByTrainerId(trainerId)) {
+            trainingService.unassignTrainer(trainingId, trainerId);
+        }
+
+        // c. Statut du formateur (admin connecté enregistré par StatusHistoryService)
+        statusHistoryService.changeTrainerStatus(trainerId, "INACTIVE");
+    }
+
+    // Règle : un formateur externe ne peut être réactivé que si son entreprise est active
+    private void checkCompanyIsActive(Trainer trainer) {
+        if (trainer.getCompanyId() == null) {
+            return;   // formateur interne : pas d'entreprise partenaire
+        }
+        if (!statusHistoryService.isCompanyActive(trainer.getCompanyId())) {
+            String name = companyRepository.findById(trainer.getCompanyId())
+                    .map(Company::getName).orElse("of this trainer");
+            throw new BusinessException("The company " + name + " is inactive: reactivate it first.");
+        }
     }
 
     // ---------- MÉTHODES UTILITAIRES ----------

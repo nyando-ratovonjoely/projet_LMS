@@ -30,7 +30,7 @@
 8. La désactivation est **refusée** si un formateur actif de l'entreprise anime une session **planifiée ou en cours**
    qui a lieu **aujourd'hui ou dans les 2 jours suivants** (début ≤ aujourd'hui + 2 et fin ≥ aujourd'hui).
    Il faut d'abord le remplacer sur ces sessions. Le délai (2 jours) est réglé dans `application.yaml`
-   (`lms.companies.deactivation-notice-days`).
+   (`lms.trainers.deactivation-notice-days`).
 9. Sinon, chaque formateur actif est **retiré de ses sessions planifiées à venir** (après ce délai) et de **toutes
    ses formations**, puis passe **INACTIVE**. Les sessions terminées et annulées gardent leurs formateurs.
    Les formateurs déjà inactifs ne sont pas touchés.
@@ -54,8 +54,12 @@
 3. Un formateur **externe** doit être rattaché à une entreprise.
 4. Cette entreprise doit être **active** (sauf si c'est déjà son entreprise actuelle).
 5. Un nouveau formateur est **actif**.
-6. Un formateur peut être désactivé ou réactivé à tout moment.
-7. Un formateur désactivé reste affecté aux formations et sessions où il était déjà, mais ne peut plus être affecté à de nouvelles.
+6. La désactivation d'un formateur est **refusée** s'il anime une session **planifiée ou en cours** qui a lieu
+   **aujourd'hui ou dans les 2 jours suivants** (même règle que pour une entreprise) : il faut d'abord le remplacer.
+7. Sinon, il est **retiré de ses sessions planifiées à venir** et de **toutes ses formations**, puis passe INACTIVE.
+   Les sessions terminées et annulées gardent leurs formateurs. Un formateur inactif ne peut plus être affecté.
+8. Un formateur **externe** ne peut être **réactivé** que si son entreprise est **active** (« reactivate it first »).
+   Un formateur interne (sans entreprise) peut toujours être réactivé. La réactivation ne le réaffecte à rien.
 
 ---
 

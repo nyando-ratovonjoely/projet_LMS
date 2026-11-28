@@ -125,9 +125,9 @@ Si une règle n'est pas respectée, Spring lance `MethodArgumentNotValidExceptio
 ## 2.6 Le service : `CompanyService`
 
 Dépendances injectées : `CompanyListViewRepository`, `CompanyRepository`, `CountryRepository`, `AuditService`, `StatusHistoryService`,
-et pour la désactivation en cascade : `TrainerRepository`, `TrainingRepository`, `TrainingSessionRepository`,
-`TrainingListViewRepository`, `SessionListViewRepository`, `TrainingService`, `TrainingSessionService`.
-Réglage lu dans `application.yaml` : `lms.companies.deactivation-notice-days` (2), champ `noticeDays`.
+et pour la désactivation en cascade : `TrainerRepository`, `TrainingRepository`, `TrainingListViewRepository`,
+`TrainerService`. Les règles du formateur (sessions bloquantes, retraits) sont dans `TrainerService` : elles servent
+aussi à la désactivation d'un formateur seul (voir `03_backend_formateurs.md`).
 
 ### Méthodes publiques
 
@@ -137,7 +137,7 @@ Réglage lu dans `application.yaml` : `lms.companies.deactivation-notice-days` (
 | `getById(id)` | `readOnly` | `findById(id).orElseThrow(ResourceNotFoundException)` → `CompanyDetailDto.from(company, isCompanyActive(id))` |
 | `create(request)` | oui | 1. règles métier · 2. nouvelle entreprise + `copyFields` + `replaceTaxIds` · 3. `save` · 4. `logCreate` · 5. **statut ACTIVE** (`changeCompanyStatus`) |
 | `update(id, request)` | oui | 1. trouver (404) · 2. règles métier · 3. **photo avant** · 4. `copyFields` + `replaceTaxIds` + `save` · 5. **photo après** + `logUpdate` |
-| `setActive(id, active)` | oui | trouver (404) · refus si c'est déjà le statut actuel (400) · **en désactivation** : formateurs actifs → `checkNoTrainerLeadsSoon` → `deactivateTrainers` · **ajout d'une ligne** ACTIVE ou INACTIVE dans `company_status_history` |
+| `setActive(id, active)` | oui | trouver (404) · refus si c'est déjà le statut actuel (400) · **en désactivation** : formateurs actifs → `checkNoTrainerLeadsSoon` (tous) → `trainerService.deactivateAndUnassign` (chacun) · **ajout d'une ligne** ACTIVE ou INACTIVE dans `company_status_history` |
 | `getDeactivationImpact(id)` | `readOnly` | trouver (404) · pour chaque formateur actif : titres de ses formations + ses sessions PLANNED / IN_PROGRESS avec `blocking` · `blocked` = au moins une session bloquante |
 
 ### Méthodes privées
@@ -152,30 +152,32 @@ Réglage lu dans `application.yaml` : `lms.companies.deactivation-notice-days` (
 | `snapshot(company)` | **Photo** pour l'historique : `LinkedHashMap` champ → valeur texte (`name`, `email`, `phone`, `address`, `countryId`, `brief`, et `taxId_1`, `taxId_2`… pour chaque identifiant fiscal) |
 | `replaceTaxIds(company, requested)` | Remplace les identifiants fiscaux par ceux du formulaire (voir ci-dessous) |
 | `activeTrainers(companyId)` | Formateurs de l'entreprise (`trainerRepository.findByCompanyId`) dont le statut actuel est ACTIVE (`isTrainerActive`) |
-| `plannedOrInProgressSessions(trainerId)` | Sessions du formateur (`session_trainer`) lues dans `v_session_list`, gardées si PLANNED ou IN_PROGRESS |
-| `isBlocking(session, today)` | **Règle** : PLANNED ou IN_PROGRESS **et** début ≤ aujourd'hui + 2 **et** fin ≥ aujourd'hui. Utilisée par l'impact **et** par le blocage (une seule règle) |
-| `checkNoTrainerLeadsSoon(trainers, today)` | **Règle** : une session bloquante → `BusinessException` (400) « This company cannot be deactivated: … » |
-| `deactivateTrainers(trainers, today)` | **Cascade**, pour chaque formateur : `trainingSessionService.removeTrainer` sur ses sessions PLANNED qui commencent après aujourd'hui + 2 · `trainingService.unassignTrainer` sur toutes ses formations · `changeTrainerStatus(INACTIVE)` |
+| `checkNoTrainerLeadsSoon(trainers, today)` | **Règle** : si `trainerService.leadsSessionSoon` pour un des formateurs → `BusinessException` (400) « This company cannot be deactivated: … ». Tous les formateurs sont vérifiés **avant** le premier retrait |
 
 ### La désactivation en cascade
 ```
-setActive(id, false)
- ├─ activeTrainers(id)                     formateurs ACTIFS seulement
- ├─ checkNoTrainerLeadsSoon(...)           400 si une session a lieu aujourd'hui → J+2
- ├─ deactivateTrainers(...)
- │    ├─ TrainingSessionService.removeTrainer   historique de la session (trainerIds)
- │    ├─ TrainingService.unassignTrainer        historique de la formation (même méthode que le retrait manuel)
+setActive(id, false)                                   (CompanyService)
+ ├─ activeTrainers(id)                                 formateurs ACTIFS seulement
+ ├─ checkNoTrainerLeadsSoon(...)                       400 si un formateur anime une session aujourd'hui → J+2
+ │    └─ TrainerService.leadsSessionSoon
+ ├─ pour chaque formateur : TrainerService.deactivateAndUnassign
+ │    ├─ TrainingSessionService.removeTrainer         historique de la session (trainerIds)
+ │    ├─ TrainingService.unassignTrainer              historique de la formation (même méthode que le retrait manuel)
  │    └─ StatusHistoryService.changeTrainerStatus(INACTIVE)
  └─ StatusHistoryService.changeCompanyStatus(INACTIVE)
 ```
 - **Une seule transaction** : `removeTrainer` et `unassignTrainer` sont aussi `@Transactional` ; elles **rejoignent** la
   transaction de `setActive` (comportement par défaut de Spring). Une erreur au milieu annule **tout**.
 - **Aujourd'hui** = `LocalDate.now()`, la même date que `SessionStatusScheduler`.
-- **Pas de dépendance circulaire** : `TrainingService` et `TrainingSessionService` ne connaissent pas `CompanyService`.
+- **Pas de dépendance circulaire** : `CompanyService` → `TrainerService` → `TrainingService` / `TrainingSessionService` ;
+  aucun ne remonte vers le précédent (`TrainerService` lit l'entreprise avec `CompanyRepository`, pas `CompanyService`).
+- **La règle des 2 jours est écrite une seule fois** (`TrainerService.isBlocking`) : elle sert à l'impact, à la
+  désactivation de l'entreprise et à celle d'un formateur seul. Délai : `lms.trainers.deactivation-notice-days`.
 - `TrainingSessionService.removeTrainer(sessionId, trainerId)` (nouvelle) : seulement sur une session PLANNED ; photo
   avant / après avec la même `snapshot()` que la modification d'une session.
 - Sessions COMPLETED et CANCELLED : jamais lues pour la cascade, elles gardent leurs formateurs.
-- La réactivation (`setActive(id, true)`) ne touche pas aux formateurs.
+- La réactivation (`setActive(id, true)`) ne touche pas aux formateurs. Et un formateur externe ne peut être réactivé
+  qu'**après** son entreprise (règle de `TrainerService`).
 
 ### Un identifiant fiscal = une seule entreprise (V10)
 Deux protections, avec **la même règle** de comparaison :

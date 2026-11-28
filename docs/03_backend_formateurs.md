@@ -121,7 +121,9 @@ boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);   // modificatio
 
 ## 3.7 Le service `TrainerService`
 
-Dépendances injectées : `TrainerListViewRepository`, `TrainerRepository`, `CountryRepository`, `CompanyRepository`, `ReferenceDataService`, `AuditService`, `StatusHistoryService`.
+Dépendances injectées : `TrainerListViewRepository`, `TrainerRepository`, `CountryRepository`, `CompanyRepository`, `ReferenceDataService`, `AuditService`, `StatusHistoryService`,
+et pour la désactivation : `TrainingRepository`, `TrainingSessionRepository`, `SessionListViewRepository`, `TrainingService`, `TrainingSessionService`.
+Réglage lu dans `application.yaml` : `lms.trainers.deactivation-notice-days` (2), champ `noticeDays`.
 
 ### Méthodes publiques
 
@@ -131,7 +133,14 @@ Dépendances injectées : `TrainerListViewRepository`, `TrainerRepository`, `Cou
 | `getById(id)` | `readOnly` | `findTrainer(id)` (404) → `TrainerDetailDto.from()` |
 | `createExternal(request)` | oui | 1. règles (email libre, pays, entreprise) · 2. nouveau formateur + **type EXTERNAL** + `copyFields` · 3. `save` · 4. `logCreate` · 5. **statut ACTIVE** (`changeTrainerStatus`) |
 | `updateExternal(id, request)` | oui | 1. trouver (404) + **vérifier que c'est un externe** · 2. règles · 3. photo avant → `copyFields` → `save` → photo après · 4. `logUpdate` |
-| `setActive(id, active)` | oui | trouver (404) · refus si c'est déjà le statut actuel (400) · **ajout d'une ligne** ACTIVE ou INACTIVE dans `trainer_status_history`. Fonctionne pour **interne et externe** |
+| `setActive(id, active)` | oui | trouver (404) · refus si c'est déjà le statut actuel (400) · **réactivation** : `checkCompanyIsActive` puis ACTIVE · **désactivation** : 400 si `leadsSessionSoon`, sinon `deactivateAndUnassign`. Fonctionne pour **interne et externe** |
+| `plannedOrInProgressSessions(trainerId)` | — | Sessions du formateur (`session_trainer`) lues dans `v_session_list`, gardées si PLANNED ou IN_PROGRESS |
+| `isBlocking(session, today)` | — | **Règle** : PLANNED ou IN_PROGRESS **et** début ≤ aujourd'hui + 2 **et** fin ≥ aujourd'hui (une session en cours bloque toujours) |
+| `leadsSessionSoon(trainerId, today)` | — | Vrai si une de ses sessions bloque |
+| `deactivateAndUnassign(trainerId, today)` | oui | Retrait des sessions PLANNED qui commencent après aujourd'hui + 2 (`trainingSessionService.removeTrainer`) · retrait de toutes ses formations (`trainingService.unassignTrainer`) · INACTIVE. Le blocage est vérifié **avant** par l'appelant |
+
+Ces 4 méthodes sont **publiques** parce que `CompanyService` les utilise aussi (désactivation d'une entreprise) :
+la règle des 2 jours n'est écrite qu'**une seule fois**.
 
 ### Méthodes privées
 
@@ -142,6 +151,7 @@ Dépendances injectées : `TrainerListViewRepository`, `TrainerRepository`, `Cou
 | `copyFields(trainer, request)` | Recopie les champs du formulaire (`.trim()` sur les textes) |
 | `checkEmailIsFree(email, idActuel)` | Email déjà utilisé par **un autre** formateur, **majuscules ignorées** → `This email is already used by another trainer` (message clair au lieu d'une erreur 409 de la base). L'email est enregistré **en minuscules** |
 | `checkCountry(countryId)` | Le pays doit exister (`existsById`) |
+| `checkCompanyIsActive(trainer)` | **Règle** : réactivation d'un externe refusée si son entreprise est inactive → « The company … is inactive: reactivate it first. » (un interne n'a pas d'entreprise : pas concerné) |
 | `checkCompany(companyId, entrepriseActuelle)` | L'entreprise doit exister **et être active** (`statusHistoryService.isCompanyActive`) — sauf si c'est déjà l'entreprise actuelle du formateur |
 | `snapshot(trainer)` | Photo pour l'historique : `firstName`, `lastName`, `email`, `phone`, `countryId`, `companyId`, `specialty` (le statut a sa propre table) |
 
@@ -154,7 +164,10 @@ Dépendances injectées : `TrainerListViewRepository`, `TrainerRepository`, `Cou
 | Exception : **entreprise actuelle** conservée | Si l'entreprise a été désactivée après coup, on peut quand même modifier le téléphone ou la spécialité du formateur sans le forcer à changer d'entreprise (variable `isNewCompany`) |
 | Email **unique** | Contrainte de la base ; vérifiée avant pour un message compréhensible |
 | `updateExternal` refuse un **interne** | Les données d'un interne viennent de Salesforce, pas de ce formulaire |
-| **Désactiver au lieu de supprimer** | Le formateur reste dans l'historique et dans les formations/sessions passées ; action réversible |
+| **Désactiver au lieu de supprimer** | Le formateur reste dans l'historique et dans les sessions passées ; action réversible |
+| **Blocage à 2 jours** | On ne laisse pas une session imminente sans formateur : l'admin le remplace d'abord |
+| **Retrait des sessions à venir et des formations** | Un formateur inactif ne doit plus apparaître comme animateur prévu ; les sessions retirées apparaissent dans « Sessions without a trainer » du dashboard |
+| **Réactivation après l'entreprise** | Un externe travaille pour une entreprise partenaire : si elle est inactive, lui aussi |
 
 ### Pourquoi `@Transactional` ?
 Le formateur **et** son historique sont enregistrés ensemble. Si une étape échoue, rien n'est enregistré : jamais de modification sans trace.
@@ -232,6 +245,12 @@ public record TrainerProfileDto(
 ---
 
 ## 3.11 Questions possibles du jury
+
+**Que se passe-t-il si on désactive un formateur prévu sur une session la semaine prochaine ?** Il est retiré de cette session (historique de la session), de ses formations (historique de la formation), puis passe INACTIVE. La session apparaît dans « Sessions without a trainer » du dashboard. Si la session a lieu dans les 2 jours, la désactivation est refusée.
+
+**Pourquoi ne pas avoir écrit cette règle aussi dans CompanyService ?** Elle est dans `TrainerService`, et `CompanyService` l'appelle pour chaque formateur : une seule règle, un seul endroit à modifier.
+
+**Pourquoi ne peut-on pas réactiver un formateur externe dont l'entreprise est inactive ?** Ce serait incohérent avec la désactivation en cascade : on réactive d'abord l'entreprise, puis les formateurs choisis.
 
 **Que montre la fiche d'un formateur ?** Ses informations, son statut, ses formations et ses sessions, en un seul appel (`/profile`), à partir des vues existantes.
 
