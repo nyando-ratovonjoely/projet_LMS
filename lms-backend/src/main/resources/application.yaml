@@ -75,6 +75,9 @@ lms:
     # Mise à jour automatique des statuts : chaque nuit à 00:05
     # (secondes minutes heures jour mois jour-de-semaine)
     status-update-cron: "0 5 0 * * *"
+  companies:
+    # Désactivation refusée si un formateur anime une session aujourd'hui ou dans les N jours suivants
+    deactivation-notice-days: 2
   # Entreprise des formateurs internes (affichée dans l'export Excel)
   company-name: Spoon Consulting
   salesforce:

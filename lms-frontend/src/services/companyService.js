@@ -26,6 +26,12 @@ export async function activateCompany(id) {
   await api.patch(`/companies/${id}/activate`)
 }
 
+// Conséquences de la désactivation (formateurs, formations, sessions) avant de confirmer
+export async function getDeactivationImpact(id) {
+  const response = await api.get(`/companies/${id}/deactivation-impact`)
+  return response.data
+}
+
 export async function deactivateCompany(id) {
   await api.patch(`/companies/${id}/deactivate`)
 }

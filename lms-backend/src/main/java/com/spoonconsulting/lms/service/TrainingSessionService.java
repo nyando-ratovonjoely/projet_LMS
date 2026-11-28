@@ -120,6 +120,26 @@ public class TrainingSessionService {
         auditService.logUpdate(AuditedEntity.TRAINING_SESSION, id, before, snapshot(session));
     }
 
+    // Retire un formateur d'une session planifiée, avec historique (même photo que la modification)
+    // Utilisé par la désactivation d'une entreprise (CompanyService)
+    @Transactional
+    public void removeTrainer(Long sessionId, Long trainerId) {
+        TrainingSession session = findSession(sessionId);
+
+        // Règle : seule une session planifiée change de formateurs
+        if (!statusHistoryService.getSessionStatusCode(sessionId).equals("PLANNED")) {
+            throw new BusinessException("Trainers can only be removed from a planned session (PLANNED)");
+        }
+        if (!session.getTrainerIds().contains(trainerId)) {
+            throw new BusinessException("This trainer is not assigned to this session");
+        }
+
+        Map<String, String> before = snapshot(session);
+        session.getTrainerIds().remove(trainerId);
+        sessionRepository.save(session);
+        auditService.logUpdate(AuditedEntity.TRAINING_SESSION, sessionId, before, snapshot(session));
+    }
+
     // ---------- ANNULATION ----------
 
     // Annule une session (planifiée ou en cours), avec un motif obligatoire

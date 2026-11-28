@@ -39,6 +39,7 @@ Page (.vue)  →  Service (.js)  →  api.js (axios)  →  API Spring Boot
 | | `createCompany(data)` | `POST /companies` |
 | | `updateCompany(id, data)` | `PUT /companies/{id}` |
 | | `activateCompany(id)` | `PATCH /companies/{id}/activate` |
+| | `getDeactivationImpact(id)` | `GET /companies/{id}/deactivation-impact` |
 | | `deactivateCompany(id)` | `PATCH /companies/{id}/deactivate` |
 | `referenceService` | `getCountries()` | `GET /countries` |
 | `historyService` | `getHistory(entity, id)` | `GET /history/{entity}/{id}` |
@@ -58,6 +59,10 @@ Chaque fonction : `await api.xxx(...)` puis `return response.data` (les données
 | `errorMessage` | message d'erreur affiché en haut |
 | `searchQuery`, `selectedCountry`, `selectedStatus` | valeurs des filtres |
 | `historyCompany` | entreprise dont on affiche l'historique (`null` = fenêtre fermée) |
+| `deactivationCompany` | entreprise en cours de désactivation (`null` = fenêtre d'alerte fermée) |
+| `deactivationImpact` | conséquences reçues de l'API : `blocked` + formateurs actifs (formations, sessions, `blocking`) |
+| `deactivationError` | erreur renvoyée par le backend au clic sur « Deactivate all » |
+| `deactivating` | `true` pendant la désactivation (bouton grisé, « Deactivating... ») |
 
 ### Au chargement (`onMounted`)
 `companies = await getCompanies()` puis `countries = await getCountries()`. En cas d'erreur → `errorMessage`. Dans tous les cas (`finally`) → `loading = false`.
@@ -76,7 +81,11 @@ Chaque fonction : `await api.xxx(...)` puis `return response.data` (les données
 |---|---|
 | `countryCode(countryId)` | Retrouve le code du pays (MG, MU…) dans `countries` → affiché dans la colonne Country. **Rien en dur** |
 | `resetFilters()` | Remet les filtres par défaut |
-| `toggleStatus(company)` | Appelle `deactivateCompany` ou `activateCompany`, puis **recharge** la liste |
+| `toggleStatus(company)` | **Disable** → `openDeactivation` (fenêtre d'alerte) · **Enable** → `activateCompany` puis **recharge** la liste |
+| `openDeactivation(company)` | Appelle `getDeactivationImpact`, puis ouvre la fenêtre d'alerte |
+| `confirmDeactivation()` | « Deactivate all » : `deactivateCompany` ; succès → fenêtre fermée, liste rechargée, message vert ; erreur → message du backend dans la fenêtre |
+| `closeDeactivation()` | Ferme la fenêtre (✕, Cancel ou clic sur le fond) |
+| `formatDay(date)` | `"2027-01-05"` → `"05/01/2027"` |
 | `openHistory(company)` / `closeHistory()` | Ouvre / ferme la fenêtre d'historique |
 | `formatHistoryValue(field, value)` | Valeurs lisibles : id du pays → nom, `true`/`false` → Active/Inactive |
 
@@ -84,6 +93,19 @@ Chaque fonction : `await api.xxx(...)` puis `return response.data` (les données
 - Boutons par ligne : **Edit** (lien vers le formulaire) · **History** (fenêtre) · **Disable/Enable**.
 - Pas de bouton **Delete** : on désactive, on ne supprime pas.
 - Fenêtre d'historique : `v-if="historyCompany"`, fermeture par ✕ ou clic sur le fond (`@click.self`). À chaque ouverture, `HistoryTable` est recréé et **recharge** l'historique.
+
+### La fenêtre d'alerte avant la désactivation
+Même cadre que la fenêtre d'historique. Deux variantes, selon `deactivationImpact.blocked` :
+
+| | Bloquée (`blocked = true`) | Possible (`blocked = false`) |
+|---|---|---|
+| Titre | « This company cannot be deactivated » (coral) | « Deactivate this company? » |
+| Texte | il faut d'abord remplacer les formateurs sur les sessions mises en évidence | les formateurs listés seront désactivés, retirés de leurs formations et de leurs sessions planifiées à venir (qui apparaîtront dans « Sessions without a trainer » du dashboard) · « This company has no active trainer. » s'il n'y en a aucun |
+| Liste | formateurs et leurs sessions ; les sessions **bloquantes** en **coral** | formateurs, leurs formations et leurs sessions |
+| Boutons | « Cancel » | « Deactivate all » (coral) et « Cancel » |
+
+Le backend **revérifie** le blocage au clic sur « Deactivate all » : si une session est devenue bloquante entre-temps,
+son message s'affiche dans la fenêtre et rien n'est désactivé.
 
 ---
 
@@ -245,3 +267,9 @@ La liste affichée est **paginée** : 10 lignes par page, avec le composant comm
 **Comment l'historique est-il rendu lisible ?** Le backend enregistre des noms techniques ; la page fournit au composant des libellés (`taxId_1` → NIF) et une fonction de mise en forme (id → nom du pays).
 
 **Pourquoi un composant `HistoryTable` ?** Pour écrire l'affichage de l'historique une seule fois et le réutiliser dans tous les modules.
+
+**Pourquoi une fenêtre d'alerte avant de désactiver une entreprise ?** La désactivation a des conséquences sur d'autres éléments (formateurs, formations, sessions) : l'admin les voit avant de confirmer.
+
+**D'où viennent les informations de la fenêtre ?** Du backend (`GET /companies/{id}/deactivation-impact`). La page ne calcule rien elle-même : la règle du blocage existe une seule fois, dans `CompanyService`.
+
+**Si le frontend affiche « possible », la désactivation peut-elle quand même échouer ?** Oui : le backend revérifie au moment de la désactivation, et la fenêtre affiche alors son message.

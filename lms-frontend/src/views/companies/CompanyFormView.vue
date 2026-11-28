@@ -213,6 +213,8 @@ const handleSubmit = async () => {
             <div v-for="type in currentTaxIdTypes" :key="type.id">
               <label class="block text-[10px] font-bold text-ink/60 uppercase mb-1">{{ type.code }}</label>
               <input v-model="form.taxValues[type.id]" type="text" :placeholder="type.label" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <!-- Erreur du backend sur ce champ (ex : identifiant déjà utilisé par une autre entreprise) -->
+              <p v-if="fieldErrors['taxId_' + type.id]" class="text-[11px] text-coral mt-1">{{ fieldErrors['taxId_' + type.id] }}</p>
             </div>
           </div>
 

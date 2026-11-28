@@ -6,7 +6,7 @@ import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
-import { getCompanies, activateCompany, deactivateCompany } from '../../services/companyService'
+import { getCompanies, activateCompany, deactivateCompany, getDeactivationImpact } from '../../services/companyService'
 import { getCountries } from '../../services/referenceService'
 
 // ----- Données de la page -----
@@ -79,20 +79,61 @@ const resetFilters = () => {
 }
 
 // ----- Activer / désactiver -----
+// Disable : on affiche d'abord les conséquences (fenêtre d'alerte) ; Enable : réactivation directe
 const toggleStatus = async (company) => {
   errorMessage.value = ''
+  if (company.active) {
+    await openDeactivation(company)
+    return
+  }
   try {
-    if (company.active) {
-      await deactivateCompany(company.id)
-    } else {
-      await activateCompany(company.id)
-    }
+    await activateCompany(company.id)
     companies.value = await getCompanies()   // on recharge la liste
-    showToast(company.active ? 'Company deactivated.' : 'Company reactivated.')
+    showToast('Company reactivated.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
 }
+
+// ----- Désactivation (fenêtre d'alerte) -----
+const deactivationCompany = ref(null)   // null = fenêtre fermée
+const deactivationImpact = ref(null)    // { blocked, trainers: [...] } venant de l'API
+const deactivationError = ref('')
+const deactivating = ref(false)
+
+const openDeactivation = async (company) => {
+  try {
+    deactivationImpact.value = await getDeactivationImpact(company.id)
+    deactivationError.value = ''
+    deactivationCompany.value = company
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+const closeDeactivation = () => {
+  deactivationCompany.value = null
+  deactivationImpact.value = null
+}
+
+// "Deactivate all" : le backend revérifie le blocage et désactive l'entreprise et ses formateurs
+const confirmDeactivation = async () => {
+  deactivationError.value = ''
+  deactivating.value = true
+  try {
+    await deactivateCompany(deactivationCompany.value.id)
+    closeDeactivation()
+    companies.value = await getCompanies()   // on recharge la liste
+    showToast('Company deactivated.')
+  } catch (error) {
+    deactivationError.value = getErrorMessage(error)
+  } finally {
+    deactivating.value = false
+  }
+}
+
+// Date de l'API ("2027-01-05") → "05/01/2027"
+const formatDay = (date) => date.split('-').reverse().join('/')
 
 // ----- Historique (fenêtre modale) -----
 const historyCompany = ref(null)   // null = fenêtre fermée
@@ -341,6 +382,60 @@ watch(() => filteredCompanies.value.length, (length) => {
               :labels="historyLabels"
               :format-value="formatHistoryValue"
             />
+          </div>
+        </div>
+      </div>
+
+      <!-- Fenêtre d'alerte avant la désactivation (même cadre que la fenêtre de l'historique) -->
+      <div v-if="deactivationCompany && deactivationImpact"
+           class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
+           @click.self="closeDeactivation">
+        <div class="bg-cream rounded-xl w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+            <h2 class="text-sm font-bold truncate" :class="deactivationImpact.blocked ? 'text-coral' : 'text-primary-dark'">
+              {{ deactivationImpact.blocked ? 'This company cannot be deactivated' : 'Deactivate this company?' }}
+            </h2>
+            <button @click="closeDeactivation" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+          </div>
+
+          <div class="p-6 space-y-3">
+            <!-- Explication courte -->
+            <p class="text-xs text-ink/70">
+              <template v-if="deactivationImpact.blocked">Replace these trainers on the highlighted sessions first.</template>
+              <template v-else-if="deactivationImpact.trainers.length">These trainers will be deactivated and removed from their trainings and upcoming sessions.</template>
+              <template v-else>This company has no active trainer.</template>
+            </p>
+
+            <!-- Une ligne par formateur -->
+            <ul v-if="deactivationImpact.trainers.length" class="bg-white border border-mist rounded-lg divide-y divide-mist">
+              <li v-for="trainer in deactivationImpact.trainers" :key="trainer.id"
+                  class="px-3 py-2 text-xs flex items-center justify-between gap-3">
+                <span class="font-semibold text-primary-dark truncate" :title="trainer.fullName">{{ trainer.fullName }}</span>
+                <!-- Bloqué : ses sessions bloquantes (formation + date) ; sinon : nombre de formations et de sessions -->
+                <span v-if="deactivationImpact.blocked" class="text-coral font-semibold truncate"
+                      :title="trainer.sessions.filter(s => s.blocking).map(s => `${s.trainingTitle} (${formatDay(s.startDate)})`).join(', ')">
+                  {{ trainer.sessions.filter(s => s.blocking).map(s => `${s.trainingTitle} (${formatDay(s.startDate)})`).join(', ') || '—' }}
+                </span>
+                <span v-else class="text-ink/50 whitespace-nowrap">
+                  {{ trainer.trainingTitles.length }} {{ trainer.trainingTitles.length === 1 ? 'training' : 'trainings' }}
+                  · {{ trainer.sessions.length }} {{ trainer.sessions.length === 1 ? 'session' : 'sessions' }}
+                </span>
+              </li>
+            </ul>
+
+            <!-- Erreur renvoyée par le backend (ex : une session est devenue bloquante entre-temps) -->
+            <p v-if="deactivationError" class="text-xs text-coral font-semibold">{{ deactivationError }}</p>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button @click="closeDeactivation"
+                class="px-4 py-2 rounded-lg text-xs font-semibold border border-mist bg-white text-ink/70 hover:bg-cream transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button v-if="!deactivationImpact.blocked" @click="confirmDeactivation" :disabled="deactivating"
+                class="px-4 py-2 rounded-lg text-xs font-semibold bg-coral text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                {{ deactivating ? 'Deactivating...' : 'Deactivate all' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>

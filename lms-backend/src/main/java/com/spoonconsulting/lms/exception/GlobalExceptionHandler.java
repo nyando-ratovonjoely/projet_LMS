@@ -27,7 +27,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusiness(BusinessException ex) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+        if (ex.getField() == null) {
+            return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        // Erreur liée à un champ : le message est aussi rangé sous ce champ (affiché sous le champ du formulaire)
+        Map<String, String> errors = new HashMap<>();
+        errors.put(ex.getField(), ex.getMessage());
+        ErrorResponse body = new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), errors, Instant.now());
+        return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

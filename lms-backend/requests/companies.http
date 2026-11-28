@@ -163,3 +163,86 @@ Cookie: JSESSIONID={{session}}
 ### TIMELINE. Changements de statut de l'entreprise (Deactivated / Reactivated) + contenu (remplace 1 par son id)
 GET http://localhost:8080/api/history/COMPANY/1/timeline
 Cookie: JSESSIONID={{session}}
+
+###############################################################
+# DÉSACTIVATION EN CASCADE (formateurs de l'entreprise)
+# Remplace 1 par l'id d'une entreprise qui a des formateurs actifs.
+###############################################################
+
+### D1. Conséquences de la désactivation : "blocked" + formateurs actifs, leurs formations et sessions
+GET http://localhost:8080/api/companies/1/deactivation-impact
+Cookie: JSESSIONID={{session}}
+
+### D2. Entreprise inexistante (doit échouer : 404)
+GET http://localhost:8080/api/companies/999/deactivation-impact
+Cookie: JSESSIONID={{session}}
+
+### D3. Désactiver une entreprise dont un formateur anime une session aujourd'hui ou dans les 2 jours
+###     (doit échouer : 400 "This company cannot be deactivated: ...") ; rien n'est modifié
+PATCH http://localhost:8080/api/companies/1/deactivate
+Cookie: JSESSIONID={{session}}
+
+### D4. Désactiver une entreprise sans session bloquante (200) : ses formateurs actifs passent INACTIVE,
+###     sont retirés de leurs formations et de leurs sessions planifiées à venir
+PATCH http://localhost:8080/api/companies/1/deactivate
+Cookie: JSESSIONID={{session}}
+
+### D5. Vérifier un formateur de l'entreprise (remplace 10 par son id) : "active": false, plus de formations
+GET http://localhost:8080/api/trainers/10/profile
+Cookie: JSESSIONID={{session}}
+
+### D6. Réactiver l'entreprise (200) : ses formateurs restent INACTIVE
+PATCH http://localhost:8080/api/companies/1/activate
+Cookie: JSESSIONID={{session}}
+
+###############################################################
+# IDENTIFIANTS FISCAUX UNIQUES (même type + même valeur = une seule entreprise)
+# Suppose que la requête 1 a créé "Tech Madagascar SARL" avec le NIF 3001234567 (type 1).
+# Remplace 1 (countryId, taxIdTypeId) et l'id de l'entreprise par les vrais ids de ta base.
+###############################################################
+
+### U1. Même NIF qu'une autre entreprise (doit échouer : 400, fieldErrors.taxId_1 = "This NIF is already used by another company.")
+POST http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "name": "Copie SARL",
+  "email": "contact@copie-sarl.mg",
+  "countryId": 1,
+  "taxIds": [
+    { "taxIdTypeId": 1, "value": "3001234567" }
+  ]
+}
+
+### U2. Même NIF écrit autrement : espaces (doit échouer aussi : 400, comparaison sans espaces ni majuscules)
+POST http://localhost:8080/api/companies
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "name": "Copie SARL",
+  "email": "contact@copie-sarl.mg",
+  "countryId": 1,
+  "taxIds": [
+    { "taxIdTypeId": 1, "value": " 3001 234 567 " }
+  ]
+}
+
+### U3. Modifier l'entreprise en gardant son propre NIF (doit réussir : 200) ; remplace 1 par son id
+PUT http://localhost:8080/api/companies/1
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "name": "Tech Madagascar SARL",
+  "email": "contact@techmada.mg",
+  "phone": "+261 34 00 000 00",
+  "address": "Antananarivo",
+  "countryId": 1,
+  "brief": "Partenaire de formation technique",
+  "taxIds": [
+    { "taxIdTypeId": 1, "value": "3001234567" },
+    { "taxIdTypeId": 2, "value": "12345678901234" }
+  ]
+}

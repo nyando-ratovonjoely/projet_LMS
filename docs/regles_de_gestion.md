@@ -20,8 +20,21 @@
 2. L'email d'une entreprise est **unique**.
 3. Les identifiants fiscaux dépendent du **pays** de l'entreprise (ex : NIF et STAT à Madagascar, BRN et TAN à Maurice).
 4. Un même type d'identifiant fiscal ne peut être saisi **qu'une seule fois** par entreprise.
+   Un même identifiant fiscal (**même type et même valeur**) n'appartient qu'à **une seule entreprise** :
+   la valeur est comparée sans espaces et sans tenir compte des majuscules (« 3001 234 567 » = « 3001234567 »).
+   Message affiché sous le champ : « This NIF is already used by another company. »
+   En modification, l'entreprise peut garder son propre identifiant. La base le garantit aussi (index unique, V10).
 5. Une nouvelle entreprise est **active**.
-6. Une entreprise peut être désactivée ou réactivée à tout moment.
+6. Une entreprise peut être réactivée à tout moment ; sa **réactivation ne réactive pas** ses formateurs.
+7. **Désactiver une entreprise désactive aussi tous ses formateurs actifs**, en une seule opération (tout ou rien).
+8. La désactivation est **refusée** si un formateur actif de l'entreprise anime une session **planifiée ou en cours**
+   qui a lieu **aujourd'hui ou dans les 2 jours suivants** (début ≤ aujourd'hui + 2 et fin ≥ aujourd'hui).
+   Il faut d'abord le remplacer sur ces sessions. Le délai (2 jours) est réglé dans `application.yaml`
+   (`lms.companies.deactivation-notice-days`).
+9. Sinon, chaque formateur actif est **retiré de ses sessions planifiées à venir** (après ce délai) et de **toutes
+   ses formations**, puis passe **INACTIVE**. Les sessions terminées et annulées gardent leurs formateurs.
+   Les formateurs déjà inactifs ne sont pas touchés.
+10. Avant de désactiver, l'admin voit les conséquences (formateurs, formations, sessions) dans une fenêtre d'alerte.
 
 ---
 

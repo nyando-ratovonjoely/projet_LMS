@@ -17,6 +17,7 @@
 - ✅ Créer une entreprise (avec ses identifiants fiscaux selon le pays)
 - ✅ Modifier une entreprise
 - ✅ Désactiver / réactiver une entreprise
+- ✅ Désactiver une entreprise désactive aussi ses formateurs (alerte avant, blocage si une session a lieu dans les 2 jours)
 - ✅ Voir l'historique des modifications d'une entreprise
 
 ## 3. Formateurs

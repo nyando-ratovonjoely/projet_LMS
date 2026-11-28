@@ -48,6 +48,18 @@ class TrainingSessionServiceTest {
 
     @InjectMocks private TrainingSessionService sessionService;
 
+    // Règle : on ne retire un formateur que d'une session planifiée
+    @Test
+    void removeTrainer_sessionNotPlanned_isRefused() {
+        TrainingSession session = new TrainingSession();
+        session.getTrainerIds().add(10L);
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(statusHistoryService.getSessionStatusCode(1L)).thenReturn("IN_PROGRESS");
+
+        assertThrows(BusinessException.class, () -> sessionService.removeTrainer(1L, 10L));
+        verify(auditService, never()).logUpdate(any(), any(), any(), any());
+    }
+
     // Règle : une session terminée ne peut pas être annulée
     @Test
     void cancel_completedSession_isRefused() {
