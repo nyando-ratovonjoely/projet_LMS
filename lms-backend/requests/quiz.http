@@ -41,7 +41,8 @@ Content-Type: application/json
   ]
 }
 
-### 6. Corriger avec une question incomplète (400 + fieldErrors)
+### 6. Corriger avec une structure invalide (400 + fieldErrors : 2 réponses au lieu de 4, bonne réponse 7)
+###    (un énoncé vide, lui, est accepté à l'enregistrement : il n'est refusé qu'à la validation)
 PUT {{baseUrl}}/trainings/{{trainingId}}/quiz
 Cookie: JSESSIONID={{session}}
 Content-Type: application/json
@@ -74,3 +75,49 @@ Cookie: JSESSIONID={{session}}
 ### 10. Historique du contenu du quiz (mets l'id du quiz, visible au test 4)
 GET {{baseUrl}}/history/QUIZ/1
 Cookie: JSESSIONID={{session}}
+
+###############################################################
+# CRÉATION MANUELLE (sans l'IA)
+# @manualTrainingId : une AUTRE formation, avec des leçons, non archivée, SANS quiz
+###############################################################
+
+@manualTrainingId = 3
+
+### M1. Créer le quiz à la main (201) : questions vides, même nombre et même durée que la génération
+POST {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+
+### M2. Lire le quiz : GENERATED, énoncés et réponses vides, aucune bonne réponse ("correct": false partout)
+GET {{baseUrl}}/trainings/{{manualTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### M3. Créer à nouveau, à la main ou par l'IA (400 : un seul quiz par formation)
+POST {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+
+###
+POST {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/generate
+Cookie: JSESSIONID={{session}}
+
+### M4. Enregistrer un quiz à moitié rempli (200) : mets autant de questions que "numberOfQuestions" (M2)
+###     ici 5 : la 1re est complète, les autres encore vides
+PUT {{baseUrl}}/trainings/{{manualTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "What is a record-triggered flow?", "answers": ["A flow started by a record change", "A report", "A dashboard", "A page layout"], "correctIndex": 0 },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null },
+    { "statement": "Half done", "answers": ["Yes", "", "", ""], "correctIndex": null },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null }
+  ]
+}
+
+### M5. Valider le quiz incomplet (400 : "question 2 must have a statement")
+PATCH {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/validate
+Cookie: JSESSIONID={{session}}
+
+### M6. Historique des statuts : la ligne GENERATED a le commentaire "Created manually"
+###     (avec psql : SELECT comment, admin_id, changed_at FROM quiz_status_history ORDER BY id DESC LIMIT 5;)

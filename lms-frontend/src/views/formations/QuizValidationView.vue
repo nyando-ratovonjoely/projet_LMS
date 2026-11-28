@@ -28,10 +28,12 @@ const loadQuiz = async () => {
   quiz.value = await getQuiz(trainingId)
   const copy = []
   for (const q of quiz.value.questions) {
+    // Pas encore de bonne réponse choisie (quiz créé à la main) : null, et non -1
+    const correctIndex = q.answers.findIndex(a => a.correct)
     copy.push({
       statement: q.statement,
       answers: q.answers.map(a => a.text),
-      correctIndex: q.answers.findIndex(a => a.correct)
+      correctIndex: correctIndex === -1 ? null : correctIndex
     })
   }
   questions.value = copy
@@ -188,7 +190,7 @@ const validate = async () => {
             <p class="text-sm font-bold text-primary-dark">{{ quiz.totalLessonMinutes }} min</p>
           </div>
           <div v-if="quiz.generatedAt">
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Generated</p>
+            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Created</p>
             <p class="text-sm font-bold text-primary-dark">{{ formatDate(quiz.generatedAt) }}</p>
           </div>
         </div>
