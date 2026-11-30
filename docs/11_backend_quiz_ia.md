@@ -158,7 +158,7 @@ Noms `QuizQuestion` / `QuizAnswer` (et non `Question` / `Answer`) : leur rôle e
 
 | Étape | Code |
 |---|---|
-| 1. Requête | `contents` (PDF puis consigne) + `generationConfig` : `responseMimeType: application/json`, **`responseSchema`** (forme de `QuestionData`), `temperature: 0.7` |
+| 1. Requête | `contents` (PDF puis consigne) + `generationConfig` : `responseMimeType: application/json`, **`responseSchema`** (forme de `QuestionData`), `temperature` (0.7, lu dans `lms.ai.gemini.temperature`) |
 | 2. Appel | `RestClient.builder().baseUrl(url).build()`, `POST /{model}:generateContent`, en-tête **`x-goog-api-key`** |
 | 3. Réponse | texte JSON lu avec un `JsonMapper` qui **ignore les champs inconnus** → `candidates[0].content.parts[0].text` → `QuestionData[]` |
 
@@ -167,7 +167,7 @@ Noms `QuizQuestion` / `QuizAnswer` (et non `Question` / `Answer`) : leur rôle e
 **Les erreurs :**
 | Erreur | Traitement | Message utilisateur |
 |---|---|---|
-| **503** (modèle surchargé) | **3 essais**, attente de 2 s puis 4 s (`log.warn`) | « The AI service is busy right now… » |
+| **503** (modèle surchargé) | **3 essais**, attente de 2 s puis 4 s (`log.warn`) ; réglables dans `lms.ai.gemini.max-attempts` et `wait-millis` | « The AI service is busy right now… » |
 | **429** (quota) | arrêt | « The AI quota has been reached… » |
 | autre erreur HTTP | détail dans le journal (`log.error` avec le message de Google) | « The AI service is unavailable… » |
 | réseau | journal | même message |

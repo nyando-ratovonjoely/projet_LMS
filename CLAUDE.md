@@ -100,7 +100,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - 2 questions par heure de **durée réelle des leçons** (minimum 5) ; 1,5 min par question.
 - 4 réponses, une seule correcte (`correctIndex`) ; réponse de l'IA **vérifiée** avant enregistrement.
 - GENERATED : corrigeable ; VALIDATED : définitif. Les deux historiques sont tenus.
-- Gemini : modèle dans la configuration, 3 essais en cas de surcharge (503), JSON imposé (`responseSchema`).
+- Gemini : modèle dans la configuration, température, essais (3) et attente en cas de surcharge (503) dans la configuration, JSON imposé (`responseSchema`).
 - L'IA reçoit aussi les **PDF importés** de la formation (10 Mo max au total).
 
 ### Import des PDF (docs étape 12)

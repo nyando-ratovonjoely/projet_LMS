@@ -62,6 +62,9 @@ lms:
       api-key: ${LMS_GEMINI_API_KEY:}
       model: gemini-3.8-flash
       url: https://generativelanguage.googleapis.com/v1beta/models
+      temperature: 0.7             # créativité de l'IA (0 = toujours pareil, 1 = très varié)
+      max-attempts: 3              # essais si Gemini est surchargé (erreur 503)
+      wait-millis: 2000            # attente de base entre deux essais (2 s, puis 4 s...)
   # Règles de calcul du quiz
   quiz:
     questions-per-hour: 2        # questions par heure de leçons
