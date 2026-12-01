@@ -132,7 +132,7 @@ Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
 | Deux changements au même instant | la vue `v_session_current_status` trie par `changed_at DESC, id DESC` : le dernier enregistré (COMPLETED) est bien le statut actuel ; aucune migration nécessaire |
 | La date est passée en paramètre | les règles se testent avec une date fixe, sans attendre minuit |
 | Fuseau horaire | `LocalDate.now()` et le cron utilisent l'heure du serveur ; en production : `zone = "Indian/Mauritius"` |
-| Conséquences | une session en cours n'est plus modifiable (règle existante) ; une session replanifiée aux dates passées change de statut au prochain passage : modifier ses dates juste après la replanification |
+| Conséquences | une session en cours n'est plus modifiable (règle existante) ; une session dont le début est déjà passé n'est **pas replanifiable** (règle 13 bis) : elle ne peut donc pas repartir directement en cours ou terminée |
 
 **Tests unitaires** (dans `TrainingSessionServiceTest`, date fixe du 10/11/2026) : IN_PROGRESS terminée la veille → COMPLETED ; terminée aujourd'hui → aucun changement ; PLANNED qui commence aujourd'hui → IN_PROGRESS ; PLANNED aux dates passées → IN_PROGRESS puis COMPLETED (`InOrder`) ; PLANNED future → aucun changement ; nombre de changements juste.
 
@@ -158,7 +158,8 @@ Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
 | 11 | Annulation | impossible si **COMPLETED** ou déjà **CANCELLED** | « A completed session cannot be cancelled », « This session is already cancelled » |
 | 12 | Replanification | seulement une session **CANCELLED** | « Only a cancelled session can be replanned » |
 | 13 | Replanification | sa formation doit être **encore publiée** | « Cannot replan: the training of this session is no longer published » |
-| 14 | Création, modification | date de début **pas dans le passé** (pas à la replanification : on replanifie, puis on modifie les dates) | « The start date cannot be in the past » |
+| 13 bis | Replanification | sa **date de début n'est pas déjà passée** (aujourd'hui accepté) ; les dates ne sont pas modifiées : l'admin crée une nouvelle session | « Cannot replan: the start date of this session has already passed. Create a new session instead » |
+| 14 | Création, modification | date de début **pas dans le passé** (pour la replanification, voir la règle 13 bis) | « The start date cannot be in the past » |
 | 15 | Création, modification | un formateur **une seule fois** par session | « The same trainer cannot be added twice to a session » |
 | 16 | Création, modification | le **mode** doit exister | « Invalid delivery mode (id n) » |
 
@@ -177,7 +178,7 @@ Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
 | `create(request)` | oui | `checkTraining` · `checkDates` · `checkMaxParticipants` · `checkVenueAndLink` · `checkTrainers` · `copyFields` · `save` · statut **PLANNED** · `logCreate` |
 | `update(id, request)` | oui | trouver (404) · PLANNED ? · même formation ? · mêmes règles · photo avant · `copyFields` · `save` · `logUpdate` |
 | `cancel(id, reason)` | oui | trouver (404) · ni COMPLETED ni CANCELLED · ligne **CANCELLED** avec le motif |
-| `replan(id)` | oui | trouver (404) · CANCELLED ? · formation publiée ? · ligne **PLANNED** |
+| `replan(id)` | oui | trouver (404) · CANCELLED ? · formation publiée ? · `checkStartDateNotPassed` · ligne **PLANNED** |
 
 ### Méthodes privées
 
@@ -239,6 +240,8 @@ ORDER BY h.changed_at;
 ---
 
 ## 9.10 Questions possibles du jury
+
+**Pourquoi refuser de replanifier une session dont le début est passé ?** Elle repasserait en PLANNED avec des dates passées, et la tâche de nuit la ferait aussitôt passer en cours, voire terminée, sans qu'elle ait eu lieu. On ne change pas ses dates à la place de l'admin : la session annulée reste dans l'historique, et on en crée une nouvelle.
 
 **Comment les sessions passent-elles en cours puis terminées ?** Automatiquement : une tâche planifiée applique les règles chaque nuit et au démarrage. Chaque changement est tracé, avec le commentaire « Automatic update (dates) ».
 

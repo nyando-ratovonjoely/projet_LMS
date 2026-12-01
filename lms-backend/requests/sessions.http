@@ -363,6 +363,7 @@ Content-Type: application/json
 }
 
 ### 6.5 Replanifier une deuxième fois (200)
+### (400 « Cannot replan: the start date of this session has already passed » si la date de début de la session est avant aujourd'hui)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
 Cookie: JSESSIONID={{session}}
 

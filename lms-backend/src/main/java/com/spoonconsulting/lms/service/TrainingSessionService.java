@@ -176,6 +176,9 @@ public class TrainingSessionService {
             throw new BusinessException("Cannot replan: the training of this session is no longer published");
         }
 
+        // Règle 3 : sa date de début ne doit pas être déjà passée (les dates ne sont pas changées ici)
+        checkStartDateNotPassed(session);
+
         statusHistoryService.changeSessionStatus(id, "PLANNED");
     }
 
@@ -240,11 +243,19 @@ public class TrainingSessionService {
         return training;
     }
 
-    // Règle : la date de début ne peut pas être dans le passé (création et modification,
-    // mais pas la replanification : on replanifie, puis on modifie les dates)
+    // Règle : la date de début ne peut pas être dans le passé (création et modification)
     private void checkStartDateNotPast(SessionRequest request) {
         if (request.startDate().isBefore(LocalDate.now())) {
             throw new BusinessException("The start date cannot be in the past");
+        }
+    }
+
+    // Règle (replanification) : une session dont le début est déjà passé n'est pas replanifiée.
+    // Ses dates ne sont pas modifiées : l'admin crée une nouvelle session.
+    private void checkStartDateNotPassed(TrainingSession session) {
+        if (session.getStartDate().isBefore(LocalDate.now())) {
+            throw new BusinessException("Cannot replan: the start date of this session has already passed. "
+                    + "Create a new session instead");
         }
     }
 

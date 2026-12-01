@@ -175,4 +175,37 @@ class TrainingSessionServiceTest {
 
         assertEquals(3, sessionService.updateStatusesFromDates(TODAY));
     }
+
+    // ---------- REPLANIFICATION ----------
+
+    // Session annulée dont la formation est publiée, avec la date de début donnée
+    private void givenCancelledSession(LocalDate startDate) {
+        TrainingSession session = new TrainingSession();
+        session.setTrainingId(7L);
+        session.setStartDate(startDate);
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(statusHistoryService.getSessionStatusCode(1L)).thenReturn("CANCELLED");
+        when(statusHistoryService.getTrainingStatusCode(7L)).thenReturn("PUBLISHED");
+    }
+
+    // Règle : une session dont le début est déjà passé n'est pas replanifiée (pas de ligne PLANNED)
+    @Test
+    void replan_startDateAlreadyPassed_isRefused() {
+        givenCancelledSession(LocalDate.now().minusDays(1));
+
+        BusinessException error = assertThrows(BusinessException.class, () -> sessionService.replan(1L));
+        assertEquals("Cannot replan: the start date of this session has already passed. Create a new session instead",
+                error.getMessage());
+        verify(statusHistoryService, never()).changeSessionStatus(anyLong(), anyString());
+    }
+
+    // Une session qui commence aujourd'hui ou plus tard est replanifiée
+    @Test
+    void replan_startDateTodayOrLater_isPlanned() {
+        givenCancelledSession(LocalDate.now());
+
+        sessionService.replan(1L);
+
+        verify(statusHistoryService).changeSessionStatus(1L, "PLANNED");
+    }
 }

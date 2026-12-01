@@ -140,13 +140,14 @@
 13. Une session **terminée** ou **déjà annulée** ne peut pas être annulée.
 14. Seule une session **annulée** peut être replanifiée.
 15. Une session ne peut être replanifiée que si sa formation est **encore publiée**.
-16. Une session peut être annulée et replanifiée **autant de fois que nécessaire** ; chaque motif est conservé.
+16. Une session dont la **date de début est déjà passée** ne peut pas être replanifiée (ses dates ne sont pas changées) : l'admin crée une **nouvelle session**.
+17. Une session peut être annulée et replanifiée **autant de fois que nécessaire** ; chaque motif est conservé.
 
 ### Statuts automatiques
-17. Une session **planifiée** passe **en cours** dès que sa date de début est arrivée.
-18. Une session **en cours** passe **terminée** le lendemain de sa date de fin.
-19. Une session **annulée** ou **terminée** ne change jamais de statut automatiquement.
-20. Ces changements sont faits par le **système** (chaque nuit et au démarrage), et tracés dans l'historique des statuts.
+18. Une session **planifiée** passe **en cours** dès que sa date de début est arrivée.
+19. Une session **en cours** passe **terminée** le lendemain de sa date de fin.
+20. Une session **annulée** ou **terminée** ne change jamais de statut automatiquement.
+21. Ces changements sont faits par le **système** (chaque nuit et au démarrage), et tracés dans l'historique des statuts.
 
 ---
 

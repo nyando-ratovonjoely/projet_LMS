@@ -160,7 +160,7 @@ Après une replanification, le dernier statut n'a plus de commentaire : le motif
 **Modifier, annuler, replanifier**
 1. Liste → déplier → **Edit** → changer les dates → **Update Session** → retour à la liste.
 2. **Cancel session** → motif → **Confirm Cancellation** → badge Cancelled + motif.
-3. **Replan** → badge Planned, de nouveau modifiable ; le cycle peut se répéter.
+3. **Replan** → badge Planned, de nouveau modifiable ; le cycle peut se répéter. Si la date de début est déjà passée, le message du backend s'affiche en rouge au-dessus de la liste (« Cannot replan: the start date… »).
 
 ---
 
