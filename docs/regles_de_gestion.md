@@ -131,6 +131,7 @@
 6. En **présentiel** ou en **hybride** : le pays et la salle sont obligatoires, la salle doit être **dans ce pays**, et les places ne dépassent pas sa **capacité**.
 7. En **virtuel** ou en **hybride** : le lien de réunion est obligatoire.
 8. Chaque formateur doit être **actif**, et ne peut être ajouté **qu'une fois** à la session.
+   Un formateur ne peut pas **animer deux sessions aux mêmes dates**, et une **salle** ne peut pas être **réservée deux fois** aux mêmes dates (les sessions **annulées** ne comptent pas ; une session qui finit la veille ne gêne pas).
 9. Une nouvelle session est **planifiée (PLANNED)**.
 10. Seule une session **planifiée** peut être modifiée.
 11. La formation d'une session **ne peut pas être changée**.
@@ -141,6 +142,7 @@
 14. Seule une session **annulée** peut être replanifiée.
 15. Une session ne peut être replanifiée que si sa formation est **encore publiée**.
 16. Une session dont la **date de début est déjà passée** ne peut pas être replanifiée (ses dates ne sont pas changées) : l'admin crée une **nouvelle session**.
+    Elle n'est pas replanifiée non plus si sa **salle** ou l'un de ses **formateurs** a été pris entre-temps par une autre session aux mêmes dates.
 17. Une session peut être annulée et replanifiée **autant de fois que nécessaire** ; chaque motif est conservé.
 
 ### Statuts automatiques

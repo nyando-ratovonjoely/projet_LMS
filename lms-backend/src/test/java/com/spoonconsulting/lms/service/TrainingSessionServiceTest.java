@@ -1,6 +1,8 @@
 package com.spoonconsulting.lms.service;
 
 import com.spoonconsulting.lms.dto.session.SessionRequest;
+import com.spoonconsulting.lms.entity.Room;
+import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.entity.Training;
 import com.spoonconsulting.lms.entity.TrainingSession;
 import com.spoonconsulting.lms.exception.BusinessException;
@@ -207,5 +209,117 @@ class TrainingSessionServiceTest {
         sessionService.replan(1L);
 
         verify(statusHistoryService).changeSessionStatus(1L, "PLANNED");
+    }
+
+    // ---------- SALLE ET FORMATEURS DÉJÀ PRIS (sessions annulées ignorées) ----------
+
+    private static final LocalDate START = LocalDate.now().plusDays(30);
+    private static final LocalDate END = START.plusDays(1);
+
+    // Une autre session de la vue, avec son statut, sa salle et sa formation
+    private SessionListView otherSession(Long id, LocalDate start, LocalDate end, String status) {
+        SessionListView view = session(id, start, end);
+        lenient().when(view.getStatusCode()).thenReturn(status);
+        lenient().when(view.getRoomName()).thenReturn("Antananarivo Meeting Room");
+        lenient().when(view.getTrainingTitle()).thenReturn("Salesforce Flow Automation");
+        return view;
+    }
+
+    // Une formation publiée (id 1) et une salle 5 dans le pays 1, en présentiel (mode 1)
+    // (lenient : le statut de la formation n'est relu qu'à la création)
+    private SessionRequest givenFaceToFaceRequest() {
+        when(trainingRepository.findById(1L)).thenReturn(Optional.of(new Training()));
+        lenient().when(statusHistoryService.getTrainingStatusCode(1L)).thenReturn("PUBLISHED");
+        when(referenceDataService.getCode("deliveryModes", (short) 1)).thenReturn("FACE_TO_FACE");
+        Room room = mock(Room.class);
+        when(room.getCountryId()).thenReturn(1L);
+        when(room.getCapacity()).thenReturn(50);
+        when(roomRepository.findById(5L)).thenReturn(Optional.of(room));
+        return new SessionRequest(1L, START, END, (short) 1, 10, null, 1L, 5L, List.of());
+    }
+
+    // Règle : la salle est déjà réservée par une session qui chevauche ces dates
+    @Test
+    void create_roomAlreadyBooked_isRefused() {
+        SessionRequest request = givenFaceToFaceRequest();
+        List<SessionListView> others = List.of(otherSession(3L, END, END.plusDays(2), "PLANNED"));
+        when(sessionListViewRepository.findByRoomId(5L)).thenReturn(others);
+
+        BusinessException error = assertThrows(BusinessException.class, () -> sessionService.create(request));
+        assertEquals("The room \"Antananarivo Meeting Room\" is already booked from " + END + " to "
+                + END.plusDays(2) + " (session \"Salesforce Flow Automation\")", error.getMessage());
+        verify(sessionRepository, never()).save(any());
+    }
+
+    // Une session annulée ne bloque pas la salle ; une session qui finit la veille non plus
+    @Test
+    void create_roomUsedByCancelledOrEarlierSession_isAccepted() {
+        SessionRequest request = givenFaceToFaceRequest();
+        List<SessionListView> others = List.of(
+                otherSession(3L, START, END, "CANCELLED"),
+                otherSession(4L, START.minusDays(3), START.minusDays(1), "PLANNED"));
+        when(sessionListViewRepository.findByRoomId(5L)).thenReturn(others);
+        when(sessionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        sessionService.create(request);
+
+        verify(sessionRepository).save(any());
+    }
+
+    // Règle : un formateur n'anime pas deux sessions aux mêmes dates
+    @Test
+    void create_trainerAlreadyBusy_isRefused() {
+        when(trainingRepository.findById(1L)).thenReturn(Optional.of(new Training()));
+        when(statusHistoryService.getTrainingStatusCode(1L)).thenReturn("PUBLISHED");
+        when(referenceDataService.getCode("deliveryModes", (short) 2)).thenReturn("VIRTUAL");
+        Trainer trainer = new Trainer();
+        trainer.setFirstName("Jean");
+        trainer.setLastName("Randria");
+        when(trainerRepository.findById(10L)).thenReturn(Optional.of(trainer));
+        when(statusHistoryService.isTrainerActive(10L)).thenReturn(true);
+        when(sessionRepository.findIdsByTrainerId(10L)).thenReturn(List.of(3L));
+        List<SessionListView> others = List.of(otherSession(3L, START.minusDays(1), START, "IN_PROGRESS"));
+        when(sessionListViewRepository.findByIdInOrderByStartDateDesc(List.of(3L))).thenReturn(others);
+        SessionRequest request = new SessionRequest(1L, START, END, (short) 2, 10,
+                "https://meet.example.com/abc", null, null, List.of(10L));
+
+        BusinessException error = assertThrows(BusinessException.class, () -> sessionService.create(request));
+        assertEquals("The trainer Jean Randria already leads a session from " + START.minusDays(1) + " to "
+                + START + " (session \"Salesforce Flow Automation\")", error.getMessage());
+        verify(sessionRepository, never()).save(any());
+    }
+
+    // Modification : la session ne se bloque pas elle-même (sa propre réservation est ignorée)
+    @Test
+    void update_ownRoomBooking_isIgnored() {
+        SessionRequest request = givenFaceToFaceRequest();
+        TrainingSession existing = new TrainingSession();
+        existing.setTrainingId(1L);
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(statusHistoryService.getSessionStatusCode(1L)).thenReturn("PLANNED");
+        List<SessionListView> others = List.of(otherSession(1L, START, END, "PLANNED"));
+        when(sessionListViewRepository.findByRoomId(5L)).thenReturn(others);
+
+        sessionService.update(1L, request);
+
+        verify(auditService).logUpdate(any(), any(), any(), any());
+    }
+
+    // Replanification : refusée si la salle a été réservée entre-temps par une autre session
+    @Test
+    void replan_roomBookedMeanwhile_isRefused() {
+        TrainingSession session = new TrainingSession();
+        session.setTrainingId(7L);
+        session.setStartDate(START);
+        session.setEndDate(END);
+        session.setRoomId(5L);
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(statusHistoryService.getSessionStatusCode(1L)).thenReturn("CANCELLED");
+        when(statusHistoryService.getTrainingStatusCode(7L)).thenReturn("PUBLISHED");
+        List<SessionListView> others = List.of(otherSession(2L, START, START, "PLANNED"));
+        when(sessionListViewRepository.findByRoomId(5L)).thenReturn(others);
+
+        assertThrows(BusinessException.class, () -> sessionService.replan(1L));
+        verify(statusHistoryService, never()).changeSessionStatus(anyLong(), anyString());
     }
 }
