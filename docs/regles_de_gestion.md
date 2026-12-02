@@ -118,6 +118,9 @@
 18. Les formateurs ne peuvent être affectés qu'à une formation **publiée**.
 19. Le formateur doit être **actif**.
 20. Un formateur ne peut être affecté **qu'une seule fois** à la même formation.
+21. Les formateurs d'une formation sont une **liste de référence**, pas une obligation : **retirer** un formateur d'une formation
+    ne touche pas à ses sessions (il garde celles qu'il anime déjà). Le formulaire de session permet d'ailleurs de choisir
+    des formateurs qui ne sont pas affectés à la formation.
 
 ---
 
