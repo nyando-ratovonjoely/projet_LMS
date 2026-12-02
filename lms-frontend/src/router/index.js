@@ -31,6 +31,7 @@ const routes = [
   { path: '/learning-paths', name: 'learning-path-list', component: () => import('../views/learning-paths/LearningPathListView.vue') },
   { path: '/learning-paths/new', name: 'learning-path-create', component: () => import('../views/learning-paths/LearningPathCreateView.vue') },
   { path: '/learning-paths/:id/edit', name: 'learning-path-edit', component: () => import('../views/learning-paths/LearningPathCreateView.vue'), props: true },
+  { path: '/administrators', name: 'admin-list', component: () => import('../views/admins/AdminListView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]
 

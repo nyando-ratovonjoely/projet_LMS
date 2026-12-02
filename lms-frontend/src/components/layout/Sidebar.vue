@@ -111,6 +111,19 @@ watch(() => route.path, (path) => {
           <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Dashboard">Dashboard</span>
         </RouterLink>
 
+        <!-- Administrators (un seul lien, sans sous-menu : même style que Dashboard) -->
+        <RouterLink
+          to="/administrators"
+          @click="$emit('close-mobile-menu')"
+          :class="route.path === '/administrators' ? 'text-gold font-bold bg-white/5' : 'text-white/70 hover:text-white'"
+          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
+        >
+          <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/administrators' ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+          <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Administrators">Administrators</span>
+        </RouterLink>
+
         <!-- SECTION: Companies -->
         <div class="space-y-1">
           <button

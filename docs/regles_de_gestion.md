@@ -41,9 +41,24 @@
 ## Connexion de l'admin
 
 1. L'admin se connecte **avec son compte Salesforce** : le LMS ne stocke aucun mot de passe.
-2. Seuls les admins **enregistrés dans le LMS** (par leur email) peuvent entrer ; un autre compte Salesforce est refusé.
+2. Seuls les admins **enregistrés dans le LMS** (par leur email) et **actifs** peuvent entrer ; un autre compte Salesforce, ou un admin inactif, est refusé avec le même message.
 3. Sans connexion, **aucune donnée** n'est accessible (API et PDF compris).
 4. Chaque action est enregistrée avec **l'admin qui l'a faite**.
+5. Un admin **désactivé pendant qu'il est connecté** est refusé dès sa requête suivante, et renvoyé à la page de connexion.
+
+---
+
+## Administrateurs
+
+1. Un admin est ajouté avec **son email seulement** (celui de son compte Salesforce).
+2. Le **prénom** et le **nom** sont déduits de l'email : prénom = avant le premier point, nom = le reste (les points suivants deviennent des espaces) ; chaque mot commence par une majuscule, les tirets sont gardés (`jean-paul.randria@…` → Jean-Paul Randria).
+3. Un email **sans point avant @** est refusé (« The email must be in the form firstname.lastname@… »).
+4. L'email est enregistré en **minuscules** et doit être **unique**, quel que soit le statut de l'admin.
+5. Un nouvel admin a le rôle **ADMIN** et le statut **ACTIVE**. Le rôle n'est utilisé par aucune règle : tous les admins ont les mêmes droits.
+6. Un admin n'est **jamais supprimé ni modifié** : il est **désactivé**, puis éventuellement **réactivé**.
+7. Un admin **ne peut pas se désactiver lui-même**, et il reste toujours **au moins un admin actif**.
+8. La création et chaque changement de statut sont tracés dans l'historique, avec l'**auteur**.
+9. Limite : l'email n'est pas vérifié dans Salesforce ; s'il est faux, la personne ne pourra pas se connecter.
 
 ---
 

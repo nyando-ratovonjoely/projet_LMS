@@ -25,7 +25,7 @@ public class HistoryController {
     }
 
     // GET /api/history/TRAINING/5/timeline → historique simple (une ligne par action, statuts compris)
-    // Seulement TRAINING, LEARNING_PATH et TRAINING_SESSION
+    // TRAINING, LEARNING_PATH, TRAINING_SESSION, COMPANY, TRAINER et ADMIN
     @GetMapping("/{entity}/{entityId}/timeline")
     public List<TimelineEntryDto> getTimeline(@PathVariable AuditedEntity entity,
                                               @PathVariable Long entityId) {

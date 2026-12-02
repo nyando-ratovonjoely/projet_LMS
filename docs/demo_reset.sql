@@ -5,7 +5,7 @@
 -- NE TOUCHE PAS à :
 --   - la structure (tables, vues, migrations Flyway) ;
 --   - les données de référence (pays, types, catégories, statuts, compétences, salles…) ;
---   - la table admin (ton compte) ;
+--   - les administrateurs (table admin, leur historique des statuts et leur historique de création) ;
 --   - les formateurs INTERNES importés depuis Salesforce (avec leur historique).
 -- Rejouable autant de fois que voulu, backend arrêté :
 --     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db -f docs\demo_reset.sql
@@ -31,8 +31,10 @@ DELETE FROM trainer WHERE salesforce_employee_id IS NULL;
 DELETE FROM company;
 
 -- 6. Historique du contenu : on garde seulement celui des formateurs internes restants
+--    et celui des administrateurs (V11 : la création d'un admin est aussi tracée)
 DELETE FROM admin_action_history
-WHERE NOT (entity_name = 'TRAINER' AND entity_id IN (SELECT id FROM trainer));
+WHERE NOT (entity_name = 'TRAINER' AND entity_id IN (SELECT id FROM trainer))
+  AND entity_name <> 'ADMIN';
 
 -- 7. Les compteurs d'id repartent juste après le plus grand id restant
 --    (les ids des données de démonstration restent stables d'un chargement à l'autre)

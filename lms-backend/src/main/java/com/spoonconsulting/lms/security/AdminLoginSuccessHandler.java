@@ -40,9 +40,12 @@ public class AdminLoginSuccessHandler implements AuthenticationSuccessHandler {
         }
     }
 
-    // Règle : l'email Salesforce doit être celui d'un admin de la table admin
+    // Règle : l'email Salesforce doit être celui d'un admin de la table admin, et cet admin doit être ACTIVE
+    // (un admin inactif est refusé exactement comme un compte qui n'est pas admin)
     private boolean isAdmin(String email) {
-        return email != null && adminRepository.findByEmailIgnoreCase(email).isPresent();
+        return email != null
+                && adminRepository.findByEmailIgnoreCase(email).isPresent()
+                && adminRepository.isActiveAdmin(email);
     }
 
     // Supprime la session et oublie l'utilisateur connecté

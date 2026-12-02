@@ -36,7 +36,7 @@ public class CurrentAdminService {
     }
 
     // Email de l'utilisateur connecté avec Salesforce (OidcUser est aussi un OAuth2User)
-    static String emailOf(Authentication authentication) {
+    public static String emailOf(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof OAuth2User user) {
             return user.getAttribute("email");
         }
