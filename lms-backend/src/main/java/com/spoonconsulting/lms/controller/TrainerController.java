@@ -42,11 +42,11 @@ public class TrainerController {
         return trainerService.getAll();
     }
 
-    // GET /api/trainers/export → fichier Excel de tous les formateurs
-    // (Spring choisit toujours "/export", chemin exact, avant "/{id}" : pas de conflit)
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export() {
-        byte[] file = trainerExportService.exportTrainers();
+    // POST /api/trainers/export, corps [3, 1, 2] → fichier Excel de ces formateurs, dans cet ordre
+    // (les ids des lignes affichées dans la liste, avec ses filtres)
+    @PostMapping("/export")
+    public ResponseEntity<byte[]> export(@RequestBody List<Long> ids) {
+        byte[] file = trainerExportService.exportTrainers(ids);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

@@ -128,3 +128,8 @@ Cookie: JSESSIONID={{session}}
 ### PDF-404. Formation inexistante (404)
 GET http://localhost:8080/api/trainings/999999/export/pdf
 Cookie: JSESSIONID={{session}}
+
+
+### TIMELINE. Historique simple de la formation (Created, Updated, Published...)
+GET http://localhost:8080/api/history/TRAINING/{{trainingId}}/timeline
+Cookie: JSESSIONID={{session}}

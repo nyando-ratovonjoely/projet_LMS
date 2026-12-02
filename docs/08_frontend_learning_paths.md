@@ -179,6 +179,23 @@ Page (.vue)  →  learningPathService / trainingService / referenceService  → 
 
 ---
 
+
+---
+
+## Pagination (dans le navigateur)
+
+La liste affichée est **paginée** : 10 parcours par page, avec le composant commun `components/Pagination.vue` (« Showing 11–20 of 43 », *Previous* / *Next*, numéros de page).
+
+| Élément | Comportement |
+|---|---|
+| `PAGE_SIZE`, `currentPage` | taille de la page et page courante |
+| `pagedPaths` | `filteredPaths.slice(...)` : la page courante de la **liste filtrée** ; utilisée par le `v-for` |
+| Recherche ou filtre modifié (et *Reset*) | retour à la **page 1** (`watch` sur les filtres) |
+| La liste rétrécit (désactivation, archivage…) | dernière page existante (`watch` sur la longueur de la liste filtrée) |
+| KPI, compteurs, messages « aucun résultat » | calculés sur **toute la liste filtrée**, pas sur la page |
+
+**Pourquoi dans le frontend ?** Les volumes de l'entreprise restent faibles : la liste complète est chargée une fois, et la recherche, les filtres, les indicateurs et l'export restent instantanés. Avec de très gros volumes, l'évolution serait une pagination côté serveur (Spring Data `Pageable`, filtres en paramètres).
+
 ## 8.8 Questions possibles du jury
 
 **Comment empêchez-vous d'ajouter deux fois la même formation ?** Dans l'interface, une formation déjà placée disparaît du catalogue de droite ; côté backend, un ensemble (`HashSet`) détecte tout doublon.

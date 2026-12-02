@@ -29,8 +29,9 @@ export async function replanSession(id) {
   await api.patch(`/sessions/${id}/replan`)
 }
 
-// Fichier Excel des sessions à venir, reçu comme un fichier binaire (Blob)
-export async function exportUpcomingSessions() {
-  const response = await api.get('/sessions/export', { responseType: 'blob' })
+// Fichier Excel des sessions affichées : on envoie leurs ids, dans l'ordre de l'écran ;
+// le fichier est reçu comme un fichier binaire (Blob)
+export async function exportSessions(ids) {
+  const response = await api.post('/sessions/export', ids, { responseType: 'blob' })
   return response.data
 }

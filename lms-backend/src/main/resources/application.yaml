@@ -62,8 +62,28 @@ lms:
       api-key: ${LMS_GEMINI_API_KEY:}
       model: gemini-3.8-flash
       url: https://generativelanguage.googleapis.com/v1beta/models
+      temperature: 0.7             # créativité de l'IA (0 = toujours pareil, 1 = très varié)
+      max-attempts: 3              # essais si Gemini est surchargé (erreur 503)
+      wait-millis: 2000            # attente de base entre deux essais (2 s, puis 4 s...)
+  # Règles de calcul du quiz
+  quiz:
+    questions-per-hour: 2        # questions par heure de leçons
+    min-questions: 5             # minimum de questions
+    minutes-per-question: 1.5    # temps donné par question
+    max-pdf-size-mb: 10          # taille totale des PDF envoyés à l'IA
   files:
     dir: uploads
+    max-size-mb: 10              # taille maximum d'un PDF importé
+  sessions:
+    # Mise à jour automatique des statuts : chaque nuit à 00:05
+    # (secondes minutes heures jour mois jour-de-semaine)
+    status-update-cron: "0 5 0 * * *"
+  trainers:
+    # Désactivation d'un formateur (seul, ou avec son entreprise) refusée s'il anime
+    # une session aujourd'hui ou dans les N jours suivants
+    deactivation-notice-days: 2
+  # Entreprise des formateurs internes (affichée dans l'export Excel)
+  company-name: Spoon Consulting
   salesforce:
     api-version: v62.0
     domain: ""

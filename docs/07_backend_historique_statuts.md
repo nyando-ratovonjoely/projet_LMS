@@ -206,6 +206,8 @@ Les vues `v_company_list`, `v_trainer_list` et `v_training_list` renvoient **les
 | `changeTrainingStatus(id, code)` / `getTrainingStatusId(id)` / `getTrainingStatusCode(id)` | formation |
 | `currentAdminId()` (privée) | admin connecté, via `CurrentAdminService` (étape 13) |
 
+**Historique complet (étape 16) :** `getCompanyStatusHistory`, `getTrainerStatusHistory`, `getTrainingStatusHistory`, `getLearningPathStatusHistory`, `getSessionStatusHistory` renvoient toutes les lignes d'un élément, dans l'ordre chronologique. Elles sont utilisées par `HistoryTimelineService` (`GET /api/history/{entity}/{id}/timeline`) : **les tables de statuts ne sont lues que par `StatusHistoryService`**.
+
 - `change...` **ajoute** une ligne ; `is...` / `get...` lisent la **dernière** ligne.
 - Les ids des statuts sont lus à partir de leur code (`getId`), et inversement (`getCode`) : rien en dur.
 - `IllegalStateException` si un élément n'a aucune ligne : c'est une erreur de programmation (la V4 et la création garantissent toujours une première ligne).

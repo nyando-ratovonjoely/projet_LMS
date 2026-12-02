@@ -45,17 +45,16 @@ public class TrainingSessionController {
         return sessionService.getAll();
     }
 
-    // GET /api/sessions/export → fichier Excel des sessions à venir
-    // (Spring choisit toujours "/export", chemin exact, avant "/{id}" : pas de conflit)
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> exportUpcoming() {
-        LocalDate today = LocalDate.now();
-        byte[] file = sessionExportService.exportUpcomingSessions(today);
+    // POST /api/sessions/export, corps [3, 1, 2] → fichier Excel de ces sessions, dans cet ordre
+    // (les ids des lignes affichées dans la liste, avec ses filtres)
+    @PostMapping("/export")
+    public ResponseEntity<byte[]> export(@RequestBody List<Long> ids) {
+        byte[] file = sessionExportService.exportSessions(ids);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"upcoming-sessions-" + today + ".xlsx\"")
+                        "attachment; filename=\"sessions-" + LocalDate.now() + ".xlsx\"")
                 .body(file);
     }
 

@@ -134,3 +134,7 @@ Le navigateur bloque par défaut les appels de `localhost:5173` vers `localhost:
 **Comment le frontend affiche-t-il les erreurs ?** Le backend renvoie toujours le même format JSON d'erreur ; `getErrorMessage` et `getFieldErrors` le lisent, et la page affiche le message au bon endroit.
 
 **Pourquoi un fichier `.env` ?** Pour ne pas écrire l'adresse du backend dans le code : elle change entre le développement et la production.
+
+---
+
+**Composant commun ajouté ensuite :** `components/Pagination.vue` (propriétés `page`, `pageSize`, `total`, événement `update:page`, utilisé avec `v-model:page`). Il pagine les 5 listes dans le navigateur (10 lignes, 9 cartes pour le catalogue) et fait remonter en haut le conteneur qui défile dans `MainLayout`. Voir les documents frontend des entreprises, formateurs, catalogue, learning paths et sessions.

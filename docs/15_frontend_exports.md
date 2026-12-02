@@ -4,21 +4,23 @@
 
 | Page | Bouton | Service | Fichier téléchargé |
 |---|---|---|---|
-| *Session List* | **Export to Excel** (à côté de *Create Session*) | `exportUpcomingSessions()` | `upcoming-sessions-AAAA-MM-JJ.xlsx` |
-| *Trainer List* | **Export to Excel** | `exportTrainers()` | `trainers-AAAA-MM-JJ.xlsx` |
+| *Session List* | **Export to Excel** (à côté de *Create Session*) | `exportSessions(ids)` | `sessions-AAAA-MM-JJ.xlsx` |
+| *Trainer List* | **Export to Excel** | `exportTrainers(ids)` | `trainers-AAAA-MM-JJ.xlsx` |
 | Détail d'une formation | **Export PDF** (à côté de *Edit Course*) | `exportTrainingPdf(id)` | `training-<id>.pdf` |
 
 Même style et même code sur les trois pages.
 
+**Les exports Excel suivent les filtres :** le bouton envoie les **ids de la liste affichée** (`filteredSessions` / `filteredTrainers`, la même liste que le `v-for`), dans l'ordre de l'écran. Il est **désactivé** quand la liste est vide (« No row to export ») ; son `title` indique « Exports the N rows currently displayed ».
+
 ## 15.2 Le service
 
 ```javascript
-export async function exportTrainers() {
-  const response = await api.get('/trainers/export', { responseType: 'blob' })
+export async function exportTrainers(ids) {
+  const response = await api.post('/trainers/export', ids, { responseType: 'blob' })
   return response.data
 }
 ```
-**`responseType: 'blob'`** : la réponse est un **fichier** (des octets), et non du JSON. Le cookie de session est envoyé comme pour les autres appels (`withCredentials`).
+**`api.post(…, ids, …)`** : la liste des ids est envoyée dans le corps de la requête. **`responseType: 'blob'`** : la réponse est un **fichier** (des octets), et non du JSON. Le cookie de session est envoyé comme pour les autres appels (`withCredentials`).
 
 ## 15.3 Le téléchargement
 
@@ -41,8 +43,9 @@ export async function exportTrainers() {
 
 | Action | Attendu |
 |---|---|
-| *Session List* → Export to Excel | seulement les sessions Planned / In progress non terminées, triées par date |
-| *Trainer List* → Export to Excel | tous les formateurs, internes avec « Spoon Consulting » |
+| *Session List* → filtres → Export to Excel | exactement les sessions affichées, dans le même ordre, quel que soit leur statut |
+| *Trainer List* → filtres → Export to Excel | exactement les formateurs affichés ; internes avec « Spoon Consulting » |
+| Filtres sans résultat | bouton désactivé, « No row to export » |
 | Détail d'une formation complète → Export PDF | toutes les sections et le pied de page |
 | Détail d'un brouillon presque vide → Export PDF | les textes de remplacement |
 | Après Logout, l'adresse d'un export | 401 |
@@ -51,4 +54,4 @@ export async function exportTrainers() {
 
 **Que fait `URL.createObjectURL` ?** Il crée une adresse temporaire vers un fichier en mémoire, pour pouvoir le télécharger comme un fichier venant d'un lien.
 
-**L'export suit-il les filtres de la page ?** Non : l'export des formateurs contient tous les formateurs, celui des sessions toutes les sessions à venir.
+**L'export suit-il les filtres de la page ?** Oui : il contient exactement les lignes affichées, car la page envoie leurs ids au backend.

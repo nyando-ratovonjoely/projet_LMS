@@ -124,7 +124,10 @@ Si une règle n'est pas respectée, Spring lance `MethodArgumentNotValidExceptio
 
 ## 2.6 Le service : `CompanyService`
 
-Dépendances injectées : `CompanyListViewRepository`, `CompanyRepository`, `CountryRepository`, `AuditService`, `StatusHistoryService`.
+Dépendances injectées : `CompanyListViewRepository`, `CompanyRepository`, `CountryRepository`, `AuditService`, `StatusHistoryService`,
+et pour la désactivation en cascade : `TrainerRepository`, `TrainingRepository`, `TrainingListViewRepository`,
+`TrainerService`. Les règles du formateur (sessions bloquantes, retraits) sont dans `TrainerService` : elles servent
+aussi à la désactivation d'un formateur seul (voir `03_backend_formateurs.md`).
 
 ### Méthodes publiques
 
@@ -134,7 +137,8 @@ Dépendances injectées : `CompanyListViewRepository`, `CompanyRepository`, `Cou
 | `getById(id)` | `readOnly` | `findById(id).orElseThrow(ResourceNotFoundException)` → `CompanyDetailDto.from(company, isCompanyActive(id))` |
 | `create(request)` | oui | 1. règles métier · 2. nouvelle entreprise + `copyFields` + `replaceTaxIds` · 3. `save` · 4. `logCreate` · 5. **statut ACTIVE** (`changeCompanyStatus`) |
 | `update(id, request)` | oui | 1. trouver (404) · 2. règles métier · 3. **photo avant** · 4. `copyFields` + `replaceTaxIds` + `save` · 5. **photo après** + `logUpdate` |
-| `setActive(id, active)` | oui | trouver (404) · refus si c'est déjà le statut actuel (400) · **ajout d'une ligne** ACTIVE ou INACTIVE dans `company_status_history` |
+| `setActive(id, active)` | oui | trouver (404) · refus si c'est déjà le statut actuel (400) · **en désactivation** : formateurs actifs → `checkNoTrainerLeadsSoon` (tous) → `trainerService.deactivateAndUnassign` (chacun) · **ajout d'une ligne** ACTIVE ou INACTIVE dans `company_status_history` |
+| `getDeactivationImpact(id)` | `readOnly` | trouver (404) · pour chaque formateur actif : titres de ses formations + ses sessions PLANNED / IN_PROGRESS avec `blocking` · `blocked` = au moins une session bloquante |
 
 ### Méthodes privées
 
@@ -142,9 +146,53 @@ Dépendances injectées : `CompanyListViewRepository`, `CompanyRepository`, `Cou
 |---|---|
 | `copyFields(company, request)` | Recopie les champs simples du formulaire dans l'entité (`.trim()` retire les espaces en trop). Utilisée par la création **et** la modification |
 | `checkCountryAndTaxIds(request)` | **Règles métier** : le pays existe ; un même type d'identifiant fiscal n'apparaît **qu'une fois** (`The same tax identifier type cannot be added twice`) ; chaque identifiant fiscal appartient à ce pays (pas de BRN mauricien pour une entreprise malgache) → sinon `BusinessException` (400) |
+| `checkTaxIdsAreFree(request, country, idActuel)` | **Règle** : chaque identifiant (type + valeur) n'est pas déjà utilisé par **une autre** entreprise (`companyRepository.existsTaxIdUsedByAnotherCompany`). Valeur comparée **sans espaces et en majuscules** ; `idActuel` = `null` en création, l'id de l'entreprise en modification (elle n'est pas comptée). Erreur 400 **sur le champ** : `new BusinessException("taxId_3", "This NIF is already used by another company.")` |
+| `taxIdTypeCode(country, typeId)` | Code du type (NIF, STAT, BRN, SIREN…) lu dans le pays, pour le message : aucun code écrit en dur |
 | `checkEmailIsFree(email, idActuel)` | l'email n'est pas déjà utilisé par **une autre** entreprise, **majuscules ignorées** (`existsByEmailIgnoreCase…`) → `This email is already used by another company`. L'email est enregistré **en minuscules** |
 | `snapshot(company)` | **Photo** pour l'historique : `LinkedHashMap` champ → valeur texte (`name`, `email`, `phone`, `address`, `countryId`, `brief`, et `taxId_1`, `taxId_2`… pour chaque identifiant fiscal) |
 | `replaceTaxIds(company, requested)` | Remplace les identifiants fiscaux par ceux du formulaire (voir ci-dessous) |
+| `activeTrainers(companyId)` | Formateurs de l'entreprise (`trainerRepository.findByCompanyId`) dont le statut actuel est ACTIVE (`isTrainerActive`) |
+| `checkNoTrainerLeadsSoon(trainers, today)` | **Règle** : si `trainerService.leadsSessionSoon` pour un des formateurs → `BusinessException` (400) « This company cannot be deactivated: … ». Tous les formateurs sont vérifiés **avant** le premier retrait |
+
+### La désactivation en cascade
+```
+setActive(id, false)                                   (CompanyService)
+ ├─ activeTrainers(id)                                 formateurs ACTIFS seulement
+ ├─ checkNoTrainerLeadsSoon(...)                       400 si un formateur anime une session aujourd'hui → J+2
+ │    └─ TrainerService.leadsSessionSoon
+ ├─ pour chaque formateur : TrainerService.deactivateAndUnassign
+ │    ├─ TrainingSessionService.removeTrainer         historique de la session (trainerIds)
+ │    ├─ TrainingService.unassignTrainer              historique de la formation (même méthode que le retrait manuel)
+ │    └─ StatusHistoryService.changeTrainerStatus(INACTIVE)
+ └─ StatusHistoryService.changeCompanyStatus(INACTIVE)
+```
+- **Une seule transaction** : `removeTrainer` et `unassignTrainer` sont aussi `@Transactional` ; elles **rejoignent** la
+  transaction de `setActive` (comportement par défaut de Spring). Une erreur au milieu annule **tout**.
+- **Aujourd'hui** = `LocalDate.now()`, la même date que `SessionStatusScheduler`.
+- **Pas de dépendance circulaire** : `CompanyService` → `TrainerService` → `TrainingService` / `TrainingSessionService` ;
+  aucun ne remonte vers le précédent (`TrainerService` lit l'entreprise avec `CompanyRepository`, pas `CompanyService`).
+- **La règle des 2 jours est écrite une seule fois** (`TrainerService.isBlocking`) : elle sert à l'impact, à la
+  désactivation de l'entreprise et à celle d'un formateur seul. Délai : `lms.trainers.deactivation-notice-days`.
+- `TrainingSessionService.removeTrainer(sessionId, trainerId)` (nouvelle) : seulement sur une session PLANNED ; photo
+  avant / après avec la même `snapshot()` que la modification d'une session.
+- Sessions COMPLETED et CANCELLED : jamais lues pour la cascade, elles gardent leurs formateurs.
+- La réactivation (`setActive(id, true)`) ne touche pas aux formateurs. Et un formateur externe ne peut être réactivé
+  qu'**après** son entreprise (règle de `TrainerService`).
+
+### Un identifiant fiscal = une seule entreprise (V10)
+Deux protections, avec **la même règle** de comparaison :
+- **Java** (`checkTaxIdsAreFree`) : message clair, rangé sous le champ du formulaire.
+  `BusinessException` a un 2ᵉ constructeur `(field, message)` ; `GlobalExceptionHandler` met alors le message
+  dans `fieldErrors` (`{ "taxId_3": "This NIF is already used by another company." }`). Le nom `taxId_<id du type>`
+  est le même que dans l'historique. Sans champ, la réponse ne change pas.
+- **Base** (`V10__company_tax_id_value_unique.sql`) :
+  ```sql
+  CREATE UNIQUE INDEX uq_company_tax_id_type_value
+      ON company_tax_id (tax_id_type_id, UPPER(REPLACE(value, ' ', '')));
+  ```
+  Un index sur une **expression** : la base compare elle aussi sans espaces et en majuscules. Les valeurs
+  restent enregistrées telles qu'elles ont été saisies.
+- La contrainte de V1 (`uq_company_tax_id`, `company_id + tax_id_type_id`) reste : une entreprise n'a qu'un NIF.
 
 ### `replaceTaxIds` et `flush()`
 ```java
@@ -239,3 +287,21 @@ Le controller ne contient **aucune logique** : il délègue tout au service.
 **Pourquoi une vue pour la liste et la table pour le détail ?** La liste a besoin de données calculées (nom du pays, nombre de formateurs) ; le détail a besoin de l'entreprise complète avec ses identifiants fiscaux.
 
 **Pourquoi `flush()` ?** Pour forcer la suppression des anciens identifiants avant l'ajout des nouveaux, à cause de la contrainte d'unicité.
+
+**Pourquoi vérifier les doublons d'identifiant fiscal en Java ET dans la base ?** Le Java donne un message clair sous le bon champ. La base est la dernière sécurité : même si deux enregistrements arrivent en même temps, ou si une donnée est insérée sans passer par l'application, le doublon est impossible.
+
+**Pourquoi un index sur `UPPER(REPLACE(value, ' ', ''))` et pas une contrainte simple ?** Une contrainte simple comparerait la valeur exacte : « 3001 234 567 » et « 3001234567 » seraient acceptés tous les deux. L'index applique la même règle que le Java.
+
+**En modification, pourquoi l'entreprise peut-elle garder son NIF ?** La recherche exclut l'entreprise modifiée (`t.company.id <> :companyId`) : on ne cherche que chez les **autres** entreprises.
+
+**Que devient un formateur quand son entreprise est désactivée ?** Il est désactivé aussi, retiré de ses formations et de ses sessions planifiées à venir. Chaque retrait a son historique, comme un retrait fait à la main.
+
+**Pourquoi bloquer si une session a lieu dans les 2 jours ?** On ne laisse pas une session imminente sans formateur : l'admin doit d'abord le remplacer. Au-delà, la session apparaît dans « Sessions without a trainer » du dashboard, et il reste le temps d'en trouver un autre. Le délai est un réglage (`application.yaml`), pas une valeur écrite dans le code.
+
+**Que se passe-t-il si une erreur survient au milieu de la cascade ?** Tout est dans une seule transaction : rien n'est enregistré, ni l'entreprise, ni les formateurs, ni les retraits.
+
+**Le frontend affiche déjà le blocage : pourquoi le backend le revérifie ?** On ne fait jamais confiance au navigateur : une session peut être créée entre l'ouverture de la fenêtre et le clic, ou l'API peut être appelée directement.
+
+**Pourquoi la réactivation ne réactive-t-elle pas les formateurs ?** Certains formateurs pouvaient être inactifs pour une autre raison : l'admin choisit lesquels réactiver. Les retraits des formations et des sessions ne sont pas annulés non plus.
+
+**Pourquoi les sessions terminées et annulées gardent-elles leurs formateurs ?** C'est l'historique : on doit toujours savoir qui a animé une session passée.

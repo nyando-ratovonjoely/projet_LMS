@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getCompany, createCompany, updateCompany } from '../../services/companyService'
 import { getCountries } from '../../services/referenceService'
@@ -42,6 +43,7 @@ onMounted(async () => {
     } else {
       const mauritius = countries.value.find(c => c.abbreviation === 'MU')
       form.value.countryId = mauritius ? mauritius.id : countries.value[0]?.id
+      fillDemoCompany()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -71,6 +73,29 @@ const fillForm = (company) => {
     countryId: company.countryId,
     address: company.address || '',
     brief: company.brief || '',
+    taxValues
+  }
+}
+
+// PRÉSENTATION : pré-remplit le formulaire de création avec une entreprise de démonstration.
+// Les identifiants fiscaux sont retrouvés par leur code (NIF, STAT) : aucun id écrit en dur.
+const fillDemoCompany = () => {
+  const madagascar = countries.value.find(c => c.abbreviation === 'MG')
+  if (!madagascar) return
+
+  const taxValues = {}
+  for (const type of madagascar.taxIdTypes) {
+    if (type.code === 'NIF') taxValues[type.id] = '9007890123'
+    if (type.code === 'STAT') taxValues[type.id] = '62011112021007890'
+  }
+
+  form.value = {
+    name: 'Mahajanga Tech Partners SARL',
+    email: 'contact@mahajanga-tech.mg',
+    phoneNumber: '20 62 245 18',   // l'indicatif +261 est ajouté à l'enregistrement
+    countryId: madagascar.id,
+    address: 'Rue Flacourt, Mahajanga',
+    brief: 'Salesforce automation and CRM training partner in the north-west of Madagascar.',
     taxValues
   }
 }
@@ -113,6 +138,7 @@ const handleSubmit = async () => {
     } else {
       await createCompany(buildRequest())
     }
+    showToast('Company saved.')
     router.push('/companies')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -126,7 +152,8 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -149,10 +176,11 @@ const handleSubmit = async () => {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Back to Companies
       </RouterLink>
+      </div>
     </header>
 
     <!-- Form Content -->
-    <main class="p-6 sm:p-10 max-w-3xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -181,10 +209,12 @@ const handleSubmit = async () => {
           </div>
 
           <!-- Identifiants fiscaux : générés selon le pays choisi (ex : NIF + STAT pour Madagascar) -->
-          <div v-if="currentTaxIdTypes.length > 0" class="grid grid-cols-2 gap-3">
+          <div v-if="currentTaxIdTypes.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div v-for="type in currentTaxIdTypes" :key="type.id">
               <label class="block text-[10px] font-bold text-ink/60 uppercase mb-1">{{ type.code }}</label>
               <input v-model="form.taxValues[type.id]" type="text" :placeholder="type.label" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <!-- Erreur du backend sur ce champ (ex : identifiant déjà utilisé par une autre entreprise) -->
+              <p v-if="fieldErrors['taxId_' + type.id]" class="text-[11px] text-coral mt-1">{{ fieldErrors['taxId_' + type.id] }}</p>
             </div>
           </div>
 
@@ -223,7 +253,7 @@ const handleSubmit = async () => {
             :disabled="saving"
             class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
           >
-            {{ saving ? 'Saving...' : (isEditMode ? 'Update Company' : 'Create Company') }}
+            {{ saving ? 'Saving...' : 'Save' }}
           </button>
         </div>
       </form>

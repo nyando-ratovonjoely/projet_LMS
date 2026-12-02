@@ -1,5 +1,6 @@
 package com.spoonconsulting.lms.controller;
 
+import com.spoonconsulting.lms.dto.company.CompanyDeactivationImpactDto;
 import com.spoonconsulting.lms.dto.company.CompanyDetailDto;
 import com.spoonconsulting.lms.dto.company.CompanyListDto;
 import com.spoonconsulting.lms.dto.company.CompanyRequest;
@@ -54,7 +55,13 @@ public class CompanyController {
         return companyService.update(id, request);
     }
 
-    // PATCH /api/companies/5/deactivate → désactiver l'entreprise 5
+    // GET /api/companies/5/deactivation-impact → conséquences de la désactivation (fenêtre d'alerte)
+    @GetMapping("/{id}/deactivation-impact")
+    public CompanyDeactivationImpactDto getDeactivationImpact(@PathVariable Long id) {
+        return companyService.getDeactivationImpact(id);
+    }
+
+    // PATCH /api/companies/5/deactivate → désactiver l'entreprise 5 (et ses formateurs actifs)
     @PatchMapping("/{id}/deactivate")
     public CompanyDetailDto deactivate(@PathVariable Long id) {
         return companyService.setActive(id, false);

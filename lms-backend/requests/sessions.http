@@ -193,6 +193,38 @@ Content-Type: application/json
   "meetingLink": "https://teams.microsoft.com/l/meetup-join/abc"
 }
 
+### 2.9 Salle déjà réservée (400 : « The room ... is already booked ... »)
+### mêmes dates et même salle que la session de la requête 1 (créée juste avant)
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-11",
+  "endDate": "2026-11-12",
+  "deliveryModeId": {{faceToFaceModeId}},
+  "maxParticipants": 10,
+  "countryId": {{countryMU}},
+  "roomId": {{roomMU}},
+  "trainerIds": []
+}
+
+### 2.10 Formateur déjà pris (400 : « The trainer ... already leads a session ... »)
+### session virtuelle, mais même formateur et dates qui chevauchent la requête 1
+POST {{baseUrl}}/sessions
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "trainingId": {{trainingId}},
+  "startDate": "2026-11-11",
+  "endDate": "2026-11-11",
+  "deliveryModeId": {{virtualModeId}},
+  "meetingLink": "https://teams.microsoft.com/l/meetup-join/xyz",
+  "trainerIds": [{{trainerId}}]
+}
+
 ### 2.8 Formateur inexistant (400)
 POST {{baseUrl}}/sessions
 Cookie: JSESSIONID={{session}}
@@ -363,15 +395,20 @@ Content-Type: application/json
 }
 
 ### 6.5 Replanifier une deuxième fois (200)
+### (400 « Cannot replan: the start date of this session has already passed » si la date de début de la session est avant aujourd'hui)
 PATCH {{baseUrl}}/sessions/{{sessionId}}/replan
 Cookie: JSESSIONID={{session}}
 
-### EXPORT. Fichier Excel des sessions à venir (200)
+### EXPORT. Fichier Excel des sessions demandées (200)
 # REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
 # on vérifie ici seulement le statut 200 et les en-têtes Content-Type / Content-Disposition.
 # Le vrai test se fait dans le navigateur (Session List → Export to Excel).
-GET {{baseUrl}}/sessions/export
+# Corps : les ids des sessions affichées dans la liste, dans l'ordre voulu (un id inconnu est ignoré)
+POST {{baseUrl}}/sessions/export
 Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+[3, 1, 2]
 
 
 ###############################################################
@@ -388,4 +425,13 @@ Cookie: JSESSIONID={{session}}
 
 ### AUTO. Statut de la session après le redémarrage
 GET {{baseUrl}}/sessions/{{sessionId}}
+Cookie: JSESSIONID={{session}}
+
+
+### TIMELINE. Historique simple de la session (Created, Started, Cancelled...)
+GET {{baseUrl}}/history/TRAINING_SESSION/{{sessionId}}/timeline
+Cookie: JSESSIONID={{session}}
+
+### TIMELINE-400. Élément non pris en charge (400 : History timeline is not available for this element)
+GET {{baseUrl}}/history/QUIZ/1/timeline
 Cookie: JSESSIONID={{session}}

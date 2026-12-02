@@ -132,7 +132,7 @@ Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
 | Deux changements au même instant | la vue `v_session_current_status` trie par `changed_at DESC, id DESC` : le dernier enregistré (COMPLETED) est bien le statut actuel ; aucune migration nécessaire |
 | La date est passée en paramètre | les règles se testent avec une date fixe, sans attendre minuit |
 | Fuseau horaire | `LocalDate.now()` et le cron utilisent l'heure du serveur ; en production : `zone = "Indian/Mauritius"` |
-| Conséquences | une session en cours n'est plus modifiable (règle existante) ; une session replanifiée aux dates passées change de statut au prochain passage : modifier ses dates juste après la replanification |
+| Conséquences | une session en cours n'est plus modifiable (règle existante) ; une session dont le début est déjà passé n'est **pas replanifiable** (règle 13 bis) : elle ne peut donc pas repartir directement en cours ou terminée |
 
 **Tests unitaires** (dans `TrainingSessionServiceTest`, date fixe du 10/11/2026) : IN_PROGRESS terminée la veille → COMPLETED ; terminée aujourd'hui → aucun changement ; PLANNED qui commence aujourd'hui → IN_PROGRESS ; PLANNED aux dates passées → IN_PROGRESS puis COMPLETED (`InOrder`) ; PLANNED future → aucun changement ; nombre de changements juste.
 
@@ -158,9 +158,14 @@ Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
 | 11 | Annulation | impossible si **COMPLETED** ou déjà **CANCELLED** | « A completed session cannot be cancelled », « This session is already cancelled » |
 | 12 | Replanification | seulement une session **CANCELLED** | « Only a cancelled session can be replanned » |
 | 13 | Replanification | sa formation doit être **encore publiée** | « Cannot replan: the training of this session is no longer published » |
-| 14 | Création, modification | date de début **pas dans le passé** (pas à la replanification : on replanifie, puis on modifie les dates) | « The start date cannot be in the past » |
+| 13 bis | Replanification | sa **date de début n'est pas déjà passée** (aujourd'hui accepté) ; les dates ne sont pas modifiées : l'admin crée une nouvelle session | « Cannot replan: the start date of this session has already passed. Create a new session instead » |
+| 14 | Création, modification | date de début **pas dans le passé** (pour la replanification, voir la règle 13 bis) | « The start date cannot be in the past » |
 | 15 | Création, modification | un formateur **une seule fois** par session | « The same trainer cannot be added twice to a session » |
 | 16 | Création, modification | le **mode** doit exister | « Invalid delivery mode (id n) » |
+| 17 | Création, modification, replanification | la **salle** n'est pas déjà réservée sur des dates qui se chevauchent (sessions **annulées** ignorées, la session elle-même aussi) | « The room \"X\" is already booked from … to … (session \"…\") » |
+| 18 | Création, modification, replanification | un **formateur** n'anime pas deux sessions qui se chevauchent (mêmes exceptions) | « The trainer X Y already leads a session from … to … (session \"…\") » |
+
+**Chevauchement** (`isOverlapping`) : deux périodes se chevauchent si chacune commence au plus tard le dernier jour de l'autre (`début ≤ autreFin` et `fin ≥ autreDébut`). Une session du 5 au 6 et une autre du 7 au 8 ne se gênent pas ; du 5 au 6 et du 6 au 7, si. Les sessions de la salle sont lues dans la vue `v_session_list` (`findByRoomId`), celles d'un formateur par `findIdsByTrainerId` puis la vue (statut actuel).
 
 **Hybride = présentiel + en ligne** : il demande à la fois un lieu et un lien (`isInPerson`, `isOnline`).
 
@@ -177,7 +182,7 @@ Une session qui se termine **aujourd'hui** reste IN_PROGRESS jusqu'au lendemain.
 | `create(request)` | oui | `checkTraining` · `checkDates` · `checkMaxParticipants` · `checkVenueAndLink` · `checkTrainers` · `copyFields` · `save` · statut **PLANNED** · `logCreate` |
 | `update(id, request)` | oui | trouver (404) · PLANNED ? · même formation ? · mêmes règles · photo avant · `copyFields` · `save` · `logUpdate` |
 | `cancel(id, reason)` | oui | trouver (404) · ni COMPLETED ni CANCELLED · ligne **CANCELLED** avec le motif |
-| `replan(id)` | oui | trouver (404) · CANCELLED ? · formation publiée ? · ligne **PLANNED** |
+| `replan(id)` | oui | trouver (404) · CANCELLED ? · formation publiée ? · `checkStartDateNotPassed` · salle et formateurs libres (règles 17 et 18) · ligne **PLANNED** |
 
 ### Méthodes privées
 
@@ -209,7 +214,7 @@ Une seule requête fournit tout ce que la liste affiche, y compris le contenu d�
 
 ---
 
-**Export Excel des sessions à venir :** `GET /api/sessions/export` (`SessionExportService`), voir l'**étape 15**.
+**Export Excel des sessions :** `POST /api/sessions/export` avec les ids des sessions affichées (`SessionExportService`), voir l'**étape 15**.
 
 ---
 
@@ -239,6 +244,12 @@ ORDER BY h.changed_at;
 ---
 
 ## 9.10 Questions possibles du jury
+
+**Pourquoi vérifier aussi la salle et les formateurs à la replanification ?** Pendant que la session était annulée, sa salle ou son formateur ont pu être donnés à une autre session : la remettre en PLANNED créerait une double réservation.
+
+**Pourquoi les sessions terminées comptent-elles ?** La règle exclut seulement les sessions annulées, qui n'ont pas eu lieu. Une session terminée ne peut de toute façon pas chevaucher une nouvelle session, dont la date de début n'est jamais passée.
+
+**Pourquoi refuser de replanifier une session dont le début est passé ?** Elle repasserait en PLANNED avec des dates passées, et la tâche de nuit la ferait aussitôt passer en cours, voire terminée, sans qu'elle ait eu lieu. On ne change pas ses dates à la place de l'admin : la session annulée reste dans l'historique, et on en crée une nouvelle.
 
 **Comment les sessions passent-elles en cours puis terminées ?** Automatiquement : une tâche planifiée applique les règles chaque nuit et au démarrage. Chaque changement est tracé, avec le commentaire « Automatic update (dates) ».
 

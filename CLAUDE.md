@@ -36,6 +36,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - Pas de fichier utilitaire partagé, pas de store.
 - `api.js` : `withCredentials: true` (cookie de session) + intercepteur 401 → `/login`.
 - `authService.js` garde l'admin connecté dans un simple `ref`.
+- **Pagination dans le navigateur** (5 listes) : `components/Pagination.vue` + `pagedXxx = filteredXxx.slice(...)` ;
+  10 lignes (9 cartes pour le catalogue). KPI et exports utilisent toujours **toute la liste filtrée**. Backend non paginé.
 
 ## Configuration et secrets
 - `application.yaml` (sur Git) : tous les réglages, avec des **valeurs vides** pour les secrets.
@@ -98,7 +100,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - 2 questions par heure de **durée réelle des leçons** (minimum 5) ; 1,5 min par question.
 - 4 réponses, une seule correcte (`correctIndex`) ; réponse de l'IA **vérifiée** avant enregistrement.
 - GENERATED : corrigeable ; VALIDATED : définitif. Les deux historiques sont tenus.
-- Gemini : modèle dans la configuration, 3 essais en cas de surcharge (503), JSON imposé (`responseSchema`).
+- Gemini : modèle dans la configuration, température, essais (3) et attente en cas de surcharge (503) dans la configuration, JSON imposé (`responseSchema`).
 - L'IA reçoit aussi les **PDF importés** de la formation (10 Mo max au total).
 
 ### Import des PDF (docs étape 12)
@@ -114,10 +116,17 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - Tests manuels en **fenêtre de navigation privée** ; toujours `localhost` (jamais `127.0.0.1`).
 
 ### Exports (docs étape 15)
-- `GET /api/trainers/export` (Excel, tous les formateurs, vue `v_trainer_list`) ;
-  `GET /api/trainings/{id}/export/pdf` (fiche PDF) ; `GET /api/sessions/export` (Excel, PLANNED + IN_PROGRESS
-  dont la date de fin ≥ aujourd'hui, vue `v_session_list`). Vues non modifiées ; les exports ne suivent pas les filtres.
+- `POST /api/trainers/export` et `POST /api/sessions/export` (Excel) : le corps contient les **ids des lignes
+  affichées** (filtres appliqués), le fichier respecte leur ordre ; `GET /api/trainings/{id}/export/pdf` (fiche PDF).
+  Vues non modifiées.
 - Frontend : `responseType: 'blob'` + lien `<a download>` temporaire ; nom du fichier construit côté frontend.
+
+### Historique simple (docs étape 16)
+- `GET /api/history/{entity}/{id}/timeline` (TRAINING, TRAINING_SESSION, LEARNING_PATH, COMPANY, TRAINER) : `HistoryTimelineService`
+  fusionne le contenu (regroupé par action : Created / Updated + noms des champs) et les statuts (premier statut ignoré,
+  « Draft → Published », motif d'annulation, « System » pour l'automatique). Composant `HistoryTimeline.vue`.
+  Statuts lus **uniquement** via `StatusHistoryService` (`get…StatusHistory`). Entreprises et formateurs : `HistoryTable`
+  + « Status changes » au-dessus (`HistoryTimeline` avec `statusOnly`). Pas d'historique affiché pour le quiz.
 
 ### Formateurs internes (docs étape 14)
 - Employés = Users Salesforce **actifs** avec un `EmployeeNumber`, lus par `SalesforceClient`
@@ -132,13 +141,14 @@ catalogue, modification, publication, archivage, duplication, détail, affectati
 **PDF importés et aperçu**), learning paths (création, liste, **modification**, publication,
 archivage), sessions (création, liste, modification, annulation, replanification), dashboard,
 **quiz IA** (fausse IA + Gemini, à partir des PDF), **connexion de l'admin avec Salesforce**,
-`admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions à venir en Excel).
+`admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions en Excel ; les exports Excel suivent les filtres), **onglet Sessions** de la page détail.
 
 Fait aussi : **statuts automatiques des sessions** (`SessionStatusScheduler`, chaque nuit et au démarrage),
 **fiche détaillée d'un formateur** (`GET /api/trainers/{id}/profile`, page `/trainers/:id`).
 
-Reste à faire : onglet Sessions de la page détail d'une formation (EF-3.6), historique des actions (EF-6.2),
-finalisation (données de démo, tests, revue, vidéo).
+Fait aussi : **historique simple** des formations, sessions et learning paths (EF-6.2).
+
+Reste à faire : finalisation (données de démo, tests, revue, vidéo).
 
 ## Conventions de code
 - Commentaires en français, méthodes courtes, boucles `for` simples (éviter les streams complexes).
@@ -164,4 +174,4 @@ Lire le document de l'étape concernée avant de modifier un module (`NN_backend
 - 01 initialisation · 02 entreprises · 03 formateurs · 04 création d'une formation
 - 05 catalogue des formations · 06 détail d'une formation · 07 **historique des statuts** (V4)
 - 08 learning paths · 09 sessions · 10 dashboard
-- 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports
+- 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports · 16 historique simple

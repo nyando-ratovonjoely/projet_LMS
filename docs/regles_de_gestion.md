@@ -20,8 +20,21 @@
 2. L'email d'une entreprise est **unique**.
 3. Les identifiants fiscaux dépendent du **pays** de l'entreprise (ex : NIF et STAT à Madagascar, BRN et TAN à Maurice).
 4. Un même type d'identifiant fiscal ne peut être saisi **qu'une seule fois** par entreprise.
+   Un même identifiant fiscal (**même type et même valeur**) n'appartient qu'à **une seule entreprise** :
+   la valeur est comparée sans espaces et sans tenir compte des majuscules (« 3001 234 567 » = « 3001234567 »).
+   Message affiché sous le champ : « This NIF is already used by another company. »
+   En modification, l'entreprise peut garder son propre identifiant. La base le garantit aussi (index unique, V10).
 5. Une nouvelle entreprise est **active**.
-6. Une entreprise peut être désactivée ou réactivée à tout moment.
+6. Une entreprise peut être réactivée à tout moment ; sa **réactivation ne réactive pas** ses formateurs.
+7. **Désactiver une entreprise désactive aussi tous ses formateurs actifs**, en une seule opération (tout ou rien).
+8. La désactivation est **refusée** si un formateur actif de l'entreprise anime une session **planifiée ou en cours**
+   qui a lieu **aujourd'hui ou dans les 2 jours suivants** (début ≤ aujourd'hui + 2 et fin ≥ aujourd'hui).
+   Il faut d'abord le remplacer sur ces sessions. Le délai (2 jours) est réglé dans `application.yaml`
+   (`lms.trainers.deactivation-notice-days`).
+9. Sinon, chaque formateur actif est **retiré de ses sessions planifiées à venir** (après ce délai) et de **toutes
+   ses formations**, puis passe **INACTIVE**. Les sessions terminées et annulées gardent leurs formateurs.
+   Les formateurs déjà inactifs ne sont pas touchés.
+10. Avant de désactiver, l'admin voit les conséquences (formateurs, formations, sessions) dans une fenêtre d'alerte.
 
 ---
 
@@ -41,8 +54,12 @@
 3. Un formateur **externe** doit être rattaché à une entreprise.
 4. Cette entreprise doit être **active** (sauf si c'est déjà son entreprise actuelle).
 5. Un nouveau formateur est **actif**.
-6. Un formateur peut être désactivé ou réactivé à tout moment.
-7. Un formateur désactivé reste affecté aux formations et sessions où il était déjà, mais ne peut plus être affecté à de nouvelles.
+6. La désactivation d'un formateur est **refusée** s'il anime une session **planifiée ou en cours** qui a lieu
+   **aujourd'hui ou dans les 2 jours suivants** (même règle que pour une entreprise) : il faut d'abord le remplacer.
+7. Sinon, il est **retiré de ses sessions planifiées à venir** et de **toutes ses formations**, puis passe INACTIVE.
+   Les sessions terminées et annulées gardent leurs formateurs. Un formateur inactif ne peut plus être affecté.
+8. Un formateur **externe** ne peut être **réactivé** que si son entreprise est **active** (« reactivate it first »).
+   Un formateur interne (sans entreprise) peut toujours être réactivé. La réactivation ne le réaffecte à rien.
 
 ---
 
@@ -114,6 +131,7 @@
 6. En **présentiel** ou en **hybride** : le pays et la salle sont obligatoires, la salle doit être **dans ce pays**, et les places ne dépassent pas sa **capacité**.
 7. En **virtuel** ou en **hybride** : le lien de réunion est obligatoire.
 8. Chaque formateur doit être **actif**, et ne peut être ajouté **qu'une fois** à la session.
+   Un formateur ne peut pas **animer deux sessions aux mêmes dates**, et une **salle** ne peut pas être **réservée deux fois** aux mêmes dates (les sessions **annulées** ne comptent pas ; une session qui finit la veille ne gêne pas).
 9. Une nouvelle session est **planifiée (PLANNED)**.
 10. Seule une session **planifiée** peut être modifiée.
 11. La formation d'une session **ne peut pas être changée**.
@@ -123,13 +141,15 @@
 13. Une session **terminée** ou **déjà annulée** ne peut pas être annulée.
 14. Seule une session **annulée** peut être replanifiée.
 15. Une session ne peut être replanifiée que si sa formation est **encore publiée**.
-16. Une session peut être annulée et replanifiée **autant de fois que nécessaire** ; chaque motif est conservé.
+16. Une session dont la **date de début est déjà passée** ne peut pas être replanifiée (ses dates ne sont pas changées) : l'admin crée une **nouvelle session**.
+    Elle n'est pas replanifiée non plus si sa **salle** ou l'un de ses **formateurs** a été pris entre-temps par une autre session aux mêmes dates.
+17. Une session peut être annulée et replanifiée **autant de fois que nécessaire** ; chaque motif est conservé.
 
 ### Statuts automatiques
-17. Une session **planifiée** passe **en cours** dès que sa date de début est arrivée.
-18. Une session **en cours** passe **terminée** le lendemain de sa date de fin.
-19. Une session **annulée** ou **terminée** ne change jamais de statut automatiquement.
-20. Ces changements sont faits par le **système** (chaque nuit et au démarrage), et tracés dans l'historique des statuts.
+18. Une session **planifiée** passe **en cours** dès que sa date de début est arrivée.
+19. Une session **en cours** passe **terminée** le lendemain de sa date de fin.
+20. Une session **annulée** ou **terminée** ne change jamais de statut automatiquement.
+21. Ces changements sont faits par le **système** (chaque nuit et au démarrage), et tracés dans l'historique des statuts.
 
 ---
 
@@ -143,10 +163,10 @@
 
 ---
 
-## Quiz IA
+## Quiz
 
-1. Une formation a **un seul quiz**, généré **une seule fois** (pas de régénération).
-2. La formation doit avoir **au moins une leçon**, et ne pas être **archivée**.
+1. Une formation a **un seul quiz**, créé **une seule fois** : **généré par l'IA** ou **créé à la main** (pas de régénération).
+2. La formation doit avoir **au moins une leçon**, et ne pas être **archivée** (dans les deux cas).
 3. **Nombre de questions** = 2 par heure de durée réelle des leçons (somme des minutes), **au moins 5**.
 4. **Durée du quiz** = 1,5 minute par question, arrondie au-dessus.
 5. Chaque question a **4 réponses**, dont **exactement une** correcte.
@@ -155,14 +175,31 @@
 8. Tant qu'il n'est pas validé (**GENERATED**), l'admin peut corriger le quiz, sans changer le nombre de questions.
 9. Un quiz **validé** (**VALIDATED**) est **définitif** : il ne peut plus être modifié.
 10. La version proposée par l'IA et chaque correction de l'admin sont conservées dans l'**historique**.
+11. **Création manuelle** (« Create manually ») : sans l'IA (utile si Spoon a déjà un quiz, ou si l'IA est indisponible).
+    Même nombre de questions et même durée que la génération ; chaque question a **4 réponses vides** et **aucune
+    bonne réponse**. L'admin les remplit ensuite dans la même page de relecture.
+12. Un quiz (créé à la main ou par l'IA) peut être **enregistré incomplet** et repris plus tard : seuls le nombre de
+    questions et les 4 réponses par question sont imposés.
+13. La **validation** est refusée tant qu'une question n'a pas d'**énoncé**, **4 réponses remplies** et **une bonne réponse**.
+14. L'**origine** du quiz est tracée dans l'historique des statuts (ligne GENERATED, avec l'admin et la date) :
+    « Generated by AI » ou « Created manually ». Les deux restent au statut GENERATED, puis VALIDATED.
+
+---
+
+## Historique
+
+1. Chaque création, modification et changement de statut est enregistré, avec la **date** et l'**admin** (ou « System » pour un changement automatique de session).
+2. Pour les formations, sessions et learning paths, l'historique affiche **une ligne par action** : la nature de l'action et, pour une modification, **les champs modifiés** (sans les valeurs, qui restent enregistrées en base).
+3. Le statut posé à la création n'apparaît pas séparément : la ligne « Created » le représente.
+4. Pour les entreprises et les formateurs, chaque **désactivation** et **réactivation** est visible (date, admin), au-dessus du détail des modifications.
 
 ---
 
 ## Exports
 
-1. L'export des **formateurs** contient **tous** les formateurs (internes et externes, actifs et inactifs), triés par nom ; un interne a « Spoon Consulting » comme entreprise.
-2. L'export des **sessions à venir** contient les sessions **planifiées ou en cours** dont la **date de fin n'est pas passée**, triées par date de début.
-3. Les exports **ne suivent pas les filtres** de la page.
+1. Les exports Excel (**formateurs**, **sessions**) contiennent **exactement les lignes affichées** dans la liste, **filtres appliqués**, dans le même ordre.
+2. Un formateur interne a « Spoon Consulting » comme entreprise dans l'export.
+3. Il n'y a rien à exporter quand la liste affichée est vide.
 4. La **fiche PDF** d'une formation reprend toutes ses informations, sa structure, ses formateurs et l'état de son quiz (sans les questions).
 5. Les exports sont réservés aux **admins connectés**.
 

@@ -37,6 +37,13 @@ public class QuizController {
         quizService.generate(trainingId);
     }
 
+    // POST .../manual → créer le quiz à la main, sans l'IA (questions vides, à remplir dans la page de relecture)
+    @PostMapping("/manual")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void createManually(@PathVariable Long trainingId) {
+        quizService.createManually(trainingId);
+    }
+
     // PUT → corrections de l'admin (quiz non validé)
     @PutMapping
     public void update(@PathVariable Long trainingId, @Valid @RequestBody QuizUpdateRequest request) {

@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import {
   getTrainer, createExternalTrainer, updateExternalTrainer,
@@ -111,6 +112,7 @@ onMounted(async () => {
     } else {
       const mauritius = countries.value.find(c => c.abbreviation === 'MU')
       form.value.countryId = mauritius ? mauritius.id : countries.value[0]?.id
+      fillDemoTrainer()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -137,6 +139,22 @@ const fillForm = (trainer) => {
     specialty: trainer.specialty
   }
   currentCompanyId.value = trainer.companyId
+}
+
+// PRÉSENTATION : pré-remplit le formulaire du formateur externe avec un formateur de démonstration.
+// Le pays est retrouvé par son code (aucun id écrit en dur) ; l'entreprise est choisie à la main.
+const fillDemoTrainer = () => {
+  const madagascar = countries.value.find(c => c.abbreviation === 'MG')
+
+  form.value = {
+    firstName: 'Jean',
+    lastName: 'Randria',
+    email: 'jean.randria@mahajanga-tech.mg',
+    phoneNumber: '34 56 789 01',   // l'indicatif +261 est ajouté à l'enregistrement
+    countryId: madagascar ? madagascar.id : form.value.countryId,
+    companyId: null,   // choisie à la main pendant la démo
+    specialty: 'Salesforce Flow & Automation'
+  }
 }
 
 // ----- Enregistrement -----
@@ -177,6 +195,7 @@ const handleSubmit = async () => {
     } else {
       await createExternalTrainer(buildRequest())
     }
+    showToast('Trainer saved.')
     router.push('/trainers')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -190,7 +209,8 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -213,10 +233,11 @@ const handleSubmit = async () => {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Back to Directory
       </RouterLink>
+      </div>
     </header>
 
     <!-- Form Content -->
-    <main class="p-6 sm:p-10 max-w-4xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -299,12 +320,12 @@ const handleSubmit = async () => {
                 class="w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer"
               >
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-primary-dark truncate">
+                  <p class="text-xs font-semibold text-primary-dark truncate" :title="`${emp.firstName} ${emp.lastName} · ${emp.employeeNumber}`">
                     {{ emp.firstName }} {{ emp.lastName }}
                     <span class="text-ink/40 font-medium">· {{ emp.employeeNumber }}</span>
                   </p>
-                  <p class="text-[11px] text-ink/60 truncate">{{ emp.title || '—' }} · {{ emp.department || '—' }}</p>
-                  <p class="text-[10px] text-ink/50 truncate">{{ emp.email || 'No email' }}</p>
+                  <p class="text-[11px] text-ink/60 truncate" :title="`${emp.title || '—'} · ${emp.department || '—'}`">{{ emp.title || '—' }} · {{ emp.department || '—' }}</p>
+                  <p class="text-[10px] text-ink/50 truncate" :title="emp.email || 'No email'">{{ emp.email || 'No email' }}</p>
                 </div>
                 <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold flex-shrink-0">
                   {{ emp.country || '—' }}
@@ -446,7 +467,7 @@ const handleSubmit = async () => {
             :disabled="saving || (trainerType === 'INTERNAL' && !isEditMode && !selectedEmployee)"
             class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {{ saving ? 'Saving...' : (isEditMode ? 'Update Trainer' : 'Save & Register Trainer') }}
+            {{ saving ? 'Saving...' : 'Save' }}
           </button>
         </div>
 

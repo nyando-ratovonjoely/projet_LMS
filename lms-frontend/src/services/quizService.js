@@ -13,6 +13,11 @@ export async function generateQuiz(trainingId) {
   await api.post(`/trainings/${trainingId}/quiz/generate`)
 }
 
+// Créer le quiz à la main, sans l'IA (questions vides, une seule fois)
+export async function createManualQuiz(trainingId) {
+  await api.post(`/trainings/${trainingId}/quiz/manual`)
+}
+
 // Enregistrer les corrections de l'admin
 export async function updateQuiz(trainingId, data) {
   await api.put(`/trainings/${trainingId}/quiz`, data)

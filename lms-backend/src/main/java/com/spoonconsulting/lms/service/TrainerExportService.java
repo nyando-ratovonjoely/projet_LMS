@@ -13,6 +13,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,8 +22,12 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-// Export Excel (.xlsx) de tous les formateurs, construit avec Apache POI
+// Export Excel (.xlsx) des formateurs affichés dans la liste, construit avec Apache POI
 // (même modèle que SessionExportService)
 @Service
 @RequiredArgsConstructor
@@ -34,14 +39,19 @@ public class TrainerExportService {
             "Country", "Specialty", "Status", "Salesforce ID", "Created on"
     };
 
-    // Un formateur interne n'a pas d'entreprise partenaire : il travaille chez Spoon Consulting
-    private static final String INTERNAL_COMPANY = "Spoon Consulting";
+    // Un formateur interne n'a pas d'entreprise partenaire : il travaille chez nous
+    // (nom de l'entreprise lu dans application.yaml : lms.company-name)
+    @Value("${lms.company-name}")
+    private String internalCompany;
 
     private final TrainerListViewRepository trainerListViewRepository;
 
-    // Tous les formateurs (internes et externes, actifs et inactifs), triés par nom puis prénom
+    // Exactement les formateurs affichés dans la liste : la page envoie leurs ids (déjà filtrés
+    // et triés), on relit les lignes dans la vue et on garde l'ordre de l'écran
     @Transactional(readOnly = true)
-    public byte[] exportTrainers() {
+    public byte[] exportTrainers(List<Long> ids) {
+        List<TrainerListView> trainers = inIdsOrder(ids, trainerListViewRepository.findAllById(ids));
+
         // try-with-resources : le classeur est toujours fermé, même en cas d'erreur
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -51,7 +61,7 @@ public class TrainerExportService {
 
             writeHeader(sheet, createHeaderStyle(workbook));
             int rowIndex = 1;
-            for (TrainerListView trainer : trainerListViewRepository.findAllByOrderByLastNameAscFirstNameAsc()) {
+            for (TrainerListView trainer : trainers) {
                 writeTrainer(sheet.createRow(rowIndex), trainer, dateStyle);
                 rowIndex++;
             }
@@ -62,6 +72,22 @@ public class TrainerExportService {
         } catch (IOException e) {
             throw new IllegalStateException("Impossible de générer le fichier Excel des formateurs", e);
         }
+    }
+
+    // Remet les lignes dans l'ordre des ids reçus (findAllById ne garantit pas l'ordre) ;
+    // un id inconnu est simplement ignoré
+    private List<TrainerListView> inIdsOrder(List<Long> ids, List<TrainerListView> rows) {
+        Map<Long, TrainerListView> byId = new HashMap<>();
+        for (TrainerListView row : rows) {
+            byId.put(row.getId(), row);
+        }
+        List<TrainerListView> ordered = new ArrayList<>();
+        for (Long id : ids) {
+            if (byId.containsKey(id)) {
+                ordered.add(byId.get(id));
+            }
+        }
+        return ordered;
     }
 
     // Ligne d'en-têtes : en gras, figée en haut, avec les filtres Excel
@@ -94,7 +120,7 @@ public class TrainerExportService {
     // Entreprise affichée : celle de l'externe, ou Spoon Consulting pour un interne (comme dans la liste)
     private String companyOf(TrainerListView trainer) {
         if ("INTERNAL".equals(trainer.getTrainerTypeCode()) && trainer.getCompanyName() == null) {
-            return INTERNAL_COMPANY;
+            return internalCompany;
         }
         return textOrEmpty(trainer.getCompanyName());
     }
