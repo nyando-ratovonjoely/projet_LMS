@@ -1,5 +1,6 @@
 package com.spoonconsulting.lms.controller;
 
+import com.spoonconsulting.lms.dto.quiz.QuizCreateRequest;
 import com.spoonconsulting.lms.dto.quiz.QuizDto;
 import com.spoonconsulting.lms.dto.quiz.QuizUpdateRequest;
 import com.spoonconsulting.lms.service.QuizService;
@@ -34,17 +35,20 @@ public class QuizController {
     }
 
     // POST .../generate → générer le quiz avec l'IA (une seule fois)
+    // Corps facultatif { "numberOfQuestions": 8 } ; sans corps : le nombre calculé
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)
-    public void generate(@PathVariable Long trainingId) {
-        quizService.generate(trainingId);
+    public void generate(@PathVariable Long trainingId, @RequestBody(required = false) QuizCreateRequest request) {
+        quizService.generate(trainingId, request == null ? null : request.numberOfQuestions());
     }
 
     // POST .../manual → créer le quiz à la main, sans l'IA (questions vides, à remplir dans la page de relecture)
     @PostMapping("/manual")
     @ResponseStatus(HttpStatus.CREATED)
-    public void createManually(@PathVariable Long trainingId) {
-        quizService.createManually(trainingId);
+    // Corps facultatif { "numberOfQuestions": 8 } ; sans corps : le nombre calculé
+    public void createManually(@PathVariable Long trainingId,
+                               @RequestBody(required = false) QuizCreateRequest request) {
+        quizService.createManually(trainingId, request == null ? null : request.numberOfQuestions());
     }
 
     // POST .../import (multipart, champ "file") → importer un quiz existant depuis un fichier Excel (.xlsx)

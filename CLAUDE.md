@@ -104,14 +104,16 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 
 ### Quiz IA (docs étape 11)
 - Un quiz par formation, **généré une seule fois** ; au moins une leçon ; formation non archivée.
-- 2 questions par heure de **durée réelle des leçons** (minimum 5) ; 1,5 min par question.
+- 2 questions par heure de **durée réelle des leçons** (minimum 5) = nombre **proposé** ; l'admin peut en choisir un autre
+  avant la création (1 à 50 avec l'IA : `lms.quiz.ai-max-questions` ; 1 à 100 à la main : `lms.quiz.max-questions`) ; 1,5 min par question.
+- Relecture (quiz non validé) : ajouter / supprimer des questions (1 à 100) ; nombre et durée **recalculés par le backend**.
 - 4 réponses, une seule correcte (`correctIndex`) ; réponse de l'IA **vérifiée** avant enregistrement.
 - GENERATED : corrigeable ; VALIDATED : définitif. Les deux historiques sont tenus.
 - Gemini : modèle dans la configuration, température, essais (3) et attente en cas de surcharge (503) dans la configuration, JSON imposé (`responseSchema`).
 - L'IA reçoit aussi les **PDF importés** de la formation (10 Mo max au total).
 - **Trois modes de création** (mêmes conditions, `checkCanCreateQuiz`) : IA, à la main (« Created manually »), **import Excel**
-  (« Imported from Excel ») : `QuizExcelService` (POI), format strict à 6 colonnes, 1 à 100 questions (nombre du fichier),
-  2 Mo (`lms.quiz.import.*`), tout ou rien ; erreurs par ligne dans `ErrorResponse.details`.
+  (« Imported from Excel ») : `QuizExcelService` (POI), format strict à 6 colonnes, 1 à 100 questions (nombre du fichier,
+  `lms.quiz.max-questions`), 2 Mo (`lms.quiz.import.max-size-mb`), tout ou rien ; erreurs par ligne dans `ErrorResponse.details`.
   `POST /api/trainings/{id}/quiz/import`, modèle `GET /api/quiz/import-template` (`QuizTemplateController`).
 
 ### Import des PDF (docs étape 12)

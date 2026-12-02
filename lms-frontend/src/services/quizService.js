@@ -8,14 +8,14 @@ export async function getQuiz(trainingId) {
   return response.data
 }
 
-// Générer le quiz avec l'IA (une seule fois)
-export async function generateQuiz(trainingId) {
-  await api.post(`/trainings/${trainingId}/quiz/generate`)
+// Générer le quiz avec l'IA (une seule fois) ; numberOfQuestions facultatif (sans valeur : le nombre calculé)
+export async function generateQuiz(trainingId, numberOfQuestions = null) {
+  await api.post(`/trainings/${trainingId}/quiz/generate`, { numberOfQuestions })
 }
 
-// Créer le quiz à la main, sans l'IA (questions vides, une seule fois)
-export async function createManualQuiz(trainingId) {
-  await api.post(`/trainings/${trainingId}/quiz/manual`)
+// Créer le quiz à la main, sans l'IA (questions vides, une seule fois) ; numberOfQuestions facultatif
+export async function createManualQuiz(trainingId, numberOfQuestions = null) {
+  await api.post(`/trainings/${trainingId}/quiz/manual`, { numberOfQuestions })
 }
 
 // Importer un quiz existant depuis un fichier Excel (.xlsx, format du modèle), une seule fois

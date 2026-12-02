@@ -56,6 +56,16 @@ const statusCode = computed(() => quiz.value?.statusCode ?? '')
 const isEditable = computed(() => statusCode.value === 'GENERATED')
 const hasChanges = computed(() => JSON.stringify(questions.value) !== savedJson.value)
 
+// Nombre de questions et durée affichés : mis à jour pendant les ajouts / suppressions (quiz modifiable).
+// La durée utilise les minutes par question de la configuration (via l'API) ; le backend recalcule à l'enregistrement.
+const shownCount = computed(() => isEditable.value ? questions.value.length : quiz.value?.numberOfQuestions)
+const shownDuration = computed(() => {
+  if (!isEditable.value || !quiz.value?.minutesPerQuestion) return quiz.value?.durationMinutes
+  return Math.ceil(questions.value.length * quiz.value.minutesPerQuestion)
+})
+const canAddQuestion = computed(() => questions.value.length < (quiz.value?.maxQuestions ?? 0))
+const canRemoveQuestion = computed(() => questions.value.length > 1)
+
 const formatDate = (date) => new Date(date).toLocaleString()
 
 // Couleur du badge selon le statut
@@ -88,6 +98,19 @@ const generate = async () => {
   } finally {
     working.value = false
   }
+}
+
+// Ajouter une question vide (4 réponses vides, aucune bonne réponse) à la fin
+const addQuestion = () => {
+  if (!canAddQuestion.value) return
+  questions.value.push({ statement: '', answers: ['', '', '', ''], correctIndex: null })
+}
+
+// Supprimer une question (après confirmation) ; les numéros suivants se décalent
+const removeQuestion = (index) => {
+  if (!canRemoveQuestion.value) return
+  if (!confirm(`Delete question ${index + 1}? The change is saved with "Save".`)) return
+  questions.value.splice(index, 1)
 }
 
 // Enregistrer les corrections
@@ -179,11 +202,11 @@ const validate = async () => {
           </span>
           <div>
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Questions</p>
-            <p class="text-sm font-bold text-primary-dark">{{ quiz.numberOfQuestions }}</p>
+            <p class="text-sm font-bold text-primary-dark">{{ shownCount }}</p>
           </div>
           <div>
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Duration</p>
-            <p class="text-sm font-bold text-primary-dark">{{ quiz.durationMinutes }} min</p>
+            <p class="text-sm font-bold text-primary-dark">{{ shownDuration }} min</p>
           </div>
           <div>
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Lessons</p>
@@ -231,6 +254,16 @@ const validate = async () => {
               rows="2"
               class="flex-1 border border-mist rounded-lg p-2.5 text-xs font-semibold text-primary-dark focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:bg-cream/40"
             ></textarea>
+            <!-- Supprimer la question (quiz modifiable ; pas la dernière) -->
+            <button
+              v-if="isEditable"
+              @click="removeQuestion(qi)"
+              :disabled="!canRemoveQuestion || working"
+              title="Delete question" aria-label="Delete question"
+              class="text-coral/70 hover:text-coral p-1 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
           </div>
 
           <div class="space-y-2 pl-10">
@@ -259,6 +292,18 @@ const validate = async () => {
               <span v-if="question.correctIndex === ai" class="text-[10px] font-bold text-primary uppercase">Correct</span>
             </label>
           </div>
+        </div>
+
+        <!-- Ajouter une question vide (quiz modifiable ; maximum lu dans la configuration) -->
+        <div v-if="isEditable" class="flex justify-center">
+          <button
+            @click="addQuestion"
+            :disabled="!canAddQuestion || working"
+            :title="canAddQuestion ? 'Add an empty question at the end' : `${quiz.maxQuestions} questions maximum`"
+            class="border border-dashed border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            + Add question
+          </button>
         </div>
 
         <!-- Actions (quiz généré, non validé) -->

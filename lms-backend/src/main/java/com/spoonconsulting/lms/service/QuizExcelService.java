@@ -45,9 +45,9 @@ public class QuizExcelService {
     private final int maxSizeMb;
     private final int maxQuestions;
 
-    // Limites lues dans application.yaml (lms.quiz.import.*)
+    // Limites lues dans application.yaml (lms.quiz.import.max-size-mb et lms.quiz.max-questions)
     public QuizExcelService(@Value("${lms.quiz.import.max-size-mb}") int maxSizeMb,
-                            @Value("${lms.quiz.import.max-questions}") int maxQuestions) {
+                            @Value("${lms.quiz.max-questions}") int maxQuestions) {
         this.maxSizeMb = maxSizeMb;
         this.maxQuestions = maxQuestions;
     }

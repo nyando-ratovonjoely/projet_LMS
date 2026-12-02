@@ -63,6 +63,7 @@ class QuizServiceTest {
         ReflectionTestUtils.setField(quizService, "minQuestions", 5);
         ReflectionTestUtils.setField(quizService, "minutesPerQuestion", 1.5);
         ReflectionTestUtils.setField(quizService, "maxPdfSizeMb", 10);
+        ReflectionTestUtils.setField(quizService, "maxQuestions", 100);
     }
 
     // Une formation avec un module et une leçon de "minutes" minutes
