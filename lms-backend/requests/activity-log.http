@@ -1,0 +1,72 @@
+###############################################################
+# JOURNAL D'ACTIVITÉ (étape 18) — lecture seule
+# Connexion obligatoire : coller la valeur du cookie JSESSIONID après "@session = "
+# (navigateur → F12 → Application → Cookies → http://localhost:8080)
+# Tous les paramètres sont facultatifs ; sans période : les 7 derniers jours.
+###############################################################
+@session =
+@baseUrl = http://localhost:8080/api
+@adminId = 1
+
+### 1. Par défaut : les 7 derniers jours, page 1, 20 lignes (voir "from" et "to" dans la réponse)
+GET {{baseUrl}}/activity-log
+Cookie: JSESSIONID={{session}}
+
+### 2. Une période précise (dates incluses)
+GET {{baseUrl}}/activity-log?from=2026-11-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 3. Par admin
+GET {{baseUrl}}/activity-log?admin={{adminId}}&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 4. Seulement les passages automatiques des sessions ("System", commentaire "Automatic update (dates)")
+GET {{baseUrl}}/activity-log?admin=SYSTEM&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 5. Par type d'élément (COMPANY, TRAINER, TRAINING, LEARNING_PATH, TRAINING_SESSION, QUIZ, ADMIN)
+GET {{baseUrl}}/activity-log?entityType=TRAINING&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 6. Par type d'action : CREATED, UPDATED ou STATUS
+GET {{baseUrl}}/activity-log?action=STATUS&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 7. Recherche dans le nom de l'élément (majuscules ignorées)
+GET {{baseUrl}}/activity-log?search=flow&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 8. Filtres combinés : modifications de formations par un admin
+GET {{baseUrl}}/activity-log?admin={{adminId}}&entityType=TRAINING&action=UPDATED&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 9. Pagination : page 2, 5 lignes ("total" = nombre de lignes de tous les filtres)
+GET {{baseUrl}}/activity-log?page=2&size=5&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 10. Taille trop grande : ramenée à 100
+GET {{baseUrl}}/activity-log?size=1000&from=2026-01-01&to=2026-12-31
+Cookie: JSESSIONID={{session}}
+
+### 11. Date de début après la date de fin (400)
+GET {{baseUrl}}/activity-log?from=2026-12-10&to=2026-12-01
+Cookie: JSESSIONID={{session}}
+
+### 12. Valeurs inconnues (400) : type d'élément, type d'action, admin
+GET {{baseUrl}}/activity-log?entityType=ROOM
+Cookie: JSESSIONID={{session}}
+
+###
+GET {{baseUrl}}/activity-log?action=DELETED
+Cookie: JSESSIONID={{session}}
+
+###
+GET {{baseUrl}}/activity-log?admin=abc
+Cookie: JSESSIONID={{session}}
+
+### 13. Date mal écrite (400 : "Invalid value for parameter 'from'")
+GET {{baseUrl}}/activity-log?from=01/12/2026
+Cookie: JSESSIONID={{session}}
+
+### 14. Sans cookie (401)
+GET {{baseUrl}}/activity-log

@@ -207,6 +207,9 @@
 2. Pour les formations, sessions et learning paths, l'historique affiche **une ligne par action** : la nature de l'action et, pour une modification, **les champs modifiés** (sans les valeurs, qui restent enregistrées en base).
 3. Le statut posé à la création n'apparaît pas séparément : la ligne « Created » le représente.
 4. Pour les entreprises et les formateurs, chaque **désactivation** et **réactivation** est visible (date, admin), au-dessus du détail des modifications.
+5. Le **journal d'activité** réunit toutes les actions de tous les éléments, de la plus récente à la plus ancienne. Il est en **lecture seule**.
+6. Par défaut, le journal montre les **7 derniers jours** (aujourd'hui compris) ; la date de début ne peut pas être après la date de fin.
+7. Dans le journal, l'auteur est « **System** » seulement pour les passages automatiques des sessions ; une autre action sans auteur s'affiche « — ».
 
 ---
 

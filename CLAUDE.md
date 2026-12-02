@@ -39,6 +39,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - `authService.js` garde l'admin connecté dans un simple `ref`.
 - **Pagination dans le navigateur** (5 listes) : `components/Pagination.vue` + `pagedXxx = filteredXxx.slice(...)` ;
   10 lignes (9 cartes pour le catalogue). KPI et exports utilisent toujours **toute la liste filtrée**. Backend non paginé.
+- **Exception : le journal d'activité** (`ActivityLogView.vue`) est filtré et paginé **par le backend**
+  (`GET /api/activity-log?page=&size=`), car il grandit sans fin (docs étape 18).
 
 ## Configuration et secrets
 - `application.yaml` (sur Git) : tous les réglages, avec des **valeurs vides** pour les secrets.
@@ -56,6 +58,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
   `V7` `admin.password` facultatif (connexion par Salesforce),
   `V8` index unique sur `trainer.salesforce_employee_id`, `V9`/`V10` (unicités), `V11` administrateurs
   (`admin_role`, `admin.role_id`, `admin_status_history`, `v_admin_current_status`).
+- Vue `v_activity_log` (`R__v_activity_log.sql`) : le contenu + les 7 historiques des statuts réunis (`UNION ALL`,
+  premier statut ignoré, « Ancien → Nouveau »), avec le nom de l'élément.
 - Vues en fichiers `R__` (répétables, `CREATE OR REPLACE VIEW`) ; une nouvelle colonne de vue
   va **toujours à la fin**.
 - **Ne jamais modifier une migration `V` déjà appliquée** : toute évolution = nouveau fichier `V9…`.
@@ -161,6 +165,10 @@ Fait aussi : **historique simple** des formations, sessions et learning paths (E
 
 Fait aussi : **gestion des administrateurs** (V11, étape 17).
 
+Fait aussi : **journal d'activité global** (étape 18) : `GET /api/activity-log` (filtres admin / `SYSTEM`, type,
+action, période — 7 derniers jours par défaut —, recherche ; page et taille), page `/activity-log`. « System » seulement
+pour les passages automatiques (`AUTOMATIC_COMMENT`), « — » pour une autre ligne sans auteur.
+
 Reste à faire : finalisation (données de démo, tests, revue, vidéo).
 
 ## Conventions de code
@@ -188,4 +196,4 @@ Lire le document de l'étape concernée avant de modifier un module (`NN_backend
 - 05 catalogue des formations · 06 détail d'une formation · 07 **historique des statuts** (V4)
 - 08 learning paths · 09 sessions · 10 dashboard
 - 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports · 16 historique simple
-- 17 administrateurs
+- 17 administrateurs · 18 journal d'activité

@@ -111,6 +111,19 @@ watch(() => route.path, (path) => {
           <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Dashboard">Dashboard</span>
         </RouterLink>
 
+        <!-- Activity log (un seul lien, sans sous-menu : même style que Dashboard) -->
+        <RouterLink
+          to="/activity-log"
+          @click="$emit('close-mobile-menu')"
+          :class="route.path === '/activity-log' ? 'text-gold font-bold bg-white/5' : 'text-white/70 hover:text-white'"
+          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
+        >
+          <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/activity-log' ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Activity log">Activity log</span>
+        </RouterLink>
+
         <!-- Administrators (un seul lien, sans sous-menu : même style que Dashboard) -->
         <RouterLink
           to="/administrators"
