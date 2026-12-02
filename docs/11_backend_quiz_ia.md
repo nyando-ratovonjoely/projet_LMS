@@ -33,6 +33,7 @@ Le quiz est **rattaché à une formation** : d'où les adresses sous `/api/train
 | 8 | La validation passe le quiz en **VALIDATED** : il devient **définitif**. Elle est refusée si une question est **incomplète** (énoncé, 4 réponses remplies, une bonne réponse) | « This quiz is already validated » · « question 3 must have a statement » · « every answer of question 3 must have a text » · « question 3 must have one correct answer » |
 | 9 | **Création manuelle** : mêmes règles 1 à 5 que la génération, **sans l'IA** ; questions vides (4 réponses vides, aucune bonne réponse) | mêmes messages que les règles 1 à 3 |
 | 10 | Les **corrections** peuvent être enregistrées **incomplètes** : seuls le nombre de questions, les 4 réponses et une bonne réponse entre 0 et 3 (ou vide) sont vérifiés | « every question must have exactly 4 answers » |
+| 11 | **Import Excel** : mêmes règles 1 à 3 (vérifiées **avant** de lire le fichier) ; nombre de questions = celui du **fichier** (1 à 100) ; durée = règle 5 | voir 11.12 |
 
 **Exemple :** leçons de 210 minutes → 210 / 60 × 2 = **7 questions** → 7 × 1,5 = **11 minutes**. Une seule leçon de 30 minutes → **5 questions** (minimum), **8 minutes**.
 
@@ -138,7 +139,8 @@ Noms `QuizQuestion` / `QuizAnswer` (et non `Question` / `Answer`) : leur rôle e
 | `createManually` | `checkCanCreateQuiz` → calcul → N questions vides → enregistrement → GENERATED « Created manually » → historique. **Aucun appel à l'IA** |
 | `update` | règle 7 → `checkStructure` seulement (quiz incomplet accepté) → photo avant → `clear()` + **`flush()`** + recréation → historique |
 | `validate` | règle 8 → `checkComplete` sur le quiz **enregistré** (`questionsOf`) → VALIDATED |
-| `checkCanCreateQuiz` | règles 1 à 3, partagées par la génération et la création manuelle |
+| `importFromExcel` | `checkCanCreateQuiz` → `QuizExcelService.readQuestions` (tout ou rien) → nombre = celui du fichier, durée = `durationMinutes` → enregistrement → GENERATED « Imported from Excel » → historique. **Aucun appel à l'IA** |
+| `checkCanCreateQuiz` | règles 1 à 3, partagées par la génération, la création manuelle et l'import |
 | `checkStructure` / `checkComplete` | **structure** (nombre de questions, 4 réponses, indice valide ou vide) / **contenu complet** (énoncé, 4 réponses remplies, une bonne réponse) |
 | `totalLessonMinutes`, `numberOfQuestions`, `durationMinutes` | calculs ; règles en **constantes** (`QUESTIONS_PER_HOUR`, `MIN_QUESTIONS`, `MINUTES_PER_QUESTION`) |
 | `trainingContent` | texte envoyé à l'IA : titre, description, programme, objectifs, modules, leçons (type, durée), noms des PDF |
@@ -147,7 +149,7 @@ Noms `QuizQuestion` / `QuizAnswer` (et non `Question` / `Answer`) : leur rôle e
 `Math.round(210 / 60.0 * 2)` : le `60.0` force un calcul à virgule (`210 / 60` donnerait 3).
 
 ### `QuizController`
-4 adresses, aucune règle (tout est dans le service).
+5 adresses, aucune règle (tout est dans le service), dont `POST .../import` (multipart, champ `file`). Le modèle est dans `QuizTemplateController` : `GET /api/quiz/import-template` (adresse qui ne dépend d'aucune formation).
 
 ### `StatusHistoryService`
 + `changeQuizStatus(quizId, code)`, `changeQuizStatus(quizId, code, comment)` (origine du quiz) et `getQuizStatusCode(quizId)`.
@@ -216,6 +218,15 @@ Pour rejouer : `DELETE FROM quiz WHERE training_id = N;` (cascade sur questions,
 
 ---
 
+**Import Excel** : `QuizExcelServiceTest` (13 tests : fichier valide, lignes vides, minuscules, nombres, plusieurs erreurs
+listées avec leur ligne, réponse trop longue, lettre manquante, mauvais en-têtes, 7e colonne, 0 et 101 questions, 50 erreurs
+listées au maximum, faux fichiers, fichier absent ou trop gros, modèle) et `QuizImportTest` (5 tests : quiz enregistré avec le
+nombre du fichier et sa durée, statut et commentaire ; fichier invalide → rien enregistré ; quiz existant, formation archivée
+ou sans leçon → refus **sans lire le fichier**). `QuizServiceTest` n'a pas changé.
+Fichiers d'exemple : `requests/quiz-import-valid.xlsx` (7 questions) et `requests/quiz-import-errors.xlsx` (6 erreurs) ; cas I1 à I8 de `quiz.http`.
+
+---
+
 ## 11.10 Problèmes rencontrés
 
 | Problème | Cause | Solution |
@@ -228,6 +239,11 @@ Pour rejouer : `DELETE FROM quiz WHERE training_id = N;` (cascade sur questions,
 ---
 
 ## 11.11 Questions possibles du jury
+
+**Pourquoi un format aussi strict pour l'import ?** Un fichier strict se vérifie simplement et sans ambiguïté ; le modèle
+téléchargeable évite les erreurs. Toutes les erreurs sont listées en une fois, avec leur ligne : on corrige le fichier en un passage.
+
+**Pourquoi « tout ou rien » ?** Un quiz à moitié importé serait faux et difficile à repérer. Soit le fichier est entièrement bon, soit rien ne change.
 
 **Pourquoi pas de nouveau statut pour un quiz créé à la main ?** Le cycle de vie est le même (créé → relu → validé). L'origine est une information, pas un état : elle est dans le commentaire de l'historique des statuts. Pas de migration.
 
@@ -244,3 +260,41 @@ Pour rejouer : `DELETE FROM quiz WHERE training_id = N;` (cascade sur questions,
 **Comment testez-vous sans dépendre de l'IA ?** Mockito remplace l'IA dans les tests unitaires ; la fausse IA sert au développement et à la démonstration hors ligne.
 
 **Et si Internet coupe pendant la soutenance ?** `provider: fake`, ou un quiz déjà généré et validé.
+
+---
+
+## 11.12 Import d'un quiz depuis un fichier Excel
+
+Pour reprendre un quiz **existant** (Spoon en a déjà) sans le ressaisir. Apache POI (déjà utilisé pour les exports) lit le fichier.
+
+| Élément | Contenu |
+|---|---|
+| Adresses | `POST /api/trainings/{id}/quiz/import` (multipart, champ `file`, 201) ; `GET /api/quiz/import-template` (le modèle) |
+| Configuration | `lms.quiz.import.max-size-mb: 2`, `lms.quiz.import.max-questions: 100` |
+| Service | `QuizExcelService` : `readQuestions(file)` (lecture stricte) et `buildTemplate()` (modèle : en-têtes en gras, ligne figée, une ligne d'exemple) |
+
+**Vérifications, dans l'ordre :**
+1. **Le fichier** : présent, 2 Mo maximum, commence par la signature **ZIP** (`PK`), car un `.xlsx` est un ZIP, et POI arrive à l'ouvrir
+   comme classeur. On ne fait **pas confiance à l'extension** (comme pour les PDF). Un `.xls`, un fichier protégé ou renommé est refusé :
+   « This file is not a valid Excel file (.xlsx) ».
+2. **Les en-têtes** (ligne 1 de la **première feuille**) : exactement `Question, Answer A, Answer B, Answer C, Answer D, Correct answer`,
+   dans cet ordre (espaces autour et majuscules ignorés), et rien après la 6e colonne. Sinon : le message rappelle le format attendu.
+3. **Chaque ligne** : les lignes entièrement vides sont ignorées. Une erreur par problème, avec le **numéro de ligne Excel** :
+   « Line 3: the question is empty », « Line 4: Answer C is empty », « Line 4: Answer B is longer than 500 characters »,
+   « Line 5: the correct answer must be A, B, C or D ». La lettre est lue sans tenir compte des majuscules et des espaces.
+   Les colonnes après la 6e sont ignorées. Une cellule est lue comme Excel l'affiche (un nombre 42 → « 42 » ; une formule → son dernier résultat).
+4. **Le nombre** : « The file contains no question » ; « The file contains 120 questions: 100 maximum ».
+5. **Tout ou rien** : au moins une erreur → **400**, rien n'est enregistré.
+
+**La réponse d'erreur** : `ErrorResponse` a un champ **`details`** (liste de textes, `null` pour les autres erreurs), rempli à partir de
+`BusinessException(message, details)`. Au plus 50 erreurs sont listées, puis « … and N more errors ».
+
+```json
+{ "status": 400, "message": "The file contains 6 errors. Nothing was imported.",
+  "details": ["Line 3: the question is empty", "Line 4: Answer C is empty", "…"] }
+```
+
+**Pas de limite pour l'énoncé** : comme pour la génération et la création manuelle (colonne `TEXT`) ; 500 caractères par réponse.
+
+**Limite connue** : au-delà de 20 Mo, le fichier est arrêté par la limite générale de Spring (`spring.servlet.multipart.max-file-size`)
+avant notre vérification.

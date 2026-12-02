@@ -121,3 +121,79 @@ Cookie: JSESSIONID={{session}}
 
 ### M6. Historique des statuts : la ligne GENERATED a le commentaire "Created manually"
 ###     (avec psql : SELECT comment, admin_id, changed_at FROM quiz_status_history ORDER BY id DESC LIMIT 5;)
+
+###############################################################
+# IMPORT D'UN FICHIER EXCEL (quiz existant)
+# @importTrainingId : une AUTRE formation, avec des leçons, non archivée, SANS quiz
+# Fichiers d'exemple (dans ce dossier) :
+#   quiz-import-valid.xlsx  : 7 questions (une ligne vide, des lettres en minuscules) → 7 questions, 11 min
+#   quiz-import-errors.xlsx : 6 erreurs (lignes 3, 4, 5 et 6)
+###############################################################
+
+@importTrainingId = 4
+
+### I1. Télécharger le modèle (200, fichier .xlsx : REST Client affiche du binaire)
+GET {{baseUrl}}/quiz/import-template
+Cookie: JSESSIONID={{session}}
+
+### I2. Fichier avec erreurs (400 : "The file contains 6 errors. Nothing was imported." + details, une erreur par ligne)
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="quiz-import-errors.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./quiz-import-errors.xlsx
+--QuizBoundary--
+
+### I3. Faux fichier Excel : un PDF envoyé sous le nom .xlsx (400 : "This file is not a valid Excel file (.xlsx)")
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="fake.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./test.pdf
+--QuizBoundary--
+
+### I4. Sans fichier (400 : "Please choose an Excel file (.xlsx)")
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary--
+
+### I5. Fichier valide (201) : 7 questions, 11 minutes, statut GENERATED "Imported from Excel"
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="quiz-import-valid.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./quiz-import-valid.xlsx
+--QuizBoundary--
+
+### I6. Le quiz importé : GENERATED, 7 questions, 11 min
+GET {{baseUrl}}/trainings/{{importTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### I7. Importer à nouveau (400 : "A quiz has already been generated for this training")
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="quiz-import-valid.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./quiz-import-valid.xlsx
+--QuizBoundary--
+
+### I8. Historique des statuts : la ligne GENERATED a le commentaire "Imported from Excel"
+###     (avec psql : SELECT quiz_id, comment, admin_id, changed_at FROM quiz_status_history ORDER BY id DESC LIMIT 5;)

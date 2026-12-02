@@ -18,6 +18,24 @@ export async function createManualQuiz(trainingId) {
   await api.post(`/trainings/${trainingId}/quiz/manual`)
 }
 
+// Importer un quiz existant depuis un fichier Excel (.xlsx, format du modèle), une seule fois
+export async function importQuiz(trainingId, file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  await api.post(`/trainings/${trainingId}/quiz/import`, formData)
+}
+
+// Télécharger le modèle Excel vide (6 colonnes + une ligne d'exemple)
+export async function downloadQuizTemplate() {
+  const response = await api.get('/quiz/import-template', { responseType: 'blob' })
+  const url = URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'quiz-import-template.xlsx'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 // Enregistrer les corrections de l'admin
 export async function updateQuiz(trainingId, data) {
   await api.put(`/trainings/${trainingId}/quiz`, data)

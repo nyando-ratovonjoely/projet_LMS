@@ -109,6 +109,10 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - GENERATED : corrigeable ; VALIDATED : définitif. Les deux historiques sont tenus.
 - Gemini : modèle dans la configuration, température, essais (3) et attente en cas de surcharge (503) dans la configuration, JSON imposé (`responseSchema`).
 - L'IA reçoit aussi les **PDF importés** de la formation (10 Mo max au total).
+- **Trois modes de création** (mêmes conditions, `checkCanCreateQuiz`) : IA, à la main (« Created manually »), **import Excel**
+  (« Imported from Excel ») : `QuizExcelService` (POI), format strict à 6 colonnes, 1 à 100 questions (nombre du fichier),
+  2 Mo (`lms.quiz.import.*`), tout ou rien ; erreurs par ligne dans `ErrorResponse.details`.
+  `POST /api/trainings/{id}/quiz/import`, modèle `GET /api/quiz/import-template` (`QuizTemplateController`).
 
 ### Import des PDF (docs étape 12)
 - PDF uniquement, 10 Mo, signature `%PDF-`, nom aléatoire (UUID), format du nom vérifié à l'ouverture.

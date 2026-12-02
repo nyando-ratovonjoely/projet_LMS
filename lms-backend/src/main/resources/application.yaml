@@ -71,6 +71,10 @@ lms:
     min-questions: 5             # minimum de questions
     minutes-per-question: 1.5    # temps donné par question
     max-pdf-size-mb: 10          # taille totale des PDF envoyés à l'IA
+    # Import d'un quiz existant depuis un fichier Excel (.xlsx)
+    import:
+      max-size-mb: 2             # taille maximum du fichier
+      max-questions: 100         # nombre maximum de questions
   files:
     dir: uploads
     max-size-mb: 10              # taille maximum d'un PDF importé

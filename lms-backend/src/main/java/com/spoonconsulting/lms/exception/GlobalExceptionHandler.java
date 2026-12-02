@@ -27,6 +27,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusiness(BusinessException ex) {
+        // Liste d'erreurs (ex : import Excel) : renvoyée dans details
+        if (ex.getDetails() != null) {
+            ErrorResponse body = new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                    HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), null, Instant.now(), ex.getDetails());
+            return ResponseEntity.badRequest().body(body);
+        }
         if (ex.getField() == null) {
             return build(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
@@ -34,7 +40,7 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new HashMap<>();
         errors.put(ex.getField(), ex.getMessage());
         ErrorResponse body = new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), errors, Instant.now());
+                HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), errors, Instant.now(), null);
         return ResponseEntity.badRequest().body(body);
     }
 
@@ -51,7 +57,7 @@ public class GlobalExceptionHandler {
                 .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(), "Validation error",
-                "Some fields are invalid", errors, Instant.now());
+                "Some fields are invalid", errors, Instant.now(), null);
         return ResponseEntity.badRequest().body(body);
     }
 
