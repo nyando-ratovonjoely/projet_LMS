@@ -17,7 +17,12 @@ public record QuizDto(
         Integer durationMinutes,
         Integer totalLessonMinutes,
         Instant generatedAt,
-        List<QuestionDto> questions
+        List<QuestionDto> questions,
+        // Limites de la configuration (l'écran ne les écrit pas en dur) : nombre maximum de questions,
+        // maximum demandé à l'IA, minutes par question (pour afficher la durée pendant les changements)
+        Integer maxQuestions,
+        Integer aiMaxQuestions,
+        Double minutesPerQuestion
 ) {
 
     public record QuestionDto(Long id, String statement, List<AnswerDto> answers) {
@@ -26,14 +31,21 @@ public record QuizDto(
     public record AnswerDto(Long id, String text, Boolean correct) {
     }
 
-    // Formation sans quiz : on montre ce qui sera généré
+    // Formation sans quiz : on montre ce qui sera généré (sans les limites)
     public static QuizDto notGenerated(int numberOfQuestions, int durationMinutes, int totalLessonMinutes) {
+        return notGenerated(numberOfQuestions, durationMinutes, totalLessonMinutes, null, null, null);
+    }
+
+    // Formation sans quiz : ce qui sera généré, avec les limites (champ « Number of questions »)
+    public static QuizDto notGenerated(int numberOfQuestions, int durationMinutes, int totalLessonMinutes,
+                                       Integer maxQuestions, Integer aiMaxQuestions, Double minutesPerQuestion) {
         return new QuizDto(null, "NOT_GENERATED", numberOfQuestions, durationMinutes,
-                totalLessonMinutes, null, List.of());
+                totalLessonMinutes, null, List.of(), maxQuestions, aiMaxQuestions, minutesPerQuestion);
     }
 
     // Quiz existant, avec ses questions et réponses
-    public static QuizDto from(Quiz quiz, String statusCode, int totalLessonMinutes) {
+    public static QuizDto from(Quiz quiz, String statusCode, int totalLessonMinutes,
+                               Integer maxQuestions, Integer aiMaxQuestions, Double minutesPerQuestion) {
         List<QuestionDto> questions = new ArrayList<>();
         for (QuizQuestion q : quiz.getQuestions()) {
             List<AnswerDto> answers = new ArrayList<>();
@@ -43,6 +55,7 @@ public record QuizDto(
             questions.add(new QuestionDto(q.getId(), q.getStatement(), answers));
         }
         return new QuizDto(quiz.getId(), statusCode, quiz.getNumberOfQuestions(),
-                quiz.getDurationMinutes(), totalLessonMinutes, quiz.getGeneratedAt(), questions);
+                quiz.getDurationMinutes(), totalLessonMinutes, quiz.getGeneratedAt(), questions,
+                maxQuestions, aiMaxQuestions, minutesPerQuestion);
     }
 }
