@@ -1,11 +1,13 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.entity.status.AdminStatusHistory;
 import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
 import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
 import com.spoonconsulting.lms.entity.status.QuizStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingSessionStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainingStatusHistory;
+import com.spoonconsulting.lms.repository.status.AdminStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.CompanyStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.LearningPathStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.QuizStatusHistoryRepository;
@@ -33,6 +35,7 @@ public class StatusHistoryService {
     private final LearningPathStatusHistoryRepository learningPathStatusHistoryRepository;
     private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
     private final QuizStatusHistoryRepository quizStatusHistoryRepository;
+    private final AdminStatusHistoryRepository adminStatusHistoryRepository;
     private final CurrentAdminService currentAdminService;
 
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
@@ -64,6 +67,23 @@ public class StatusHistoryService {
         TrainerStatusHistory last = trainerStatusHistoryRepository
                 .findFirstByTrainerIdOrderByChangedAtDescIdDesc(trainerId)
                 .orElseThrow(() -> new IllegalStateException("Aucun statut pour le formateur " + trainerId));
+        return last.getStatusId().equals(referenceDataService.getId("activationStatuses", "ACTIVE"));
+    }
+
+    // ---------- ADMINISTRATEURS (ACTIVE / INACTIVE) ----------
+
+    // L'auteur est l'admin connecté (null pour le système, ex : admin initial créé au démarrage)
+    @Transactional
+    public void changeAdminStatus(Long adminId, String statusCode) {
+        Short statusId = referenceDataService.getId("activationStatuses", statusCode);
+        adminStatusHistoryRepository.save(new AdminStatusHistory(adminId, statusId, currentAdminId()));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isAdminActive(Long adminId) {
+        AdminStatusHistory last = adminStatusHistoryRepository
+                .findFirstByAdminIdOrderByChangedAtDescIdDesc(adminId)
+                .orElseThrow(() -> new IllegalStateException("Aucun statut pour l'admin " + adminId));
         return last.getStatusId().equals(referenceDataService.getId("activationStatuses", "ACTIVE"));
     }
 
@@ -174,6 +194,11 @@ public class StatusHistoryService {
     @Transactional(readOnly = true)
     public List<TrainerStatusHistory> getTrainerStatusHistory(Long trainerId) {
         return trainerStatusHistoryRepository.findByTrainerIdOrderByChangedAtAscIdAsc(trainerId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminStatusHistory> getAdminStatusHistory(Long adminId) {
+        return adminStatusHistoryRepository.findByAdminIdOrderByChangedAtAscIdAsc(adminId);
     }
 
     @Transactional(readOnly = true)

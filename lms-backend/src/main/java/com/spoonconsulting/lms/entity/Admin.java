@@ -25,6 +25,10 @@ public class Admin extends TimestampedEntity {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
+    // Rôle (table admin_role, V11) : toujours ADMIN pour l'instant, utilisé par aucune règle
+    @Column(name = "role_id", nullable = false)
+    private Short roleId;
+
     // Plus utilisé depuis la connexion Salesforce (V7) : reste null
     @Column(length = 255)
     private String password;

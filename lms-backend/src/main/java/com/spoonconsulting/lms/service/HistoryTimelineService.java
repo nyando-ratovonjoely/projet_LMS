@@ -4,6 +4,7 @@ import com.spoonconsulting.lms.dto.history.HistoryDto;
 import com.spoonconsulting.lms.dto.history.TimelineEntryDto;
 import com.spoonconsulting.lms.entity.Admin;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.entity.status.AdminStatusHistory;
 import com.spoonconsulting.lms.entity.status.CompanyStatusHistory;
 import com.spoonconsulting.lms.entity.status.LearningPathStatusHistory;
 import com.spoonconsulting.lms.entity.status.TrainerStatusHistory;
@@ -30,7 +31,7 @@ import java.util.Optional;
 
 // Historique simple d'un élément : une ligne par action.
 // Il fusionne les deux historiques : le contenu (AuditService) et les statuts (StatusHistoryService).
-// Éléments : formation, session, learning path, et entreprise / formateur (statuts seulement côté écran).
+// Éléments : formation, session, learning path, et entreprise / formateur / admin (statuts seulement côté écran).
 @Service
 @RequiredArgsConstructor
 public class HistoryTimelineService {
@@ -155,6 +156,12 @@ public class HistoryTimelineService {
                     rows.add(new StatusRow(h.getChangedAt(), h.getStatusId(), h.getAdminId(), h.getComment()));
                 }
                 break;
+            case ADMIN:
+                // Pour un admin, l'auteur du changement est changed_by_admin_id (admin_id = l'admin concerné)
+                for (AdminStatusHistory h : statusHistoryService.getAdminStatusHistory(entityId)) {
+                    rows.add(new StatusRow(h.getChangedAt(), h.getStatusId(), h.getChangedByAdminId(), h.getComment()));
+                }
+                break;
             case TRAINING:
                 for (TrainingStatusHistory h : statusHistoryService.getTrainingStatusHistory(entityId)) {
                     rows.add(new StatusRow(h.getChangedAt(), h.getStatusId(), h.getAdminId(), h.getComment()));
@@ -175,7 +182,7 @@ public class HistoryTimelineService {
 
     // Règle : nom de l'action selon l'élément et le nouveau statut
     private String statusAction(AuditedEntity entity, String fromCode, String toCode) {
-        if (entity == AuditedEntity.COMPANY || entity == AuditedEntity.TRAINER) {
+        if (entity == AuditedEntity.COMPANY || entity == AuditedEntity.TRAINER || entity == AuditedEntity.ADMIN) {
             return "INACTIVE".equals(toCode) ? DEACTIVATED : REACTIVATED;
         }
         if (entity == AuditedEntity.TRAINING_SESSION) {
@@ -210,6 +217,7 @@ public class HistoryTimelineService {
         switch (entity) {
             case COMPANY:
             case TRAINER:
+            case ADMIN:
                 return "activationStatuses";
             case TRAINING:
                 return "trainingStatuses";
@@ -231,6 +239,7 @@ public class HistoryTimelineService {
             case TRAINING: exists = trainingRepository.existsById(entityId); break;
             case LEARNING_PATH: exists = learningPathRepository.existsById(entityId); break;
             case TRAINING_SESSION: exists = trainingSessionRepository.existsById(entityId); break;
+            case ADMIN: exists = adminRepository.existsById(entityId); break;
             default: throw new BusinessException("History timeline is not available for this element");
         }
         if (!exists) {

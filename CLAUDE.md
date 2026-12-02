@@ -3,7 +3,7 @@
 Mémoire de fin d'études (Licence Informatique). Back-office admin d'une plateforme LMS
 pour Spoon Consulting (Maurice, Madagascar, France, Kenya).
 **Priorité absolue : code simple, peu de fichiers, explicable devant un jury.**
-Échéance : développement gelé le 15 novembre 2026, tout terminé le 30 novembre 2026.
+Échéance (soutenance repoussée) : nouvelles fonctionnalités jusqu'au **10 décembre 2026** ; après cette date, **seulement des corrections**.
 
 Réponds toujours en **français**, avec des explications claires (je suis débutant).
 
@@ -27,6 +27,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - `file/` : import des PDF — `FileController`, `FileStorageService`, `UploadedFileDto`.
 - `security/` : connexion de l'admin — `AdminLoginSuccessHandler`, `CurrentAdminService`,
   `InitialAdminCreator` (+ `config/SecurityConfig`, `controller/AuthController`).
+- Administrateurs : `AdminService`, `AdminController`, `dto/admin` (étape 17).
 - `salesforce/` : lecture des employés — interface `SalesforceClient`, implémentation `SalesforceApiClient`.
 - Exports (dans `service/`, un service par export) : `SessionExportService` et `TrainerExportService`
   (Excel, Apache POI 5.5.1), `TrainingPdfService` (PDF, **OpenPDF 2.0.5** : les versions suivantes exigent Java 21).
@@ -53,7 +54,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - `V1` structure, `V2` données de référence, `V3` compétences, `V4` historique des statuts,
   `V5` sessions (salles, mode, lieu, lien), `V6` salles,
   `V7` `admin.password` facultatif (connexion par Salesforce),
-  `V8` index unique sur `trainer.salesforce_employee_id`.
+  `V8` index unique sur `trainer.salesforce_employee_id`, `V9`/`V10` (unicités), `V11` administrateurs
+  (`admin_role`, `admin.role_id`, `admin_status_history`, `v_admin_current_status`).
 - Vues en fichiers `R__` (répétables, `CREATE OR REPLACE VIEW`) ; une nouvelle colonne de vue
   va **toujours à la fin**.
 - **Ne jamais modifier une migration `V` déjà appliquée** : toute évolution = nouveau fichier `V9…`.
@@ -64,7 +66,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 
 ## Principes de conception (décisions importantes)
 1. **Statuts historisés** : aucun élément n'a de colonne de statut. Chaque élément a une table
-   `*_status_history` (company, trainer, training, learning_path, training_session, quiz).
+   `*_status_history` (company, trainer, training, learning_path, training_session, quiz, admin).
+   Pour `admin_status_history` : `admin_id` = l'admin concerné, `changed_by_admin_id` = l'auteur.
    Changer un statut = **ajouter une ligne**. Statut actuel = **dernière ligne**
    (vues `v_*_current_status`, `DISTINCT ON`). Tout passe par `StatusHistoryService`.
 2. **Deux historiques séparés** : `admin_action_history` (+ `admin_action_field_change`) pour le
@@ -73,7 +76,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
    `admin_id` est rempli avec l'admin connecté (`CurrentAdminService`).
 3. **Jamais d'id écrit en dur** : `referenceDataService.getId("type", "CODE")` et `getCode("type", id)`.
 4. **Retirer plutôt que supprimer** : ARCHIVED (formations, learning paths), INACTIVE
-   (entreprises, formateurs), CANCELLED (sessions). Tout est réversible.
+   (entreprises, formateurs, admins), CANCELLED (sessions). Tout est réversible.
 5. Une structure (modules/leçons, sections de parcours, questions du quiz) est **remplacée** à la
    modification (`clear()` + `flush()` + recréation).
 6. Une règle métier = une petite méthode privée dans le service ; `BusinessException` (400),
@@ -87,7 +90,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 ## Cycles de vie
 - Formation / learning path : DRAFT → PUBLISHED → ARCHIVED → PUBLISHED (republication) ;
   une formation ou un parcours ARCHIVED modifié repasse en DRAFT.
-- Entreprise / formateur : ACTIVE ⇄ INACTIVE.
+- Entreprise / formateur / admin : ACTIVE ⇄ INACTIVE.
 - Session : PLANNED → IN_PROGRESS → COMPLETED ; PLANNED / IN_PROGRESS → CANCELLED (motif
   obligatoire dans `comment`) ; CANCELLED → PLANNED (replanification), autant de fois que voulu.
 - Les passages PLANNED → IN_PROGRESS → COMPLETED sont **automatiques** (dates), commentaire « Automatic update (dates) », sans admin.
@@ -109,10 +112,18 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 
 ### Connexion de l'admin (docs étape 13)
 - « Sign in with Salesforce » : OAuth 2.0 Authorization Code + OpenID Connect, **PKCE** obligatoire.
-- Seuls les emails de la table `admin` entrent ; aucun mot de passe stocké.
+- Seuls les emails de la table `admin` **actifs** entrent (`AdminRepository.isActiveAdmin`) ; aucun mot de passe stocké.
+- **Vérification à chaque requête** (`SecurityConfig`, `.access(activeAdmin(...))`) : un admin désactivé reçoit 401.
 - Session `JSESSIONID` ; **toute l'API est protégée** (401), y compris `/api/files/**`.
 - Ouvert sans connexion : `/oauth2/**`, `/login/**`, `/error`.
-- Admin initial créé au démarrage à partir de `secrets.yaml` (`lms.security.initial-admin`).
+- Admin initial créé au démarrage à partir de `secrets.yaml` (`lms.security.initial-admin`), via
+  `AdminService.saveNewAdmin` (rôle ADMIN, `logCreate`, ligne ACTIVE).
+
+### Administrateurs (docs étape 17)
+- `GET/POST /api/admins`, `PATCH /api/admins/{id}/deactivate|activate` ; ajout avec l'**email seulement**
+  (prénom/nom déduits : `AdminService.splitName`) ; pas de suppression ni de modification.
+- Règles : email unique ; ne pas se désactiver soi-même ; au moins un admin actif.
+- Rôle `ADMIN` rempli automatiquement, utilisé par **aucune** règle. Page `AdminListView` (`/administrators`).
 - Tests manuels en **fenêtre de navigation privée** ; toujours `localhost` (jamais `127.0.0.1`).
 
 ### Exports (docs étape 15)
@@ -148,6 +159,8 @@ Fait aussi : **statuts automatiques des sessions** (`SessionStatusScheduler`, ch
 
 Fait aussi : **historique simple** des formations, sessions et learning paths (EF-6.2).
 
+Fait aussi : **gestion des administrateurs** (V11, étape 17).
+
 Reste à faire : finalisation (données de démo, tests, revue, vidéo).
 
 ## Conventions de code
@@ -175,3 +188,4 @@ Lire le document de l'étape concernée avant de modifier un module (`NN_backend
 - 05 catalogue des formations · 06 détail d'une formation · 07 **historique des statuts** (V4)
 - 08 learning paths · 09 sessions · 10 dashboard
 - 11 quiz IA · 12 import des PDF · 13 connexion Salesforce · 14 formateurs internes · 15 exports · 16 historique simple
+- 17 administrateurs

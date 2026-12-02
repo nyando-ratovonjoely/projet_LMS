@@ -1,16 +1,24 @@
 package com.spoonconsulting.lms.config;
 
+import com.spoonconsulting.lms.repository.AdminRepository;
 import com.spoonconsulting.lms.security.AdminLoginSuccessHandler;
+import com.spoonconsulting.lms.security.CurrentAdminService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
@@ -23,6 +31,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    ClientRegistrationRepository clientRegistrationRepository,
                                                    AdminLoginSuccessHandler adminLoginSuccessHandler,
+                                                   AdminRepository adminRepository,
                                                    @Value("${lms.frontend-url}") String frontendUrl) throws Exception {
         http
                 // CORS : on réutilise les règles de CorsConfig (frontend sur le port 5173)
@@ -34,11 +43,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Adresses de la connexion Salesforce et page d'erreur : libres
                         .requestMatchers("/oauth2/**", "/login/**", "/error").permitAll()
-                        // Tout le reste (y compris /api/files/**) : admin connecté obligatoire
-                        .anyRequest().authenticated())
+                        // Tout le reste (y compris /api/files/**) : admin connecté ET actif obligatoire,
+                        // vérifié à chaque requête (un admin désactivé pendant sa session est refusé tout de suite)
+                        .anyRequest().access(activeAdmin(adminRepository)))
                 // Pas connecté → 401 (le frontend affiche alors /login), jamais de page HTML
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        // Connecté mais plus admin actif → session fermée + 401 (même effet que "pas connecté")
+                        .accessDeniedHandler(closeSessionAndReturn401()))
                 .oauth2Login(oauth2 -> oauth2
                         // PKCE obligatoire côté Salesforce : on l'active même si le client a un secret
                         .authorizationEndpoint(endpoint -> endpoint
@@ -53,6 +65,28 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()));
         return http.build();
+    }
+
+    // Règle de chaque requête : l'utilisateur connecté avec Salesforce est un admin ACTIF
+    // (même requête que la connexion : AdminRepository.isActiveAdmin)
+    private AuthorizationManager<RequestAuthorizationContext> activeAdmin(AdminRepository adminRepository) {
+        return (authentication, context) -> {
+            String email = CurrentAdminService.emailOf(authentication.get());
+            return new AuthorizationDecision(email != null && adminRepository.isActiveAdmin(email));
+        };
+    }
+
+    // Admin désactivé (ou retiré) pendant sa session : on ferme la session et on répond 401,
+    // le frontend le renvoie alors à la page de connexion
+    private AccessDeniedHandler closeSessionAndReturn401() {
+        return (request, response, exception) -> {
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
+            SecurityContextHolder.clearContext();
+            response.sendError(HttpStatus.UNAUTHORIZED.value());
+        };
     }
 
     // Prépare la redirection vers Salesforce en ajoutant le "code_challenge" (PKCE)
