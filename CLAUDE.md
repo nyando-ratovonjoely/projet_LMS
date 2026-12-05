@@ -172,7 +172,7 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 ## État d'avancement (≈ 90 %)
 Terminé : entreprises, formateurs externes et **internes (Salesforce)**, formations (création,
 catalogue, modification, publication, archivage, duplication, détail, affectation de formateurs,
-**PDF importés et aperçu**), learning paths (création, liste, **modification**, publication,
+**PDF importés**, ouverts dans un nouvel onglet), learning paths (création, liste, **modification**, publication,
 archivage), sessions (création, liste, modification, annulation, replanification), dashboard,
 **quiz IA** (fausse IA + Gemini, à partir des PDF), **connexion de l'admin avec Salesforce**,
 `admin_id` dans les historiques, **exports** (formateurs en Excel, fiche de formation en PDF, sessions en Excel ; les exports Excel suivent les filtres), **onglet Sessions** de la page détail.

@@ -3,7 +3,7 @@
 ## 12.1 Objectif
 
 - **Joindre** un PDF à une leçon depuis le formulaire de formation.
-- **Ouvrir** le PDF depuis le formulaire et depuis la page détail (**aperçu dans la page**).
+- **Ouvrir** le PDF depuis le formulaire et depuis la page détail (**dans un nouvel onglet**).
 
 ## 12.2 Fichiers
 
@@ -11,7 +11,7 @@
 |---|---|
 | `services/fileService.js` | **créé** : `uploadPdf(file)`, `fileLink(fileUrl)` |
 | `views/formations/FormationFormView.vue` | envoi du PDF dès le choix, conservation de `fileUrl`, nom cliquable |
-| `views/formations/FormationDetailView.vue` | PDF cliquable dans l'onglet Modules + **fenêtre d'aperçu** |
+| `views/formations/FormationDetailView.vue` | PDF cliquable dans l'onglet Modules (nouvel onglet) |
 
 Tout ce qui concerne les fichiers côté frontend est dans **`fileService.js`**, comme le module `file/` côté backend.
 
@@ -36,23 +36,21 @@ Tout ce qui concerne les fichiers côté frontend est dans **`fileService.js`**,
 
 **Pourquoi envoyer le PDF dès le choix ?** Le formulaire de formation reste en JSON : il n'enregistre que l'**adresse** renvoyée par le module. Contrepartie : un PDF choisi puis abandonné (formulaire non enregistré) reste sur le disque sans être utilisé (nettoyage possible plus tard).
 
-## 12.5 La page détail : l'aperçu
+## 12.5 La page détail : ouvrir le PDF
 
 | Pièce jointe | Affichage |
 |---|---|
 | Lien externe | lien, nouvel onglet |
-| **PDF importé** (`fileUrl`) | bouton « nom (PDF) » → **fenêtre d'aperçu** |
+| **PDF importé** (`fileUrl`) | lien « nom (PDF) » → **nouvel onglet** (`target="_blank"`), avec le lecteur PDF du navigateur (`Content-Disposition: inline`) |
 | Ancien fichier (sans `fileUrl`) | nom et extension, non cliquable |
 
-| Élément | Rôle |
-|---|---|
-| `previewFile` | `{ name, url }` du PDF affiché, ou `null` (fenêtre fermée) |
-| `openPreview(att)` / `closePreview()` | ouvrir / fermer |
-| `<iframe :src="previewFile.url">` | le navigateur affiche le PDF avec **son lecteur intégré** (grâce à `Content-Disposition: inline`) |
-| `@click.self="closePreview"` | un clic sur le fond gris ferme la fenêtre, pas un clic dans le PDF |
-| « Open in new tab » | lecture en plein écran |
+**Pourquoi plus d'aperçu dans la page ?** Une première version affichait le PDF dans une fenêtre de la page (`<iframe>`).
+Depuis la connexion (étape 13), Spring Security ajoute à toutes ses réponses l'en-tête **`X-Frame-Options: DENY`** : le navigateur
+refuse d'afficher le PDF dans un cadre (protection contre le *clickjacking*). Pour rester simple et ne pas affaiblir la sécurité,
+l'aperçu a été **retiré** : le PDF s'ouvre dans un nouvel onglet.
 
-**Avec l'authentification (étape 13) :** l'adresse `/api/files/**` est protégée comme le reste de l'API. L'aperçu et le nouvel onglet fonctionnent quand même : le navigateur envoie le cookie de session, le frontend et le backend étant sur le même site (`localhost`).
+**Avec l'authentification (étape 13) :** l'adresse `/api/files/**` est protégée comme le reste de l'API. Le nouvel onglet fonctionne :
+le navigateur envoie le cookie de session, le frontend et le backend étant sur le même site (`localhost`).
 
 ## 12.6 Tests
 
@@ -60,12 +58,13 @@ Tout ce qui concerne les fichiers côté frontend est dans **`fileService.js`**,
 |---|---|
 | Choisir un PDF dans une leçon | « Uploading... », puis la pièce jointe apparaît, nom en lien |
 | Fichier non PDF / plus de 10 Mo | message rouge |
-| Enregistrer → détail → Modules → clic sur le PDF | fenêtre d'aperçu avec le PDF |
+| Enregistrer → détail → Modules → clic sur le PDF | le PDF s'ouvre dans un nouvel onglet |
 | Edit Course → Update | le PDF est toujours là |
 | Duplicate | la copie contient le même PDF |
 
 ## 12.7 Questions possibles du jury
 
-**Comment le PDF s'affiche-t-il dans la page ?** Dans une `iframe` : le serveur l'envoie en `inline`, et le navigateur utilise son lecteur PDF intégré.
+**Comment le PDF s'affiche-t-il ?** Dans un nouvel onglet : le serveur l'envoie en `inline`, et le navigateur utilise son lecteur PDF intégré.
+Il n'est pas affiché dans la page, car la sécurité (`X-Frame-Options: DENY`) interdit de le mettre dans un cadre.
 
 **Comment le PDF est-il conservé à la modification ?** Le détail renvoie `fileUrl`, le formulaire le garde et le renvoie ; le backend recrée la pièce jointe avec la même adresse.

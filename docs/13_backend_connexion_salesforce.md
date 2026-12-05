@@ -125,7 +125,7 @@ lms:
 | Sans session | **401** (jamais de redirection HTML) |
 | Expiration | 30 minutes sans activité (valeur par défaut) |
 | Ouvert sans connexion | `/oauth2/**`, `/login/**`, `/error` |
-| PDF (`/api/files/**`) | protégés ; l'aperçu fonctionne car le navigateur envoie le cookie (frontend et backend sur le même site `localhost`) |
+| PDF (`/api/files/**`) | protégés ; le nouvel onglet fonctionne car le navigateur envoie le cookie (frontend et backend sur le même site `localhost`). L'en-tête par défaut `X-Frame-Options: DENY` interdit de les afficher dans un cadre : l'aperçu dans la page a donc été retiré (étape 12) |
 
 **CSRF désactivé :** l'API n'est appelée que par notre frontend, et le cookie de session n'est envoyé que depuis le même site (*SameSite*). En production, on activerait un jeton CSRF.
 
@@ -141,7 +141,7 @@ lms:
 
 **Tests unitaires :** `AdminLoginSuccessHandlerTest` (un admin → frontend ; un inconnu → `not_admin` et session invalidée). Les tests des services ne sont pas concernés (ils remplacent `AuditService` et `StatusHistoryService` par des mocks).
 
-**Tests manuels (fenêtre privée) :** page de connexion → Salesforce → tableau de bord ; nom de l'admin dans le menu ; « By » dans l'historique ; aperçu d'un PDF ; Logout → `/api/companies` répond 401 ; email absent de la table `admin` → *not an administrator*.
+**Tests manuels (fenêtre privée) :** page de connexion → Salesforce → tableau de bord ; nom de l'admin dans le menu ; « By » dans l'historique ; ouverture d'un PDF (nouvel onglet) ; Logout → `/api/companies` répond 401 ; email absent de la table `admin` → *not an administrator*.
 
 **Fichiers `.http` :** chaque requête envoie `Cookie: JSESSIONID={{session}}` ; la valeur se copie dans le navigateur (F12 → Application → Cookies) et change à chaque redémarrage du backend.
 

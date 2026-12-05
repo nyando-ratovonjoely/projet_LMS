@@ -178,17 +178,6 @@ const toggleLesson = (lessonId) => {
   }
 }
 
-// ----- Aperçu d'un PDF (fenêtre dans la page) -----
-const previewFile = ref(null)   // { name, url } du PDF affiché, ou null si la fenêtre est fermée
-
-const openPreview = (attachment) => {
-  previewFile.value = { name: attachment.name, url: fileLink(attachment.fileUrl) }
-}
-
-const closePreview = () => {
-  previewFile.value = null
-}
-
 // ----- Formateurs -----
 const assignedTrainers = computed(() =>
   trainers.value.filter(t => formation.value.trainerIds.includes(t.id))
@@ -681,15 +670,16 @@ const exportPdf = async () => {
                     {{ att.name }}
                   </a>
 
-                  <!-- PDF importé : s'affiche dans la page -->
-                  <button
+                  <!-- PDF importé : s'ouvre dans un nouvel onglet (le lecteur PDF du navigateur) -->
+                  <a
                     v-else-if="att.fileUrl"
-                    type="button"
-                    @click="openPreview(att)"
+                    :href="fileLink(att.fileUrl)"
+                    target="_blank"
+                    rel="noopener"
                     class="text-xs font-medium text-primary hover:underline break-all text-left cursor-pointer"
                   >
                     {{ att.name }} <span class="text-[9px] uppercase text-ink/40">(PDF)</span>
-                  </button>
+                  </a>
 
                   <!-- Ancien fichier (avant l'import) : seulement le nom -->
                   <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded">
@@ -975,25 +965,6 @@ const exportPdf = async () => {
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block border border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
               View Quiz
             </RouterLink>
-          </div>
-        </div>
-
-        <!-- Fenêtre d'aperçu d'un PDF -->
-        <div v-if="previewFile"
-             class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
-             @click.self="closePreview">
-          <div class="bg-white rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-lg overflow-hidden">
-            <div class="flex items-center justify-between px-5 py-3 border-b border-mist">
-              <p class="text-sm font-bold text-primary-dark flex items-center gap-1.5 min-w-0"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span class="truncate" :title="previewFile.name">{{ previewFile.name }}</span></p>
-              <div class="flex items-center gap-4 flex-shrink-0">
-                <a :href="previewFile.url" target="_blank" rel="noopener" class="text-xs font-semibold text-primary hover:underline">
-                  Open in new tab
-                </a>
-                <button @click="closePreview" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
-              </div>
-            </div>
-            <!-- Le navigateur affiche le PDF avec son lecteur intégré -->
-            <iframe :src="previewFile.url" class="flex-1 w-full" title="PDF preview"></iframe>
           </div>
         </div>
 
