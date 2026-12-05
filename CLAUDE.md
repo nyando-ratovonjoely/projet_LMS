@@ -154,7 +154,11 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
   (flux Client Credentials + requête SOQL).
 - L'admin choisit l'employé et la **spécialité** (pré-remplie avec le poste) ; seule la spécialité
   est modifiable dans le LMS ; un employé ne devient formateur qu'une fois ; pays trouvé par son nom.
-- Les informations sont copiées à l'import (pas de synchronisation automatique).
+- Les informations sont copiées à l'import, puis tenues à jour par la **synchronisation** (bouton « Sync with Salesforce »
+  + tâche de nuit `TrainerSyncScheduler`, `lms.salesforce.sync.enabled` / `cron`) : `TrainerSyncService.synchronize(automatic)`,
+  une transaction par formateur ; prénom, nom, email, téléphone, pays (jamais la spécialité) ; absent de Salesforce → même règle
+  que la désactivation manuelle ; jamais de réactivation automatique. La nuit, pas d'auteur (« — ») ; seul le statut INACTIVE
+  porte un commentaire (« Automatic sync (Salesforce) » / « Salesforce sync »).
 
 ## État d'avancement (≈ 90 %)
 Terminé : entreprises, formateurs externes et **internes (Salesforce)**, formations (création,

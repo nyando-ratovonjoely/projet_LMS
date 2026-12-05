@@ -3,6 +3,8 @@ package com.spoonconsulting.lms.controller;
 import com.spoonconsulting.lms.dto.trainer.TrainerListDto;
 import com.spoonconsulting.lms.service.TrainerExportService;
 import com.spoonconsulting.lms.service.TrainerService;
+import com.spoonconsulting.lms.service.TrainerSyncService;
+import com.spoonconsulting.lms.dto.trainer.SyncResultDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -34,6 +36,7 @@ import java.util.List;
 public class TrainerController {
 
     private final TrainerService trainerService;
+    private final TrainerSyncService trainerSyncService;
     private final TrainerExportService trainerExportService;
 
     // GET /api/trainers → liste des formateurs
@@ -79,6 +82,13 @@ public class TrainerController {
     public TrainerDetailDto updateExternal(@PathVariable Long id,
                                            @Valid @RequestBody ExternalTrainerRequest request) {
         return trainerService.updateExternal(id, request);
+    }
+
+    // POST /api/trainers/sync-salesforce → synchroniser les formateurs internes avec Salesforce (résumé)
+    // (même méthode que la tâche de nuit ; ici, l'auteur des changements est l'admin connecté)
+    @PostMapping("/sync-salesforce")
+    public SyncResultDto syncWithSalesforce() {
+        return trainerSyncService.synchronize(false);
     }
 
     // GET /api/trainers/internal/candidates → employés Salesforce actifs pas encore formateurs

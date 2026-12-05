@@ -45,3 +45,14 @@ Informations en lecture seule (« Managed in Salesforce », avec l'Id Salesforce
 **Pourquoi l'admin ne saisit-il pas le nom et l'email ?** Ils appartiennent à Salesforce : on évite les fautes et les doublons.
 
 **Pourquoi pré-remplir la spécialité avec le poste ?** C'est un bon point de départ (« Salesforce Technical Architect »), que l'admin peut ajuster.
+
+---
+
+## 14.6 Synchronisation avec Salesforce (liste des formateurs)
+
+- Bouton secondaire **« Sync with Salesforce »** à côté de « Export to Excel » ; « Syncing... » pendant l'appel
+  (`syncTrainersWithSalesforce()` dans `trainerService.js`, `POST /trainers/sync-salesforce`).
+- Succès : la liste est rechargée, et une fenêtre affiche le **résumé** : checked, updated, deactivated, unchanged,
+  skipped (inactive) ; puis **« To handle »** : le nom (lien vers la fiche du formateur) et la raison.
+- Erreur (Salesforce indisponible, aucun employé renvoyé) : le message dans le bandeau rouge habituel ; rien n'a été modifié.
+- La même synchronisation tourne chaque nuit (sans auteur : voir le document backend, 14.8).

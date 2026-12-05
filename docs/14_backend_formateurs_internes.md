@@ -108,4 +108,50 @@ Réutilisation de l'existant : `checkEmailIsFree`, `snapshot` (qui contient main
 
 **Et si Salesforce est indisponible ?** Un message clair s'affiche, avec un bouton Retry ; rien n'est enregistré.
 
-**Pourquoi ne pas tout synchroniser automatiquement ?** Pour garder un import simple et maîtrisé ; la synchronisation est une évolution.
+**Pourquoi ne pas réactiver automatiquement un formateur dont le compte Salesforce revient ?** Désactiver protège le LMS (la personne
+a quitté Spoon) ; réactiver est une décision de l'admin (est-il toujours formateur ? sur quelles formations ?). Voir 14.8.
+
+---
+
+## 14.8 Synchronisation avec Salesforce
+
+Les informations d'un formateur interne étaient copiées une seule fois, à l'import. La synchronisation les tient à jour, et
+désactive ceux qui ont quitté Spoon. L'import ne change pas.
+
+| Élément | Contenu |
+|---|---|
+| Bouton | `POST /api/trainers/sync-salesforce` → `SyncResultDto` (auteur des changements : l'admin connecté) |
+| Tâche de nuit | `TrainerSyncScheduler` : `@Scheduled(cron = "${lms.salesforce.sync.cron}")` (00:15), ne fait rien si `lms.salesforce.sync.enabled` est `false` ; résumé dans le journal (`log.info` + un `log.warn` par formateur à traiter) ; une erreur est journalisée sans planter l'application |
+| Service | `TrainerSyncService.synchronize(automatic)` : le bouton et la tâche appellent la même méthode |
+
+**Déroulement de `synchronize`** :
+1. `salesforceClient.findActiveEmployees()` est lu **une seule fois**. Salesforce indisponible : la `BusinessException` remonte, rien n'est
+   modifié (le bouton affiche le message habituel). **Sécurité** : une liste **vide** (requête mal configurée…) désactiverait tous les
+   formateurs internes ; elle est donc refusée (« Salesforce returned no active employee: nothing was changed »).
+2. Pour chaque formateur interne (`findBySalesforceEmployeeIdIsNotNull`) :
+   - **déjà inactif** → compté dans « skipped (inactive) », **jamais réactivé** ni modifié ;
+   - **présent** dans Salesforce → `TrainerService.updateFromSalesforce` : prénom, nom, email (minuscules), téléphone (30 caractères),
+     pays ; photo avant / après, `logUpdate` seulement si quelque chose a changé. **La spécialité n'est jamais touchée.**
+     Email vide dans Salesforce, ou déjà utilisé par un autre formateur → rien n'est modifié, formateur « à traiter ».
+     Pays absent ou inconnu du LMS → le pays actuel est gardé (les autres champs sont mis à jour) ;
+   - **absent** (compte inactif, supprimé, ou sans numéro d'employé) → `TrainerService.deactivateFromSalesforce` : **même règle que la
+     désactivation manuelle** (`leadsSessionSoon`, puis `deactivateAndUnassign`). Bloqué par une session dans les 2 jours → il **reste actif**,
+     « à traiter » avec la raison.
+3. Le résumé : `checked`, `updated`, `deactivated`, `unchanged`, `skippedInactive` et `toHandle` (`{ trainerId, name, reason }`).
+
+**Une transaction par formateur** : `synchronize` n'est pas `@Transactional` ; `updateFromSalesforce` et `deactivateFromSalesforce` sont
+`@Transactional(propagation = REQUIRES_NEW)` et appartiennent à un **autre** service (`TrainerService`) : Spring ouvre donc une transaction
+par appel. Une erreur sur un formateur est notée (une erreur inattendue est écrite dans le journal) et n'annule pas les autres.
+
+**Le commentaire de la désactivation** : la ligne de statut INACTIVE reçoit « **Automatic sync (Salesforce)** » la nuit, et
+« **Salesforce sync** » avec le bouton (`StatusHistoryService.changeTrainerStatus(id, code, comment)`, nouvelle variante ; l'ancienne ne change pas).
+Le commentaire n'est écrit **que là**.
+
+**Limite connue** : la synchronisation de nuit n'a pas d'admin connecté. Ses changements (mises à jour, désactivations, retraits des formations
+et des sessions) sont enregistrés **sans auteur**, et s'affichent « **—** » dans les historiques et le journal d'activité, comme les autres lignes
+sans auteur. Avec le bouton, l'auteur est l'admin.
+
+**Tests** : `TrainerSyncTest` (12 tests, `SalesforceClient` simulé, vrai `TrainerService`) : un champ mis à jour, aucun changement, spécialité jamais
+modifiée, pays inconnu gardé, email en conflit, absent désactivé (commentaire de nuit), commentaire du bouton, bloqué par une session proche,
+inactif jamais réactivé, Salesforce indisponible, liste vide, erreur sur un formateur sans effet sur les autres. Aucun test existant n'a changé.
+Requêtes : S1 et S2 de `trainers.http`.
