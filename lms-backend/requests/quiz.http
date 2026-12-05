@@ -18,7 +18,8 @@
 GET {{baseUrl}}/trainings/{{trainingId}}/quiz
 Cookie: JSESSIONID={{session}}
 
-### 2. Générer (201)
+### 2. Générer (201) avec le nombre calculé (sans corps)
+###    Variante : corps { "numberOfQuestions": 8 } pour choisir le nombre (1 à 50 avec l'IA)
 POST {{baseUrl}}/trainings/{{trainingId}}/quiz/generate
 Cookie: JSESSIONID={{session}}
 
@@ -30,18 +31,18 @@ Cookie: JSESSIONID={{session}}
 GET {{baseUrl}}/trainings/{{trainingId}}/quiz
 Cookie: JSESSIONID={{session}}
 
-### 5. Corriger avec un mauvais nombre de questions (400)
+### 5. Corriger avec 0 question (400 + fieldErrors : "The quiz must contain questions")
+###    (le nombre de questions est modifiable de 1 à 100 : voir la partie NOMBRE DE QUESTIONS plus bas)
 PUT {{baseUrl}}/trainings/{{trainingId}}/quiz
 Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
-  "questions": [
-    { "statement": "Only one question?", "answers": ["A", "B", "C", "D"], "correctIndex": 0 }
-  ]
+  "questions": []
 }
 
-### 6. Corriger avec une question incomplète (400 + fieldErrors)
+### 6. Corriger avec une structure invalide (400 + fieldErrors : 2 réponses au lieu de 4, bonne réponse 7)
+###    (un énoncé vide, lui, est accepté à l'enregistrement : il n'est refusé qu'à la validation)
 PUT {{baseUrl}}/trainings/{{trainingId}}/quiz
 Cookie: JSESSIONID={{session}}
 Content-Type: application/json
@@ -74,3 +75,211 @@ Cookie: JSESSIONID={{session}}
 ### 10. Historique du contenu du quiz (mets l'id du quiz, visible au test 4)
 GET {{baseUrl}}/history/QUIZ/1
 Cookie: JSESSIONID={{session}}
+
+###############################################################
+# CRÉATION MANUELLE (sans l'IA)
+# @manualTrainingId : une AUTRE formation, avec des leçons, non archivée, SANS quiz
+###############################################################
+
+@manualTrainingId = 3
+
+### M1. Créer le quiz à la main (201) : questions vides, même nombre et même durée que la génération
+POST {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+
+### M2. Lire le quiz : GENERATED, énoncés et réponses vides, aucune bonne réponse ("correct": false partout)
+GET {{baseUrl}}/trainings/{{manualTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### M3. Créer à nouveau, à la main ou par l'IA (400 : un seul quiz par formation)
+POST {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+
+###
+POST {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/generate
+Cookie: JSESSIONID={{session}}
+
+### M4. Enregistrer un quiz à moitié rempli (200) : mets autant de questions que "numberOfQuestions" (M2)
+###     ici 5 : la 1re est complète, les autres encore vides
+PUT {{baseUrl}}/trainings/{{manualTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "What is a record-triggered flow?", "answers": ["A flow started by a record change", "A report", "A dashboard", "A page layout"], "correctIndex": 0 },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null },
+    { "statement": "Half done", "answers": ["Yes", "", "", ""], "correctIndex": null },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null }
+  ]
+}
+
+### M5. Valider le quiz incomplet (400 : "question 2 must have a statement")
+PATCH {{baseUrl}}/trainings/{{manualTrainingId}}/quiz/validate
+Cookie: JSESSIONID={{session}}
+
+### M6. Historique des statuts : la ligne GENERATED a le commentaire "Created manually"
+###     (avec psql : SELECT comment, admin_id, changed_at FROM quiz_status_history ORDER BY id DESC LIMIT 5;)
+
+###############################################################
+# IMPORT D'UN FICHIER EXCEL (quiz existant)
+# @importTrainingId : une AUTRE formation, avec des leçons, non archivée, SANS quiz
+# Fichiers d'exemple (dans ce dossier) :
+#   quiz-import-valid.xlsx  : 7 questions (une ligne vide, des lettres en minuscules) → 7 questions, 11 min
+#   quiz-import-errors.xlsx : 6 erreurs (lignes 3, 4, 5 et 6)
+###############################################################
+
+@importTrainingId = 4
+
+### I1. Télécharger le modèle (200, fichier .xlsx : REST Client affiche du binaire)
+GET {{baseUrl}}/quiz/import-template
+Cookie: JSESSIONID={{session}}
+
+### I2. Fichier avec erreurs (400 : "The file contains 6 errors. Nothing was imported." + details, une erreur par ligne)
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="quiz-import-errors.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./quiz-import-errors.xlsx
+--QuizBoundary--
+
+### I3. Faux fichier Excel : un PDF envoyé sous le nom .xlsx (400 : "This file is not a valid Excel file (.xlsx)")
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="fake.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./test.pdf
+--QuizBoundary--
+
+### I4. Sans fichier (400 : "Please choose an Excel file (.xlsx)")
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary--
+
+### I5. Fichier valide (201) : 7 questions, 11 minutes, statut GENERATED "Imported from Excel"
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="quiz-import-valid.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./quiz-import-valid.xlsx
+--QuizBoundary--
+
+### I6. Le quiz importé : GENERATED, 7 questions, 11 min
+GET {{baseUrl}}/trainings/{{importTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### I7. Importer à nouveau (400 : "A quiz has already been generated for this training")
+POST {{baseUrl}}/trainings/{{importTrainingId}}/quiz/import
+Cookie: JSESSIONID={{session}}
+Content-Type: multipart/form-data; boundary=QuizBoundary
+
+--QuizBoundary
+Content-Disposition: form-data; name="file"; filename="quiz-import-valid.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./quiz-import-valid.xlsx
+--QuizBoundary--
+
+### I8. Historique des statuts : la ligne GENERATED a le commentaire "Imported from Excel"
+###     (avec psql : SELECT quiz_id, comment, admin_id, changed_at FROM quiz_status_history ORDER BY id DESC LIMIT 5;)
+
+###############################################################
+# NOMBRE DE QUESTIONS (choisi à la création, modifiable pendant la relecture)
+# @countTrainingId : une AUTRE formation, avec des leçons, non archivée, SANS quiz
+###############################################################
+
+@countTrainingId = 5
+
+### C1. IA : plus de 50 questions (400 : "The number of questions must be between 1 and 50 for a quiz generated by AI")
+POST {{baseUrl}}/trainings/{{countTrainingId}}/quiz/generate
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{ "numberOfQuestions": 51 }
+
+### C2. À la main : 0 question (400 : "...between 1 and 100 for a quiz")
+POST {{baseUrl}}/trainings/{{countTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{ "numberOfQuestions": 0 }
+
+### C3. À la main : plus de 100 questions (400)
+POST {{baseUrl}}/trainings/{{countTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{ "numberOfQuestions": 101 }
+
+### C4. À la main avec 3 questions (201) : 3 questions vides, 5 minutes (3 × 1,5 = 4,5 → 5)
+POST {{baseUrl}}/trainings/{{countTrainingId}}/quiz/manual
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{ "numberOfQuestions": 3 }
+
+### C5. Lire le quiz : 3 questions, 5 min (+ maxQuestions 100, aiMaxQuestions 50, minutesPerQuestion 1.5)
+GET {{baseUrl}}/trainings/{{countTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+
+### C6. Relecture : 4 questions (une ajoutée, vide) → 200 ; le quiz passe à 4 questions et 6 minutes
+PUT {{baseUrl}}/trainings/{{countTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "What starts a record-triggered flow?", "answers": ["A record change", "A report", "A dashboard", "A layout"], "correctIndex": 0 },
+    { "statement": "Which flow runs without a screen?", "answers": ["Screen flow", "Autolaunched flow", "Login flow", "Embedded flow"], "correctIndex": 1 },
+    { "statement": "Where do you build a flow?", "answers": ["Data Loader", "Flow Builder", "Report Builder", "App Manager"], "correctIndex": 1 },
+    { "statement": "", "answers": ["", "", "", ""], "correctIndex": null }
+  ]
+}
+
+### C7. Valider avec la question ajoutée vide (400 : "question 4 must have a statement")
+PATCH {{baseUrl}}/trainings/{{countTrainingId}}/quiz/validate
+Cookie: JSESSIONID={{session}}
+
+### C8. Relecture : 2 questions (2 supprimées) → 200 ; positions 1 et 2, 3 minutes ; puis valider (200)
+PUT {{baseUrl}}/trainings/{{countTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "What starts a record-triggered flow?", "answers": ["A record change", "A report", "A dashboard", "A layout"], "correctIndex": 0 },
+    { "statement": "Where do you build a flow?", "answers": ["Data Loader", "Flow Builder", "Report Builder", "App Manager"], "correctIndex": 1 }
+  ]
+}
+
+###
+PATCH {{baseUrl}}/trainings/{{countTrainingId}}/quiz/validate
+Cookie: JSESSIONID={{session}}
+
+### C9. Quiz validé : ajouter une question est refusé (400 : "A validated quiz cannot be modified")
+PUT {{baseUrl}}/trainings/{{countTrainingId}}/quiz
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+{
+  "questions": [
+    { "statement": "Q1", "answers": ["A", "B", "C", "D"], "correctIndex": 0 },
+    { "statement": "Q2", "answers": ["A", "B", "C", "D"], "correctIndex": 0 },
+    { "statement": "Q3", "answers": ["A", "B", "C", "D"], "correctIndex": 0 }
+  ]
+}

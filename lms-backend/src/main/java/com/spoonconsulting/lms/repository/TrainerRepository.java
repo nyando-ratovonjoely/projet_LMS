@@ -20,4 +20,10 @@ public interface TrainerRepository extends JpaRepository<Trainer, Long> {
     // Les Id Salesforce des employés déjà formateurs (en une seule requête)
     @Query("SELECT t.salesforceEmployeeId FROM Trainer t WHERE t.salesforceEmployeeId IS NOT NULL")
     List<String> findAllSalesforceEmployeeIds();
+
+    // Les formateurs d'une entreprise (actifs et inactifs)
+    List<Trainer> findByCompanyId(Long companyId);
+
+    // Les formateurs internes (importés depuis Salesforce), pour la synchronisation
+    List<Trainer> findBySalesforceEmployeeIdIsNotNull();
 }

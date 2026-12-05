@@ -35,4 +35,6 @@ FROM (
     SELECT 'activationStatuses',   id, code, label FROM activation_status
     UNION ALL
     SELECT 'learningPathStatuses', id, code, label FROM learning_path_status
+    UNION ALL
+    SELECT 'adminRoles',           id, code, label FROM admin_role
 ) t;

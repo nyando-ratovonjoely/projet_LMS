@@ -19,10 +19,10 @@ const errorMessage = computed(() => {
       <!-- Logo et nom de l'application -->
       <div class="flex flex-col items-center gap-3">
         <div class="w-12 h-12 rounded-lg bg-gold flex items-center justify-center font-bold text-ink text-xl shadow-xs">
-          U
+          S
         </div>
         <div>
-          <h1 class="font-bold text-xl text-primary-dark tracking-wide">Uttama</h1>
+          <h1 class="font-bold text-xl text-primary-dark tracking-wide">Spoon LMS</h1>
           <p class="text-[10px] text-gold-dark font-semibold uppercase tracking-widest">Enterprise LMS</p>
         </div>
       </div>

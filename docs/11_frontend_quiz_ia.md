@@ -25,13 +25,18 @@ Aucune route ajoutée : `/formations/:id/quiz-validation` existait déjà.
 
 | État (`quiz.statusCode`) | Affichage |
 |---|---|
-| `NOT_GENERATED` | « One AI-generated quiz per formation », nombre de questions et durée **prévus** + **Generate Quiz with AI** |
+| `NOT_GENERATED` | « One quiz per training », le nombre proposé, les limites (50 avec l'IA, 100 à la main) ; champ **Number of questions** (pré-rempli avec le nombre proposé) et la durée qui suit ; **Generate Quiz with AI**, **Create manually** (envoient le nombre choisi) et **Import from Excel** (nombre du fichier) + lien **Download template** |
 | — sans leçon | « Add at least one lesson… », pas de bouton |
 | — formation archivée | « An archived training cannot get a quiz », pas de bouton |
 | `GENERATED` | « Quiz generated — waiting for review » + **Review & Validate Quiz** |
 | `VALIDATED` | « ✅ Quiz validated » + **View Quiz** |
 
-`loadQuiz()` est appelé au chargement de la page. Après la génération (`confirm` puis `generateQuiz`), `router.push` ouvre directement la page de relecture.
+`loadQuiz()` est appelé au chargement de la page. Après la génération (`confirm` puis `generateQuiz`) ou la création manuelle (`confirm` puis `createManualQuiz`, adresse `POST /quiz/manual`), `router.push` ouvre directement la page de relecture.
+
+Dans la page de relecture :
+- la case de la date s'appelle **« Created »** (juste dans les deux cas) ;
+- une question sans bonne réponse (quiz créé à la main) est chargée avec `correctIndex: null` (et non `-1`, que l'API refuserait) ;
+- **Save Changes** accepte un quiz incomplet ; **Validate** affiche le message du backend tant qu'une question est incomplète.
 
 ## 11.4 La page du quiz (`QuizValidationView.vue`)
 
@@ -47,7 +52,7 @@ Aucune route ajoutée : `/formations/:id/quiz-validation` existait déjà.
 |---|---|
 | Résumé | badge de statut, questions, durée, minutes de leçons, date de génération |
 | NOT_GENERATED | explication du calcul + bouton de génération (« Generating… ») |
-| Questions | énoncé (`textarea`), 4 réponses (A–D), **bouton radio** pour la bonne réponse |
+| Questions | énoncé (`textarea`), 4 réponses (A–D), **bouton radio** pour la bonne réponse ; **icône supprimer** (confirmation, désactivée s'il ne reste qu'une question) ; bouton **+ Add question** sous la dernière (désactivé au maximum) |
 | Actions (GENERATED) | « Unsaved changes », **Save Changes** (actif seulement s'il y a des modifications), **Validate Quiz** |
 | VALIDATED | message vert, tout en **lecture seule** (`:disabled`) |
 
@@ -74,7 +79,29 @@ La page du quiz était la dernière à utiliser `stores/formations.js`. Après v
 | Validate | VALIDATED, lecture seule |
 | Formation sans leçon | message, pas de bouton |
 
+### Import depuis Excel
+- **Import from Excel** ouvre le choix du fichier (champ `<input type="file" accept=".xlsx">` caché, `importInput.value.click()`).
+- Pendant l'envoi : « Importing… », et les trois boutons sont désactivés.
+- `importQuiz(trainingId, file)` envoie un `FormData` (champ `file`) ; succès → la page de relecture, comme les autres modes.
+- Erreur : un encadré rouge sous les boutons avec le message, puis la **liste des erreurs** (`error.response.data.details`),
+  une par ligne du fichier. Le champ fichier est vidé : on peut renvoyer le même fichier après l'avoir corrigé.
+- **Download template** : `downloadQuizTemplate()` (`responseType: 'blob'` + lien `<a download>` temporaire, comme les exports).
+
+### Nombre de questions modifiable
+- **Onglet Quiz** : `chosenCount` est pré-rempli avec le nombre proposé ; `chosenDuration = Math.ceil(n × minutesPerQuestion)`
+  (la valeur vient de l'API). `generateQuiz(id, n)` et `createManualQuiz(id, n)` envoient `{ numberOfQuestions: n }`.
+  Le backend revérifie les limites et affiche son message dans le bandeau rouge.
+- **Page de relecture** (quiz GENERATED seulement) : `addQuestion()` ajoute `{ statement: '', answers: ['', '', '', ''], correctIndex: null }` ;
+  `removeQuestion(index)` supprime après `confirm`. Les cases « Questions » et « Duration » suivent (`shownCount`, `shownDuration`).
+  **Save** envoie seulement la liste des questions : le backend recalcule le nombre et la durée.
+  Rien de tout ça sur un quiz validé.
+
 ## 11.7 Questions possibles du jury
+
+**Pourquoi le navigateur n'envoie-t-il pas le nombre de questions ?** Le backend le recalcule à partir de la liste reçue :
+on ne fait pas confiance au navigateur, et il n'y a qu'une source de vérité.
+
+**Que se passe-t-il si l'IA est indisponible ?** L'admin clique sur « Create manually » et saisit le quiz lui-même, dans la même page de relecture.
 
 **Pourquoi une copie modifiable des questions ?** L'admin modifie librement sans toucher à la base ; rien n'est enregistré avant **Save Changes**.
 

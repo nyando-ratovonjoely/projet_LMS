@@ -1,9 +1,13 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
+import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTrainers, activateTrainer, deactivateTrainer, exportTrainers } from '../../services/trainerService'
+import { getTrainers, activateTrainer, deactivateTrainer, exportTrainers, syncTrainersWithSalesforce } from '../../services/trainerService'
 import { getCountries, getReferences } from '../../services/referenceService'
 import { getCompanies } from '../../services/companyService'
 
@@ -78,9 +82,17 @@ const toggleStatus = async (trainer) => {
       await activateTrainer(trainer.id)
     }
     trainers.value = await getTrainers()   // on recharge la liste
+    showToast(trainer.active ? 'Trainer deactivated.' : 'Trainer reactivated.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
+}
+
+// ----- Fiche du formateur (clic sur la ligne) -----
+const router = useRouter()
+
+const openProfile = (trainer) => {
+  router.push(`/trainers/${trainer.id}`)
 }
 
 // ----- Historique (fenêtre modale) -----
@@ -123,7 +135,7 @@ const formatHistoryValue = (field, value) => {
   return value
 }
 
-// ----- Export Excel de tous les formateurs -----
+// ----- Export Excel des formateurs affichés (avec les filtres) -----
 const exporting = ref(false)
 
 // Nom du fichier avec la date locale du jour, ex : trainers-2026-10-23.xlsx
@@ -134,12 +146,18 @@ const exportFileName = () => {
   return `trainers-${now.getFullYear()}-${month}-${day}.xlsx`
 }
 
-// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+// Texte d'aide du bouton
+const exportTitle = computed(() => filteredTrainers.value.length === 0
+  ? 'No row to export'
+  : `Exports the ${filteredTrainers.value.length} rows currently displayed`)
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend.
+// On envoie les ids de la liste affichée (même liste que le v-for), dans l'ordre de l'écran.
 const exportToExcel = async () => {
   errorMessage.value = ''
   exporting.value = true
   try {
-    const blob = await exportTrainers()
+    const blob = await exportTrainers(filteredTrainers.value.map(t => t.id))
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -153,12 +171,50 @@ const exportToExcel = async () => {
     exporting.value = false
   }
 }
+// ----- Synchronisation des formateurs internes avec Salesforce -----
+const syncing = ref(false)
+const syncResult = ref(null)   // résumé affiché dans une fenêtre (null = fermée)
+
+// Même méthode que la tâche de nuit ; Salesforce indisponible → message dans le bandeau rouge, rien n'est modifié
+const syncWithSalesforce = async () => {
+  errorMessage.value = ''
+  syncing.value = true
+  try {
+    syncResult.value = await syncTrainersWithSalesforce()
+    trainers.value = await getTrainers()   // on recharge la liste (mises à jour, désactivations)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  } finally {
+    syncing.value = false
+  }
+}
+
+// ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
+const PAGE_SIZE = 10
+const currentPage = ref(1)
+
+// Lignes de la page courante (les KPI et l'export utilisent toujours toute la liste filtrée)
+const pagedTrainers = computed(() =>
+  filteredTrainers.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE)
+)
+
+// Nouvelle recherche ou nouveau filtre (y compris Reset) → retour à la page 1
+watch([searchQuery, selectedTypeCode, selectedCountryCode, selectedStatus], () => {
+  currentPage.value = 1
+})
+
+// La liste a rétréci (désactivation, archivage…) → dernière page qui existe encore
+watch(() => filteredTrainers.value.length, (length) => {
+  const lastPage = Math.max(1, Math.ceil(length / PAGE_SIZE))
+  if (currentPage.value > lastPage) currentPage.value = lastPage
+})
 </script>
 
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -175,11 +231,24 @@ const exportToExcel = async () => {
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- Export Excel de tous les formateurs (bouton secondaire) -->
+        <!-- Synchronisation des formateurs internes avec Salesforce (bouton secondaire) -->
+        <button
+          type="button"
+          @click="syncWithSalesforce"
+          :disabled="syncing"
+          title="Update internal trainers from Salesforce (deactivates those who left)"
+          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden sm:inline">{{ syncing ? 'Syncing...' : 'Sync with Salesforce' }}</span>
+        </button>
+
+        <!-- Export Excel des formateurs affichés (bouton secondaire) -->
         <button
           type="button"
           @click="exportToExcel"
-          :disabled="exporting"
+          :disabled="exporting || filteredTrainers.length === 0"
+          :title="exportTitle"
           class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
@@ -194,10 +263,11 @@ const exportToExcel = async () => {
           <span class="hidden sm:inline">Add New Trainer</span>
         </RouterLink>
       </div>
+      </div>
     </header>
 
     <!-- Main Body -->
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -273,11 +343,10 @@ const exportToExcel = async () => {
       <!-- Data Table -->
       <div class="bg-white rounded-xl shadow-xs border border-mist overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[850px]">
+          <table class="w-full text-left border-collapse min-w-[700px]">
             <thead class="bg-cream border-b border-mist text-xs font-bold text-primary-dark uppercase tracking-wider">
               <tr>
                 <th class="py-4 px-6">Trainer</th>
-                <th class="py-4 px-6">Type</th>
                 <th class="py-4 px-6">Jurisdiction</th>
                 <th class="py-4 px-6">Affiliated Company</th>
                 <th class="py-4 px-6">Specialty</th>
@@ -286,7 +355,13 @@ const exportToExcel = async () => {
               </tr>
             </thead>
             <tbody class="divide-y divide-mist/60 text-sm">
-              <tr v-for="trainer in filteredTrainers" :key="trainer.id" class="hover:bg-cream/50 transition-colors">
+              <!-- Toute la ligne ouvre la fiche du formateur -->
+              <tr
+                v-for="trainer in pagedTrainers"
+                :key="trainer.id"
+                @click="openProfile(trainer)"
+                class="hover:bg-cream/50 transition-colors cursor-pointer"
+              >
                 <!-- Formateur -->
                 <td class="py-4 px-6">
                   <div class="flex items-center gap-3.5">
@@ -294,31 +369,18 @@ const exportToExcel = async () => {
                       {{ trainer.firstName.charAt(0) }}{{ trainer.lastName.charAt(0) }}
                     </div>
                     <div class="min-w-0">
-                      <p class="font-semibold text-primary-dark truncate">{{ trainer.firstName }} {{ trainer.lastName }}</p>
-                      <p class="text-xs text-ink/50 truncate">{{ trainer.email }}</p>
-                      <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium">📞 {{ trainer.phone }}</p>
+                      <RouterLink
+                        :to="`/trainers/${trainer.id}`"
+                        @click.stop
+                        :title="`${trainer.firstName} ${trainer.lastName}`"
+                        class="block font-semibold text-primary-dark truncate hover:underline"
+                      >
+                        {{ trainer.firstName }} {{ trainer.lastName }}
+                      </RouterLink>
+                      <p class="text-xs text-ink/50 truncate" :title="trainer.email">{{ trainer.email }}</p>
+                      <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium flex items-center gap-1"><svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ trainer.phone }}</p>
                     </div>
                   </div>
-                </td>
-
-                <!-- Type -->
-                <td class="py-4 px-6">
-                  <span
-                    :class="trainer.trainerTypeCode === 'INTERNAL'
-                      ? 'bg-primary/10 text-primary border-primary/20'
-                      : 'bg-gold/15 text-gold-dark border-gold/30'"
-                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border inline-block"
-                  >
-                    {{ trainer.trainerTypeLabel }}
-                  </span>
-                  <!-- Interne importé depuis Salesforce -->
-                  <span
-                    v-if="trainer.salesforceEmployeeId"
-                    class="ml-1.5 bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold inline-block"
-                    :title="`Salesforce ID: ${trainer.salesforceEmployeeId}`"
-                  >
-                    Salesforce
-                  </span>
                 </td>
 
                 <!-- Pays -->
@@ -358,20 +420,29 @@ const exportToExcel = async () => {
                 </td>
 
                 <!-- Actions -->
-                <td class="py-4 px-6 text-right">
-                  <button @click="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History">
-                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                  <!-- @click.stop : les actions de la ligne n'ouvrent pas la fiche -->
+                  <div class="inline-flex items-center justify-end gap-1">
+                  <button @click.stop="openHistory(trainer)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History" aria-label="History">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
                   <!-- Le formulaire de modification s'adapte au type (interne : spécialité seulement) -->
                   <RouterLink
                     :to="`/trainers/${trainer.id}/edit`"
-                    class="text-primary font-semibold text-xs hover:underline cursor-pointer ml-3"
+                    @click.stop
+                    title="Edit" aria-label="Edit"
+                    class="text-primary hover:text-primary-dark p-1 transition-colors cursor-pointer"
                   >
-                    Edit
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                   </RouterLink>
-                  <button @click="toggleStatus(trainer)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer ml-3">
-                    {{ trainer.active ? 'Disable' : 'Enable' }}
+                  <button @click.stop="toggleStatus(trainer)"
+                    :title="trainer.active ? 'Disable' : 'Enable'" :aria-label="trainer.active ? 'Disable' : 'Enable'"
+                    :class="trainer.active ? 'text-coral/80 hover:text-coral' : 'text-ink/40 hover:text-primary'"
+                    class="p-1 transition-colors cursor-pointer">
+                    <svg v-if="trainer.active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -386,6 +457,50 @@ const exportToExcel = async () => {
         </div>
       </div>
 
+      <!-- Pagination de la liste filtrée -->
+      <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredTrainers.length" />
+
+      <!-- Résumé de la synchronisation avec Salesforce -->
+      <div v-if="syncResult"
+           class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
+           @click.self="syncResult = null">
+        <div class="bg-cream rounded-xl w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+            <h2 class="text-sm font-bold text-primary-dark">Salesforce sync</h2>
+            <button @click="syncResult = null" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+          </div>
+          <div class="p-6 space-y-4">
+            <!-- Les nombres -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-primary-dark">{{ syncResult.checked }}</span> checked</div>
+              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-primary">{{ syncResult.updated }}</span> updated</div>
+              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-coral">{{ syncResult.deactivated }}</span> deactivated</div>
+              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-ink/70">{{ syncResult.unchanged }}</span> unchanged</div>
+              <div class="bg-white border border-mist rounded-lg px-3 py-2 col-span-2"><span class="font-bold text-ink/50">{{ syncResult.skippedInactive }}</span> skipped (inactive, never reactivated automatically)</div>
+            </div>
+
+            <!-- À traiter : bloqués par une session proche, ou en erreur -->
+            <div v-if="syncResult.toHandle.length">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-coral mb-1">To handle ({{ syncResult.toHandle.length }})</p>
+              <ul class="bg-white border border-mist rounded-lg divide-y divide-mist">
+                <li v-for="item in syncResult.toHandle" :key="item.trainerId" class="px-3 py-2 text-xs">
+                  <RouterLink :to="`/trainers/${item.trainerId}`" class="font-semibold text-primary-dark hover:underline">{{ item.name }}</RouterLink>
+                  <p class="text-ink/60">{{ item.reason }}</p>
+                </li>
+              </ul>
+            </div>
+            <p v-else class="text-xs text-ink/60">Nothing to handle.</p>
+
+            <div class="flex justify-end">
+              <button @click="syncResult = null"
+                class="px-4 py-2 rounded-lg text-xs font-semibold border border-mist bg-white text-ink/70 hover:bg-cream transition-colors cursor-pointer">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Fenêtre de l'historique -->
       <div v-if="historyTrainer"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
@@ -397,7 +512,9 @@ const exportToExcel = async () => {
             </h2>
             <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
           </div>
-          <div class="p-4">
+          <div class="p-4 space-y-4">
+            <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->
+            <HistoryTimeline status-only entity="TRAINER" :entity-id="historyTrainer.id" />
             <HistoryTable
               entity="TRAINER"
               :entity-id="historyTrainer.id"

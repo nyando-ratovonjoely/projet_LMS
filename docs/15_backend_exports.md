@@ -4,9 +4,11 @@
 
 | Export | Exigence | Format | Adresse | Fichier |
 |---|---|---|---|---|
-| **Liste des formateurs** | EF-2.4 (Must have) | Excel | `GET /api/trainers/export` | `trainers-AAAA-MM-JJ.xlsx` |
+| **Liste des formateurs** | EF-2.4 (Must have) | Excel | `POST /api/trainers/export` (corps : les ids) | `trainers-AAAA-MM-JJ.xlsx` |
 | **Fiche d'une formation** | EF-3.8 (Must have) | PDF | `GET /api/trainings/{id}/export/pdf` | `training-<id>.pdf` |
-| **Sessions à venir** | (en plus du cahier des charges) | Excel | `GET /api/sessions/export` | `upcoming-sessions-AAAA-MM-JJ.xlsx` |
+| **Liste des sessions** | (en plus du cahier des charges) | Excel | `POST /api/sessions/export` (corps : les ids) | `sessions-AAAA-MM-JJ.xlsx` |
+
+**Les deux exports Excel suivent les filtres de la liste :** ils contiennent **exactement les lignes affichées**, dans **le même ordre** qu'à l'écran (voir 15.4 bis).
 
 Les fichiers sont **générés par le backend**, puis téléchargés par le frontend. Les adresses sont **protégées** comme le reste de l'API (401 sans connexion).
 
@@ -25,9 +27,9 @@ Les fichiers sont **générés par le backend**, puis téléchargés par le fron
 |---|---|
 | Un **service par export** (`SessionExportService`, `TrainerExportService`, `TrainingPdfService`) | code simple, chaque export lisible seul ; pas de classe générique |
 | Données lues dans les **vues SQL existantes**, **sans les modifier** | exigence de l'école (listes calculées par des vues) et code plus simple |
+| Le frontend envoie les **ids des lignes affichées** | l'export suit les filtres sans recopier leur logique dans le backend |
 | Le service renvoie des **octets** (`byte[]`) ; le controller ajoute les en-têtes | séparation des rôles : le service fabrique, le controller livre |
 | `Content-Disposition: attachment; filename="…"` | le navigateur **télécharge** le fichier au lieu de l'afficher |
-| La date du jour est **passée** au service (sessions) | le service est testable avec une date fixe |
 | try-with-resources | le classeur ou le document est toujours fermé, même en cas d'erreur |
 | Pas de conflit entre `/export` et `/{id}` | Spring choisit toujours un chemin exact avant un chemin à variable |
 
@@ -43,15 +45,26 @@ Les fichiers sont **générés par le backend**, puis téléchargés par le fron
 | Nombres | cellules numériques (ex : nombre de places) |
 | Largeur | `autoSizeColumn`, avec une largeur maximale pour les longs textes |
 
-### Sessions à venir (`SessionExportService`)
-- **Sessions** : statut **PLANNED** ou **IN_PROGRESS**, **et** date de fin **≥ aujourd'hui** (évite d'exporter une session aux dates passées restée PLANNED) ; triées par date de début puis titre.
-- **Aucun filtre** de la page : toujours toutes les sessions à venir.
-- **Repository** : `findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc` (méthode dérivée sur la vue `v_session_list`).
+### Sessions (`SessionExportService.exportSessions(ids)`)
+- **Sessions** : exactement celles affichées dans la liste, **quel que soit leur statut**, dans l'ordre de l'écran ; feuille « Sessions ».
 - **10 colonnes** : Training, Start date, End date, Delivery mode, Country, Room, Meeting link, Trainers (les `|` de `trainer_names` remplacés par des virgules), Seats, Status.
 
-### Formateurs (`TrainerExportService`)
-- **Tous les formateurs** (internes, externes, actifs, inactifs), triés par nom puis prénom, depuis la vue `v_trainer_list`.
+### Formateurs (`TrainerExportService.exportTrainers(ids)`)
+- **Formateurs** : exactement ceux affichés dans la liste (internes, externes, actifs ou inactifs selon les filtres), dans l'ordre de l'écran, depuis la vue `v_trainer_list`.
 - **11 colonnes** : Last name, First name, Email, Phone, Type, Company (« Spoon Consulting » pour un interne), Country, Specialty, Status (Active / Inactive), Salesforce ID, Created on.
+
+### 15.4 bis Les exports suivent les filtres
+
+| Étape | Ce qui se passe |
+|---|---|
+| 1 | la page envoie la **liste des ids des lignes affichées** (la même liste que le `v-for`, filtres appliqués), dans l'ordre de l'écran |
+| 2 | le backend relit ces lignes dans la vue : `findAllById(ids)` |
+| 3 | une petite méthode privée `inIdsOrder` remet les lignes **dans l'ordre des ids** (via une `Map` par id) ; un id inconnu est **ignoré** |
+| 4 | le fichier est généré ; une liste vide donne seulement la ligne d'en-têtes |
+
+**Pourquoi des ids plutôt que les filtres ?** La logique des filtres reste à **un seul endroit** (la page) : l'export correspond **toujours** à l'écran, sans recopier les filtres dans le backend. `POST` est utilisé car on envoie une liste dans le corps de la requête.
+
+**Sécurité :** l'adresse est protégée comme le reste de l'API ; envoyer d'autres ids ne donne rien de plus que ce que l'admin voit déjà dans la liste.
 
 ## 15.5 La fiche PDF d'une formation (`TrainingPdfService`)
 
@@ -78,18 +91,20 @@ Les fichiers sont **générés par le backend**, puis téléchargés par le fron
 
 | Test | Vérifie |
 |---|---|
-| `SessionExportServiceTest` | relit le fichier : feuille, 10 en-têtes, vraie date, places en nombre, statut, formateurs séparés par des virgules ; aucune session → seulement l'en-tête ; date passée au repository |
-| `TrainerExportServiceTest` | feuille, 11 en-têtes, « Spoon Consulting » pour l'interne, « Inactive », date |
+| `SessionExportServiceTest` | avec les ids `[2, 99, 1]` : l'ordre 2 puis 1, l'id 99 ignoré, une session annulée exportée ; 10 en-têtes, vraie date, places en nombre, virgules ; liste vide → seulement l'en-tête |
+| `TrainerExportServiceTest` | l'ordre des ids respecté ; 11 en-têtes, « Spoon Consulting » pour l'interne, « Inactive », date |
 | `TrainingPdfServiceTest` | le fichier commence par `%PDF-` ; le texte extrait (`PdfTextExtractor`) contient le titre, la catégorie, la leçon et le formateur ; formation inexistante → 404 |
 
 **Fichiers `.http`** : une requête par export (avec le cookie de session) ; REST Client affiche un contenu binaire illisible : on y vérifie le statut et les en-têtes, le vrai test se fait dans le navigateur.
 
 ## 15.7 Questions possibles du jury
 
-**Pourquoi générer les fichiers dans le backend ?** Les données et les règles (quelles sessions, quels libellés) y sont déjà ; le frontend ne fait que télécharger. Et on évite une bibliothèque Excel ou PDF dans le navigateur.
+**Pourquoi générer les fichiers dans le backend ?** Les données et les libellés y sont déjà ; le frontend ne fait que télécharger. Et on évite une bibliothèque Excel ou PDF dans le navigateur.
 
 **Pourquoi un vrai `.xlsx` plutôt qu'un CSV ?** Les dates restent des dates, les accents s'affichent correctement, et on peut figer la ligne d'en-têtes et ajouter des filtres.
 
 **Pourquoi OpenPDF 2.0.5 et pas la dernière version ?** Les versions récentes exigent Java 21 ; le projet est en Java 17.
 
-**Pourquoi « date de fin ≥ aujourd'hui » pour les sessions à venir ?** Le passage automatique des statuts n'étant pas développé, une session aux dates passées peut rester PLANNED : ce critère l'exclut.
+**L'export suit-il les filtres ?** Oui : la page envoie les ids des lignes affichées, et le fichier contient exactement ces lignes, dans le même ordre.
+
+**Pourquoi `POST` pour un export ?** Parce qu'on envoie la liste des ids dans le corps de la requête.

@@ -110,7 +110,7 @@ lms:
 | `security/CurrentAdminService` | « qui est connecté ? » : lit l'email dans le contexte de sécurité, renvoie l'admin (ou rien) ; ne dépend que d'`AdminRepository` (pas de dépendance circulaire) |
 | `security/InitialAdminCreator` | au démarrage, crée l'admin défini dans `secrets.yaml` s'il n'existe pas (une base neuve a toujours un premier admin, sans email dans Git) |
 | `controller/AuthController` | `GET /api/auth/me` → `{ id, firstName, lastName, email }` |
-| `entity/Admin`, `repository/AdminRepository` | la table `admin` (`findByEmailIgnoreCase`) |
+| `entity/Admin`, `repository/AdminRepository` | la table `admin` (`findByEmailIgnoreCase`, et depuis V11 `isActiveAdmin` : voir l'étape 17) |
 | `config/CorsConfig` | + `allowCredentials(true)` : le navigateur envoie le cookie de session |
 | `AuditService`, `StatusHistoryService` | `admin_id` = `currentAdminService.getCurrentAdminId()` au lieu de `null` |
 

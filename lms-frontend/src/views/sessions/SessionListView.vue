@@ -1,9 +1,12 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
+import Pagination from '../../components/Pagination.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
 import { getReferences } from '../../services/referenceService'
-import { getSessions, cancelSession, replanSession, exportUpcomingSessions } from '../../services/sessionService'
+import { getSessions, cancelSession, replanSession, exportSessions } from '../../services/sessionService'
 
 // ----- Données venant de l'API -----
 const sessions = ref([])
@@ -117,6 +120,7 @@ const confirmCancel = async (session) => {
     await cancelSession(session.id, cancelReason.value)
     sessions.value = await getSessions()
     closeCancel()
+    showToast('Session cancelled.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -132,6 +136,7 @@ const replan = async (session) => {
   try {
     await replanSession(session.id)
     sessions.value = await getSessions()
+    showToast('Session replanned.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -139,23 +144,49 @@ const replan = async (session) => {
 
 const canReplan = (session) => session.statusCode === 'CANCELLED'
 
-// ----- Export Excel des sessions à venir -----
+// ----- Historique simple (une session à la fois) -----
+const historySessionId = ref(null)
+
+const toggleHistory = (session) => {
+  historySessionId.value = historySessionId.value === session.id ? null : session.id
+}
+
+// Libellés des champs enregistrés dans l'historique (méthode snapshot de TrainingSessionService)
+const historyLabels = {
+  trainingId: 'Training',
+  startDate: 'Start date',
+  endDate: 'End date',
+  deliveryModeId: 'Delivery mode',
+  maxParticipants: 'Max participants',
+  meetingLink: 'Meeting link',
+  countryId: 'Country',
+  roomId: 'Room',
+  trainerIds: 'Trainers'
+}
+
+// ----- Export Excel des sessions affichées (avec les filtres) -----
 const exporting = ref(false)
 
-// Nom du fichier avec la date locale du jour, ex : upcoming-sessions-2026-10-23.xlsx
+// Nom du fichier avec la date locale du jour, ex : sessions-2026-10-23.xlsx
 const exportFileName = () => {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
-  return `upcoming-sessions-${now.getFullYear()}-${month}-${day}.xlsx`
+  return `sessions-${now.getFullYear()}-${month}-${day}.xlsx`
 }
 
-// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend
+// Texte d'aide du bouton
+const exportTitle = computed(() => filteredSessions.value.length === 0
+  ? 'No row to export'
+  : `Exports the ${filteredSessions.value.length} rows currently displayed`)
+
+// Télécharge le fichier : lien <a> temporaire vers le Blob reçu du backend.
+// On envoie les ids de la liste affichée (même liste que le v-for), dans l'ordre de l'écran.
 const exportToExcel = async () => {
   errorMessage.value = ''
   exporting.value = true
   try {
-    const blob = await exportUpcomingSessions()
+    const blob = await exportSessions(filteredSessions.value.map(s => s.id))
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -169,12 +200,32 @@ const exportToExcel = async () => {
     exporting.value = false
   }
 }
+// ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
+const PAGE_SIZE = 10
+const currentPage = ref(1)
+
+// Lignes de la page courante (les KPI et l'export utilisent toujours toute la liste filtrée)
+const pagedSessions = computed(() =>
+  filteredSessions.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE)
+)
+
+// Nouvelle recherche ou nouveau filtre (y compris Reset) → retour à la page 1
+watch([searchQuery, selectedMode, selectedStatus, dateFrom, dateTo], () => {
+  currentPage.value = 1
+})
+
+// La liste a rétréci (désactivation, archivage…) → dernière page qui existe encore
+watch(() => filteredSessions.value.length, (length) => {
+  const lastPage = Math.max(1, Math.ceil(length / PAGE_SIZE))
+  if (currentPage.value > lastPage) currentPage.value = lastPage
+})
 </script>
 
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -185,17 +236,18 @@ const exportToExcel = async () => {
             All Sessions
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Browse every scheduled training session (batch) across all formations
+            Browse every scheduled training session (batch) across all trainings
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- Export Excel des sessions à venir (bouton secondaire) -->
+        <!-- Export Excel des sessions affichées (bouton secondaire) -->
         <button
           type="button"
           @click="exportToExcel"
-          :disabled="exporting"
+          :disabled="exporting || filteredSessions.length === 0"
+          :title="exportTitle"
           class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
@@ -210,10 +262,11 @@ const exportToExcel = async () => {
           <span class="hidden sm:inline">Create Session</span>
         </RouterLink>
       </div>
+      </div>
     </header>
 
     <!-- Main Body -->
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -227,15 +280,15 @@ const exportToExcel = async () => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Sessions</p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activeSessions.length }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">📅</div>
+          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Formations Covered</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Trainings Covered</p>
             <p class="text-2xl font-extrabold text-primary mt-1">{{ formationsCovered }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">📚</div>
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
@@ -243,7 +296,7 @@ const exportToExcel = async () => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Without Trainer</p>
             <p class="text-2xl font-extrabold text-gold mt-1">{{ sessionsWithoutTrainer }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs">⚠️</div>
+          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></div>
         </div>
       </div>
 
@@ -257,7 +310,7 @@ const exportToExcel = async () => {
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Search by formation title or batch label..."
+              placeholder="Search by training title or batch label..."
               class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
@@ -300,7 +353,7 @@ const exportToExcel = async () => {
           No sessions match your filtering criteria.
         </div>
 
-        <div v-for="session in filteredSessions" :key="session.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
+        <div v-for="session in pagedSessions" :key="session.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
           <button
             type="button"
             @click="toggleSession(session.id)"
@@ -330,7 +383,7 @@ const exportToExcel = async () => {
                 :class="session.trainerCount === 0 ? 'text-gold' : 'text-ink/50'"
                 class="text-[10px] font-bold uppercase"
               >
-                {{ session.trainerCount }} trainer(s)
+                {{ session.trainerCount }} {{ session.trainerCount === 1 ? 'trainer' : 'trainers' }}
               </span>
               <svg :class="isSessionOpen(session.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -340,7 +393,7 @@ const exportToExcel = async () => {
 
           <!-- Contenu déplié -->
           <div v-if="isSessionOpen(session.id)" class="px-5 pb-4 border-t border-mist/60 pt-3 space-y-3">
-            <div v-if="session.countryName || session.roomName" class="grid grid-cols-2 gap-4">
+            <div v-if="session.countryName || session.roomName" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Country</p>
                 <p class="text-xs font-semibold text-primary-dark">{{ session.countryName || '—' }}</p>
@@ -399,23 +452,9 @@ const exportToExcel = async () => {
               </div>
             </div>
 
-            <!-- Actions -->
-            <!-- Actions -->
-            <div v-else-if="canEdit(session) || canCancel(session) || canReplan(session)" class="pt-1 flex justify-end gap-3">
-              <button
-                v-if="canReplan(session)"
-                @click="replan(session)"
-                class="bg-primary-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
-              >
-                Replan
-              </button>
-              <RouterLink
-                v-if="canEdit(session)"
-                :to="`/sessions/${session.id}/edit`"
-                class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-3 py-1.5 rounded-lg cursor-pointer"
-              >
-                Edit
-              </RouterLink>
+            <!-- Actions (History : quel que soit le statut) -->
+            <!-- Ordre : Cancel session ou Replan (selon le statut), puis History et Edit en icônes -->
+            <div v-else class="pt-1 flex justify-end items-center gap-3">
               <button
                 v-if="canCancel(session)"
                 @click="openCancel(session)"
@@ -423,10 +462,46 @@ const exportToExcel = async () => {
               >
                 Cancel session
               </button>
+              <button
+                v-if="canReplan(session)"
+                @click="replan(session)"
+                class="bg-primary-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              >
+                Replan
+              </button>
+              <!-- Historique (afficher / cacher) -->
+              <button
+                @click="toggleHistory(session)"
+                :title="historySessionId === session.id ? 'Hide history' : 'History'"
+                :aria-label="historySessionId === session.id ? 'Hide history' : 'History'"
+                :class="historySessionId === session.id ? 'text-primary-dark' : 'text-ink/40'"
+                class="p-1 hover:text-primary-dark transition-colors cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
+              <RouterLink
+                v-if="canEdit(session)"
+                :to="`/sessions/${session.id}/edit`"
+                title="Edit" aria-label="Edit"
+                class="p-1 text-primary hover:text-primary-dark transition-colors cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </RouterLink>
             </div>
+
+            <!-- Historique simple de la session, sous les actions -->
+            <HistoryTimeline
+              v-if="historySessionId === session.id"
+              entity="TRAINING_SESSION"
+              :entity-id="session.id"
+              :labels="historyLabels"
+            />
           </div>
         </div>
       </div>
+
+      <!-- Pagination de la liste filtrée -->
+      <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredSessions.length" />
 
     </main>
   </MainLayout>

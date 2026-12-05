@@ -22,16 +22,18 @@ import java.io.IOException;
 @Service
 public class FileStorageService {
 
-    // Taille maximum d'un PDF : 10 Mo
-    private static final long MAX_SIZE = 10 * 1024 * 1024;
-
     // Nom d'un fichier rangé : un identifiant aléatoire (UUID) + ".pdf"
     private static final String STORED_NAME_PATTERN = "[0-9a-f\\-]{36}\\.pdf";
 
     private final Path folder;
 
-    // Le dossier vient de application.yaml ; il est créé s'il n'existe pas
-    public FileStorageService(@Value("${lms.files.dir}") String dir) {
+    // Taille maximum d'un PDF, en Mo (lms.files.max-size-mb)
+    private final int maxSizeMb;
+
+    // Le dossier et la taille maximum viennent de application.yaml ; le dossier est créé s'il n'existe pas
+    public FileStorageService(@Value("${lms.files.dir}") String dir,
+                              @Value("${lms.files.max-size-mb}") int maxSizeMb) {
+        this.maxSizeMb = maxSizeMb;
         this.folder = Paths.get(dir).toAbsolutePath().normalize();
         try {
             Files.createDirectories(folder);
@@ -59,9 +61,9 @@ public class FileStorageService {
             throw new BusinessException("Only PDF files are accepted");
         }
 
-        // Règle 3 : 10 Mo maximum
-        if (file.getSize() > MAX_SIZE) {
-            throw new BusinessException("The file is too large (10 MB maximum)");
+        // Règle 3 : taille maximum (configuration)
+        if (file.getSize() > maxSizeMb * 1024L * 1024L) {
+            throw new BusinessException("The file is too large (" + maxSizeMb + " MB maximum)");
         }
 
         // Règle 4 : le contenu doit vraiment être un PDF (signature "%PDF-")

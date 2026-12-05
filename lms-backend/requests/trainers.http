@@ -162,8 +162,77 @@ GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
 Cookie: JSESSIONID={{session}}
 
 
-### EXPORT. Fichier Excel de tous les formateurs (200)
+### EXPORT. Fichier Excel des formateurs demandés (200)
 # REST Client affiche le contenu binaire du fichier .xlsx (illisible) :
 # on vérifie ici le statut 200 et les en-têtes. Le vrai test se fait dans le navigateur.
-GET http://localhost:8080/api/trainers/export
+# Corps : les ids des formateurs affichés dans la liste, dans l'ordre voulu (un id inconnu est ignoré)
+POST http://localhost:8080/api/trainers/export
+Cookie: JSESSIONID={{session}}
+Content-Type: application/json
+
+[3, 1, 2]
+
+
+### PROFILE. Fiche du formateur : informations, formations et sessions (200)
+GET http://localhost:8080/api/trainers/{{externalTrainerId}}/profile
+Cookie: JSESSIONID={{session}}
+
+### PROFILE-404. Formateur inexistant (404)
+GET http://localhost:8080/api/trainers/999999/profile
+Cookie: JSESSIONID={{session}}
+
+
+### TIMELINE. Changements de statut du formateur (Deactivated / Reactivated) + contenu
+GET http://localhost:8080/api/history/TRAINER/{{externalTrainerId}}/timeline
+Cookie: JSESSIONID={{session}}
+
+###############################################################
+# DÉSACTIVATION / RÉACTIVATION D'UN FORMATEUR (règles des sessions et de l'entreprise)
+# Remplace 10 par l'id d'un formateur, et 1 par l'id de son entreprise.
+###############################################################
+
+### R1. Désactiver un formateur qui anime une session aujourd'hui ou dans les 2 jours
+###     (doit échouer : 400 "This trainer cannot be deactivated: ...") ; rien n'est modifié
+PATCH http://localhost:8080/api/trainers/10/deactivate
+Cookie: JSESSIONID={{session}}
+
+### R2. Désactiver un formateur sans session bloquante (200) : retiré de ses sessions planifiées à venir
+###     et de ses formations, puis INACTIVE
+PATCH http://localhost:8080/api/trainers/10/deactivate
+Cookie: JSESSIONID={{session}}
+
+### R3. Vérifier sa fiche : "active": false, plus de formations, plus de sessions planifiées à venir
+GET http://localhost:8080/api/trainers/10/profile
+Cookie: JSESSIONID={{session}}
+
+### R4. Désactiver son entreprise, puis réactiver le formateur externe
+###     (doit échouer : 400 "The company ... is inactive: reactivate it first.")
+PATCH http://localhost:8080/api/companies/1/deactivate
+Cookie: JSESSIONID={{session}}
+
+###
+PATCH http://localhost:8080/api/trainers/10/activate
+Cookie: JSESSIONID={{session}}
+
+### R5. Réactiver l'entreprise, puis le formateur (doit réussir : 200)
+PATCH http://localhost:8080/api/companies/1/activate
+Cookie: JSESSIONID={{session}}
+
+###
+PATCH http://localhost:8080/api/trainers/10/activate
+Cookie: JSESSIONID={{session}}
+
+###############################################################
+# SYNCHRONISATION DES FORMATEURS INTERNES AVEC SALESFORCE
+# Même méthode que la tâche de nuit (lms.salesforce.sync.cron) ; ici l'auteur est l'admin connecté.
+# Réponse : { checked, updated, deactivated, unchanged, skippedInactive, toHandle: [{ trainerId, name, reason }] }
+# Salesforce indisponible (ou liste d'employés vide) : 400, rien n'est modifié.
+###############################################################
+
+### S1. Synchroniser (200 : le résumé)
+POST http://localhost:8080/api/trainers/sync-salesforce
+Cookie: JSESSIONID={{session}}
+
+### S2. Historique d'un formateur mis à jour : une ligne UPDATE avec les champs changés (phone, email…)
+GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
 Cookie: JSESSIONID={{session}}

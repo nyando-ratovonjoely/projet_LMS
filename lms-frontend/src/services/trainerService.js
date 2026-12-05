@@ -12,6 +12,12 @@ export async function getTrainer(id) {
   return response.data
 }
 
+// Fiche du formateur : { trainer, trainings, sessions }
+export async function getTrainerProfile(id) {
+  const response = await api.get(`/trainers/${id}/profile`)
+  return response.data
+}
+
 export async function createExternalTrainer(data) {
   const response = await api.post('/trainers/external', data)
   return response.data
@@ -42,9 +48,17 @@ export async function updateInternalTrainer(id, data) {
   return response.data
 }
 
-// Fichier Excel de tous les formateurs, reçu comme un fichier binaire (Blob)
-export async function exportTrainers() {
-  const response = await api.get('/trainers/export', { responseType: 'blob' })
+// Synchroniser les formateurs internes avec Salesforce : renvoie le résumé
+// { checked, updated, deactivated, unchanged, skippedInactive, toHandle: [{ trainerId, name, reason }] }
+export async function syncTrainersWithSalesforce() {
+  const response = await api.post('/trainers/sync-salesforce')
+  return response.data
+}
+
+// Fichier Excel des formateurs affichés : on envoie leurs ids, dans l'ordre de l'écran ;
+// le fichier est reçu comme un fichier binaire (Blob)
+export async function exportTrainers(ids) {
+  const response = await api.post('/trainers/export', ids, { responseType: 'blob' })
   return response.data
 }
 

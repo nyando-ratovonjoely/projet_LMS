@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainings, getTraining } from '../../services/trainingService'
 import { getTrainers } from '../../services/trainerService'
@@ -55,7 +56,11 @@ onMounted(async () => {
       const session = await getSession(route.params.id)
       fillForm(session)
       selectedFormation.value = await getTraining(session.trainingId)
+    } else if (route.query.trainingId) {
+      // Venue de la page d'une formation (/sessions/new?trainingId=5) : formation déjà choisie
+      await selectFormation(Number(route.query.trainingId))
     }
+    if (!isEditMode.value) fillDemoSession()   // PRÉSENTATION : supprimer cette ligne après la soutenance
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -74,6 +79,20 @@ const fillForm = (session) => {
     roomId: session.roomId,
     trainerIds: [...session.trainerIds]
   }
+}
+
+// PRÉSENTATION : pré-remplit une session d'un jour, le 5 janvier, en présentiel à Antananarivo.
+// La formation et les formateurs sont choisis à la main. Aucun id écrit en dur (codes et noms).
+const fillDemoSession = () => {
+  const madagascar = countries.value.find(c => c.abbreviation === 'MG')
+  const room = rooms.value.find(r => r.name === 'Antananarivo Meeting Room')
+
+  form.value.startDate = '2027-01-05'
+  form.value.endDate = '2027-01-05'   // 1 jour : même date de début et de fin
+  form.value.deliveryModeId = deliveryModes.value.find(m => m.code === 'FACE_TO_FACE')?.id ?? null
+  form.value.maxParticipants = 25
+  form.value.countryId = madagascar ? madagascar.id : null
+  form.value.roomId = room ? room.id : null
 }
 
 // Code du mode choisi (FACE_TO_FACE, VIRTUAL, HYBRID, ELEARNING)
@@ -124,6 +143,7 @@ const selectFormation = async (trainingId) => {
       .filter(t => training.trainerIds.includes(t.id) && t.active)
       .map(t => t.id)
     formationSearchQuery.value = ''
+    if (!isEditMode.value) fillDemoSession()   // PRÉSENTATION : garde 25 places (sinon celles de la formation)
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -210,6 +230,7 @@ const handleSubmit = async () => {
     if (isEditMode.value) {
       // Modification : retour à la liste des sessions
       await updateSession(route.params.id, buildRequest())
+      showToast('Session saved.')
       router.push('/sessions')
       return
     }
@@ -230,7 +251,8 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -241,7 +263,7 @@ const handleSubmit = async () => {
               {{ isEditMode ? 'Edit Session' : 'Create New Session' }}
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Schedule a batch for a published formation and optionally assign trainers
+            Schedule a batch for a published training and optionally assign trainers
           </p>
         </div>
       </div>
@@ -250,10 +272,11 @@ const handleSubmit = async () => {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Back to Sessions
       </RouterLink>
+      </div>
     </header>
 
     <!-- Form Content -->
-    <main class="p-6 sm:p-10 max-w-3xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Messages -->
       <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
@@ -269,22 +292,22 @@ const handleSubmit = async () => {
       <!-- ÉTAPE 1 : FORMATION -->
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Formation</h2>
-          <p class="text-xs text-ink/50 mt-1">Only published formations can have scheduled sessions</p>
+          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Training</h2>
+          <p class="text-xs text-ink/50 mt-1">Only published trainings can have scheduled sessions</p>
         </div>
 
         <div v-if="!selectedFormation">
-          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Search Formation *</label>
+          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Search Training *</label>
           <input
             v-model="formationSearchQuery"
             type="text"
-            placeholder="Type a formation title to search..."
+            placeholder="Type a training title to search..."
             class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
           />
 
           <div v-if="formationSearchQuery.trim()" class="mt-2 border border-mist rounded-lg divide-y divide-mist max-h-56 overflow-y-auto">
             <div v-if="formationSearchResults.length === 0" class="p-3 text-xs text-ink/40 italic">
-              No published formation matches "{{ formationSearchQuery }}".
+              No published training matches "{{ formationSearchQuery }}".
             </div>
             <button
               v-for="f in formationSearchResults"
@@ -299,7 +322,7 @@ const handleSubmit = async () => {
           </div>
 
           <p v-if="publishedFormations.length === 0" class="text-xs text-coral mt-2">
-            No published formation available yet. Publish a formation first.
+            No published training available yet. Publish a training first.
           </p>
         </div>
 
@@ -322,7 +345,7 @@ const handleSubmit = async () => {
         </div>
 
         <div v-if="form.startDate" class="inline-flex items-center gap-1.5 bg-cream border border-mist text-primary-dark text-xs font-bold px-3 py-1.5 rounded-lg">
-          📅 {{ batchLabel }}
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> {{ batchLabel }}
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -370,7 +393,7 @@ const handleSubmit = async () => {
             <select v-model="form.roomId" :disabled="!form.countryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-cream">
               <option :value="null">-- Select a room --</option>
               <option v-for="room in roomOptions" :key="room.id" :value="room.id">
-                {{ room.name }}{{ room.capacity ? ` (${room.capacity} seats)` : '' }}
+                {{ room.name }}{{ room.capacity ? ` (${room.capacity} ${room.capacity === 1 ? 'seat' : 'seats'})` : '' }}
               </option>
             </select>
           </div>
@@ -385,7 +408,7 @@ const handleSubmit = async () => {
         </div>
 
         <div v-if="!form.trainingId" class="text-xs text-ink/40 italic">
-          Select a formation first to see suggested trainers.
+          Select a training first to see suggested trainers.
         </div>
 
         <template v-else>
@@ -461,7 +484,7 @@ const handleSubmit = async () => {
           :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
           class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
         >
-          {{ saving ? 'Saving...' : (isEditMode ? 'Update Session' : 'Create Session') }}        </button>
+          {{ saving ? 'Saving...' : 'Save' }}        </button>
       </div>
 
     </main>

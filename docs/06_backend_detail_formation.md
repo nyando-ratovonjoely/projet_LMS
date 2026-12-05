@@ -48,6 +48,11 @@ private Set<Long> trainerIds = new LinkedHashSet<>();
 | `assignTrainer(id, trainerId)` | trouver la formation (404) · **règles** · photo avant · `trainerIds.add` · `save` · photo après · `logUpdate` |
 | `unassignTrainer(id, trainerId)` | trouver la formation (404) · vérifier que le formateur est affecté · photo avant · `trainerIds.remove` · `save` · photo après · `logUpdate` |
 
+**Une liste de référence, pas une obligation** : les formateurs affectés à une formation sont ceux qu'on lui associe
+habituellement (le formulaire de session les **propose** en premier, mais permet d'en choisir d'autres). Retirer un formateur
+d'une formation **ne touche pas à ses sessions** : il garde celles qu'il anime déjà. Seule la **désactivation** d'un formateur
+le retire aussi de ses sessions planifiées (étape 3).
+
 ### Règles de gestion
 
 | Règle | Message (400) |

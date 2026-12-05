@@ -32,19 +32,23 @@ public class GeminiQuizAiClient implements QuizAiClient {
     // Journal du backend : les détails des erreurs de Gemini y sont écrits (jamais montrés à l'utilisateur)
     private static final Logger log = LoggerFactory.getLogger(GeminiQuizAiClient.class);
 
-    // En cas de surcharge de Gemini (erreur 503) : nombre d'essais et attente entre deux essais
-    private static final int MAX_ATTEMPTS = 3;
-    private static final long WAIT_MILLIS = 2000;
-
     private final RestClient restClient;
     private final JsonMapper jsonMapper;
     private final String apiKey;
     private final String model;
+    // Créativité de l'IA (0 = toujours la même réponse, 1 = très varié)
+    private final double temperature;
+    // En cas de surcharge de Gemini (erreur 503) : nombre d'essais et attente de base entre deux essais
+    private final int maxAttempts;
+    private final long waitMillis;
 
     // Les réglages viennent de application.yaml (la clé vient de la variable d'environnement)
     public GeminiQuizAiClient(@Value("${lms.ai.gemini.url}") String url,
                               @Value("${lms.ai.gemini.api-key}") String apiKey,
-                              @Value("${lms.ai.gemini.model}") String model) {
+                              @Value("${lms.ai.gemini.model}") String model,
+                              @Value("${lms.ai.gemini.temperature}") double temperature,
+                              @Value("${lms.ai.gemini.max-attempts}") int maxAttempts,
+                              @Value("${lms.ai.gemini.wait-millis}") long waitMillis) {
         // Client HTTP pour appeler Gemini
         this.restClient = RestClient.builder().baseUrl(url).build();
         // Lecture/écriture du JSON ; les champs inutiles de la réponse de Gemini sont ignorés
@@ -53,6 +57,9 @@ public class GeminiQuizAiClient implements QuizAiClient {
                 .build();
         this.apiKey = apiKey;
         this.model = model;
+        this.temperature = temperature;
+        this.maxAttempts = maxAttempts;
+        this.waitMillis = waitMillis;
     }
 
     @Override
@@ -79,14 +86,14 @@ public class GeminiQuizAiClient implements QuizAiClient {
                 "generationConfig", Map.of(
                         "responseMimeType", "application/json",
                         "responseSchema", questionSchema(),
-                        "temperature", 0.7));
+                        "temperature", temperature));
 
         // Journal détaillé (niveau DEBUG) : la consigne et le nombre de PDF (pas leur contenu, trop long)
         log.debug("Gemini prompt ({} PDF document(s)): {}", pdfDocuments.size(), prompt);
 
-        // 2. L'appel à Gemini (jusqu'à 3 essais si le modèle est surchargé)
+        // 2. L'appel à Gemini (plusieurs essais si le modèle est surchargé : lms.ai.gemini.max-attempts)
         String rawResponse = null;
-        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 rawResponse = restClient.post()
                         .uri("/{model}:generateContent", model)
@@ -98,11 +105,11 @@ public class GeminiQuizAiClient implements QuizAiClient {
                 break;   // réponse reçue : on arrête d'essayer
             } catch (HttpServerErrorException.ServiceUnavailable e) {
                 // Modèle surchargé (503) : on attend un peu, puis on réessaie
-                log.warn("Gemini is overloaded (attempt {}/{})", attempt, MAX_ATTEMPTS);
-                if (attempt == MAX_ATTEMPTS) {
+                log.warn("Gemini is overloaded (attempt {}/{})", attempt, maxAttempts);
+                if (attempt == maxAttempts) {
                     throw new BusinessException("The AI service is busy right now. Please try again in a few minutes");
                 }
-                pause(WAIT_MILLIS * attempt);   // 2 secondes, puis 4 secondes
+                pause(waitMillis * attempt);   // attente de plus en plus longue (ex : 2 s, puis 4 s)
             } catch (HttpClientErrorException.TooManyRequests e) {
                 throw new BusinessException("The AI quota has been reached. Please try again later");
             } catch (HttpStatusCodeException e) {

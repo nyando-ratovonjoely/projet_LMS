@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import Sidebar from '../components/layout/Sidebar.vue'
+import Toast from '../components/Toast.vue'
 
 const isCollapsed = ref(false)
 const isMobileMenuOpen = ref(false)
@@ -22,5 +23,8 @@ const openMobileMenu = () => {
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
       <slot :open-mobile-menu="openMobileMenu" />
     </div>
+
+    <!-- Message de confirmation (vert), commun à toutes les pages -->
+    <Toast />
   </div>
 </template>

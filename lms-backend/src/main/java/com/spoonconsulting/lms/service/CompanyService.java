@@ -1,5 +1,8 @@
 package com.spoonconsulting.lms.service;
 
+import com.spoonconsulting.lms.dto.company.CompanyDeactivationImpactDto;
+import com.spoonconsulting.lms.dto.company.CompanyDeactivationImpactDto.SessionImpact;
+import com.spoonconsulting.lms.dto.company.CompanyDeactivationImpactDto.TrainerImpact;
 import com.spoonconsulting.lms.dto.company.CompanyDetailDto;
 import com.spoonconsulting.lms.dto.company.CompanyListDto;
 import com.spoonconsulting.lms.dto.company.CompanyRequest;
@@ -9,17 +12,24 @@ import com.spoonconsulting.lms.entity.view.CompanyListView;
 import com.spoonconsulting.lms.entity.CompanyTaxId;
 import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.TaxIdType;
+import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.entity.enums.AuditedEntity;
+import com.spoonconsulting.lms.entity.view.SessionListView;
+import com.spoonconsulting.lms.entity.view.TrainingListView;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.repository.CompanyListViewRepository;
 import com.spoonconsulting.lms.repository.CompanyRepository;
 import com.spoonconsulting.lms.repository.CountryRepository;
+import com.spoonconsulting.lms.repository.TrainerRepository;
+import com.spoonconsulting.lms.repository.TrainingListViewRepository;
+import com.spoonconsulting.lms.repository.TrainingRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +46,13 @@ public class CompanyService {
     private final CountryRepository countryRepository;
     private final AuditService auditService;
     private final StatusHistoryService statusHistoryService;
+
+    // Pour la désactivation en cascade des formateurs de l'entreprise
+    // (les règles du formateur sont dans TrainerService : écrites une seule fois)
+    private final TrainerRepository trainerRepository;
+    private final TrainingRepository trainingRepository;
+    private final TrainingListViewRepository trainingListViewRepository;
+    private final TrainerService trainerService;
 
     // Liste de toutes les entreprises (via la vue v_company_list)
     @Transactional(readOnly = true)
@@ -60,7 +77,8 @@ public class CompanyService {
     public CompanyDetailDto create(CompanyRequest request) {
         // 1. Règles métier
         checkEmailIsFree(request.email(), null);
-        checkCountryAndTaxIds(request);
+        Country country = checkCountryAndTaxIds(request);
+        checkTaxIdsAreFree(request, country, null);
 
         // 2. Remplir la nouvelle entreprise
         Company company = new Company();
@@ -88,7 +106,8 @@ public class CompanyService {
 
         // 2. Règles métier
         checkEmailIsFree(request.email(), id);
-        checkCountryAndTaxIds(request);
+        Country country = checkCountryAndTaxIds(request);
+        checkTaxIdsAreFree(request, country, id);   // l'entreprise elle-même n'est pas comptée
 
         // 3. Photo avant
         Map<String, String> before = snapshot(company);
@@ -116,8 +135,80 @@ public class CompanyService {
             throw new BusinessException(active ? "The company is already active" : "The company is already inactive");
         }
 
+        // Désactivation : d'abord les formateurs actifs (blocage puis cascade), dans la même transaction.
+        // La réactivation ne réactive PAS les formateurs.
+        if (!active) {
+            List<Trainer> trainers = activeTrainers(id);
+            LocalDate today = LocalDate.now();   // même date que SessionStatusScheduler
+            checkNoTrainerLeadsSoon(trainers, today);   // d'abord TOUS les formateurs vérifiés
+            for (Trainer trainer : trainers) {
+                trainerService.deactivateAndUnassign(trainer.getId(), today);
+            }
+        }
+
         statusHistoryService.changeCompanyStatus(id, active ? "ACTIVE" : "INACTIVE");
         return CompanyDetailDto.from(company, active);
+    }
+
+    // Ce que la désactivation va changer (fenêtre d'alerte du frontend) : formateurs actifs,
+    // leurs formations, leurs sessions planifiées ou en cours, et les sessions qui bloquent
+    @Transactional(readOnly = true)
+    public CompanyDeactivationImpactDto getDeactivationImpact(Long id) {
+        companyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Company", id));
+
+        LocalDate today = LocalDate.now();
+        boolean blocked = false;
+        List<TrainerImpact> trainers = new ArrayList<>();
+
+        for (Trainer trainer : activeTrainers(id)) {
+            // Titres des formations affectées
+            List<String> trainingTitles = new ArrayList<>();
+            List<Long> trainingIds = trainingRepository.findIdsByTrainerId(trainer.getId());
+            for (TrainingListView training : trainingListViewRepository.findByIdInOrderByTitleAsc(trainingIds)) {
+                trainingTitles.add(training.getTitle());
+            }
+
+            // Sessions planifiées ou en cours, avec celles qui bloquent
+            List<SessionImpact> sessions = new ArrayList<>();
+            for (SessionListView session : trainerService.plannedOrInProgressSessions(trainer.getId())) {
+                boolean blocking = trainerService.isBlocking(session, today);
+                if (blocking) {
+                    blocked = true;
+                }
+                sessions.add(new SessionImpact(session.getId(), session.getTrainingTitle(),
+                        session.getStartDate(), session.getEndDate(), session.getStatusCode(), blocking));
+            }
+
+            String fullName = trainer.getFirstName() + " " + trainer.getLastName();
+            trainers.add(new TrainerImpact(trainer.getId(), fullName, trainingTitles, sessions));
+        }
+        return new CompanyDeactivationImpactDto(blocked, trainers);
+    }
+
+    // ---------- DÉSACTIVATION EN CASCADE ----------
+
+    // Les formateurs ACTIFS de l'entreprise (les inactifs ne sont jamais touchés)
+    private List<Trainer> activeTrainers(Long companyId) {
+        List<Trainer> result = new ArrayList<>();
+        for (Trainer trainer : trainerRepository.findByCompanyId(companyId)) {
+            if (statusHistoryService.isTrainerActive(trainer.getId())) {
+                result.add(trainer);
+            }
+        }
+        return result;
+    }
+
+    // Règle : refus si un formateur actif anime une session aujourd'hui ou dans les N jours
+    // (revérifié à chaque désactivation ; la règle elle-même est dans TrainerService)
+    private void checkNoTrainerLeadsSoon(List<Trainer> trainers, LocalDate today) {
+        for (Trainer trainer : trainers) {
+            if (trainerService.leadsSessionSoon(trainer.getId(), today)) {
+                throw new BusinessException("This company cannot be deactivated: some of its trainers lead "
+                        + "a session today or within the next " + trainerService.getNoticeDays() + " days. "
+                        + "Replace them on these sessions first.");
+            }
+        }
     }
 
     // Recopie les champs simples du formulaire dans l'entreprise
@@ -130,13 +221,13 @@ public class CompanyService {
         company.setBrief(request.brief());
     }
 
-    // Règles métier : le pays existe, et chaque identifiant fiscal appartient à ce pays
-    private void checkCountryAndTaxIds(CompanyRequest request) {
+    // Règles métier : le pays existe, et chaque identifiant fiscal appartient à ce pays (renvoie le pays)
+    private Country checkCountryAndTaxIds(CompanyRequest request) {
         Country country = countryRepository.findById(request.countryId())
                 .orElseThrow(() -> new BusinessException("The selected country does not exist"));
 
         if (request.taxIds() == null) {
-            return;
+            return country;
         }
         Set<Long> seen = new HashSet<>();
         for (CompanyTaxIdDto taxId : request.taxIds()) {
@@ -155,6 +246,33 @@ public class CompanyService {
                         + " does not belong to the country " + country.getName());
             }
         }
+        return country;
+    }
+
+    // Règle : un identifiant fiscal (même type, même valeur) n'appartient qu'à une seule entreprise.
+    // Valeur comparée sans espaces et sans majuscules ; currentCompanyId = null en création.
+    // L'erreur est rangée sous le champ du formulaire (taxId_<id du type>).
+    private void checkTaxIdsAreFree(CompanyRequest request, Country country, Long currentCompanyId) {
+        if (request.taxIds() == null) {
+            return;
+        }
+        for (CompanyTaxIdDto taxId : request.taxIds()) {
+            String normalizedValue = taxId.value().replace(" ", "").toUpperCase();
+            if (companyRepository.existsTaxIdUsedByAnotherCompany(taxId.taxIdTypeId(), normalizedValue, currentCompanyId)) {
+                throw new BusinessException("taxId_" + taxId.taxIdTypeId(),
+                        "This " + taxIdTypeCode(country, taxId.taxIdTypeId()) + " is already used by another company.");
+            }
+        }
+    }
+
+    // Code d'un type d'identifiant fiscal du pays (ex : NIF), pour le message d'erreur
+    private String taxIdTypeCode(Country country, Long taxIdTypeId) {
+        for (TaxIdType type : country.getTaxIdTypes()) {
+            if (type.getId().equals(taxIdTypeId)) {
+                return type.getCode();
+            }
+        }
+        return "tax identifier";
     }
 
     // Règle : l'email ne doit pas être utilisé par une autre entreprise (majuscules ignorées)

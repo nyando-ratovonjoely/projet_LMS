@@ -27,7 +27,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusiness(BusinessException ex) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+        // Liste d'erreurs (ex : import Excel) : renvoyée dans details
+        if (ex.getDetails() != null) {
+            ErrorResponse body = new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                    HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), null, Instant.now(), ex.getDetails());
+            return ResponseEntity.badRequest().body(body);
+        }
+        if (ex.getField() == null) {
+            return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        // Erreur liée à un champ : le message est aussi rangé sous ce champ (affiché sous le champ du formulaire)
+        Map<String, String> errors = new HashMap<>();
+        errors.put(ex.getField(), ex.getMessage());
+        ErrorResponse body = new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), errors, Instant.now(), null);
+        return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -43,7 +57,7 @@ public class GlobalExceptionHandler {
                 .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(), "Validation error",
-                "Some fields are invalid", errors, Instant.now());
+                "Some fields are invalid", errors, Instant.now(), null);
         return ResponseEntity.badRequest().body(body);
     }
 

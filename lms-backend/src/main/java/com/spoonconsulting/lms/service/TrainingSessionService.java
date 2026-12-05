@@ -22,6 +22,7 @@ import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -63,6 +64,7 @@ public class TrainingSessionService {
         checkMaxParticipants(request, training);
         checkVenueAndLink(request);
         checkTrainers(request.trainerIds());
+        checkRoomAndTrainersAreFree(null, request);
 
         // 2. Remplir la session
         TrainingSession session = new TrainingSession();
@@ -112,12 +114,33 @@ public class TrainingSessionService {
         checkMaxParticipants(request, training);
         checkVenueAndLink(request);
         checkTrainers(request.trainerIds());
+        checkRoomAndTrainersAreFree(id, request);
 
         // Photo avant → modification → photo après + historique
         Map<String, String> before = snapshot(session);
         copyFields(session, request);
         sessionRepository.save(session);
         auditService.logUpdate(AuditedEntity.TRAINING_SESSION, id, before, snapshot(session));
+    }
+
+    // Retire un formateur d'une session planifiée, avec historique (même photo que la modification)
+    // Utilisé par la désactivation d'une entreprise (CompanyService)
+    @Transactional
+    public void removeTrainer(Long sessionId, Long trainerId) {
+        TrainingSession session = findSession(sessionId);
+
+        // Règle : seule une session planifiée change de formateurs
+        if (!statusHistoryService.getSessionStatusCode(sessionId).equals("PLANNED")) {
+            throw new BusinessException("Trainers can only be removed from a planned session (PLANNED)");
+        }
+        if (!session.getTrainerIds().contains(trainerId)) {
+            throw new BusinessException("This trainer is not assigned to this session");
+        }
+
+        Map<String, String> before = snapshot(session);
+        session.getTrainerIds().remove(trainerId);
+        sessionRepository.save(session);
+        auditService.logUpdate(AuditedEntity.TRAINING_SESSION, sessionId, before, snapshot(session));
     }
 
     // ---------- ANNULATION ----------
@@ -156,7 +179,63 @@ public class TrainingSessionService {
             throw new BusinessException("Cannot replan: the training of this session is no longer published");
         }
 
+        // Règle 3 : sa date de début ne doit pas être déjà passée (les dates ne sont pas changées ici)
+        checkStartDateNotPassed(session);
+
+        // Règle 4 : sa salle et ses formateurs ne sont pas pris entre-temps par une autre session
+        checkRoomIsFree(id, session.getRoomId(), session.getStartDate(), session.getEndDate());
+        checkTrainersAreFree(id, session.getTrainerIds(), session.getStartDate(), session.getEndDate());
+
         statusHistoryService.changeSessionStatus(id, "PLANNED");
+    }
+
+    // ---------- STATUTS AUTOMATIQUES (selon les dates) ----------
+
+    // Commentaire des changements faits par le système (sans admin)
+    public static final String AUTOMATIC_COMMENT = "Automatic update (dates)";
+
+    // Met à jour les statuts selon les dates ; renvoie le nombre de changements.
+    // CANCELLED et COMPLETED ne changent jamais.
+    @Transactional
+    public int updateStatusesFromDates(LocalDate today) {
+        int changes = 0;
+
+        // 1. IN_PROGRESS dont la fin est passée → COMPLETED
+        //    (traitées d'abord : une session qui passe en IN_PROGRESS à l'étape 2 n'est pas relue ici)
+        for (SessionListView session : sessionListViewRepository.findByStatusCode("IN_PROGRESS")) {
+            if (isFinished(session, today)) {
+                complete(session);
+                changes++;
+            }
+        }
+
+        // 2. PLANNED dont le début est arrivé → IN_PROGRESS, puis COMPLETED si la fin est déjà passée
+        for (SessionListView session : sessionListViewRepository.findByStatusCode("PLANNED")) {
+            if (hasStarted(session, today)) {
+                statusHistoryService.changeSessionStatus(session.getId(), "IN_PROGRESS", AUTOMATIC_COMMENT);
+                changes++;
+                if (isFinished(session, today)) {
+                    complete(session);
+                    changes++;
+                }
+            }
+        }
+        return changes;
+    }
+
+    // Règle : une session a commencé si sa date de début est arrivée (début ≤ aujourd'hui)
+    private boolean hasStarted(SessionListView session, LocalDate today) {
+        return !session.getStartDate().isAfter(today);
+    }
+
+    // Règle : une session est terminée le lendemain de sa date de fin (fin < aujourd'hui)
+    private boolean isFinished(SessionListView session, LocalDate today) {
+        return session.getEndDate().isBefore(today);
+    }
+
+    // Passage automatique en COMPLETED (nouvelle ligne d'historique)
+    private void complete(SessionListView session) {
+        statusHistoryService.changeSessionStatus(session.getId(), "COMPLETED", AUTOMATIC_COMMENT);
     }
 
     // ---------- RÈGLES MÉTIER ----------
@@ -171,11 +250,19 @@ public class TrainingSessionService {
         return training;
     }
 
-    // Règle : la date de début ne peut pas être dans le passé (création et modification,
-    // mais pas la replanification : on replanifie, puis on modifie les dates)
+    // Règle : la date de début ne peut pas être dans le passé (création et modification)
     private void checkStartDateNotPast(SessionRequest request) {
         if (request.startDate().isBefore(LocalDate.now())) {
             throw new BusinessException("The start date cannot be in the past");
+        }
+    }
+
+    // Règle (replanification) : une session dont le début est déjà passé n'est pas replanifiée.
+    // Ses dates ne sont pas modifiées : l'admin crée une nouvelle session.
+    private void checkStartDateNotPassed(TrainingSession session) {
+        if (session.getStartDate().isBefore(LocalDate.now())) {
+            throw new BusinessException("Cannot replan: the start date of this session has already passed. "
+                    + "Create a new session instead");
         }
     }
 
@@ -240,6 +327,60 @@ public class TrainingSessionService {
                         + trainer.getLastName() + " is inactive");
             }
         }
+    }
+
+    // Règles 7 et 8 (création, modification) : la salle et les formateurs sont libres sur ces dates.
+    // sessionId = null à la création ; sinon la session elle-même est ignorée.
+    private void checkRoomAndTrainersAreFree(Long sessionId, SessionRequest request) {
+        String mode = referenceDataService.getCode("deliveryModes", request.deliveryModeId());
+        Long roomId = isInPerson(mode) ? request.roomId() : null;   // une session virtuelle n'a pas de salle
+        checkRoomIsFree(sessionId, roomId, request.startDate(), request.endDate());
+        checkTrainersAreFree(sessionId, request.trainerIds(), request.startDate(), request.endDate());
+    }
+
+    // Règle 7 : une salle n'est pas réservée deux fois aux mêmes dates
+    private void checkRoomIsFree(Long sessionId, Long roomId, LocalDate start, LocalDate end) {
+        if (roomId == null) {
+            return;
+        }
+        for (SessionListView other : sessionListViewRepository.findByRoomId(roomId)) {
+            if (isOverlapping(other, sessionId, start, end)) {
+                throw new BusinessException("The room \"" + other.getRoomName() + "\" is already booked from "
+                        + other.getStartDate() + " to " + other.getEndDate()
+                        + " (session \"" + other.getTrainingTitle() + "\")");
+            }
+        }
+    }
+
+    // Règle 8 : un formateur n'anime pas deux sessions aux mêmes dates
+    private void checkTrainersAreFree(Long sessionId, Collection<Long> trainerIds, LocalDate start, LocalDate end) {
+        if (trainerIds == null) {
+            return;
+        }
+        for (Long trainerId : trainerIds) {
+            List<Long> sessionIds = sessionRepository.findIdsByTrainerId(trainerId);
+            if (sessionIds.isEmpty()) {
+                continue;
+            }
+            for (SessionListView other : sessionListViewRepository.findByIdInOrderByStartDateDesc(sessionIds)) {
+                if (isOverlapping(other, sessionId, start, end)) {
+                    Trainer trainer = trainerRepository.findById(trainerId)
+                            .orElseThrow(() -> new BusinessException("The trainer " + trainerId + " does not exist"));
+                    throw new BusinessException("The trainer " + trainer.getFirstName() + " " + trainer.getLastName()
+                            + " already leads a session from " + other.getStartDate() + " to " + other.getEndDate()
+                            + " (session \"" + other.getTrainingTitle() + "\")");
+                }
+            }
+        }
+    }
+
+    // Deux sessions se chevauchent si chacune commence au plus tard le dernier jour de l'autre.
+    // La session elle-même (modification, replanification) et les sessions annulées sont ignorées.
+    private boolean isOverlapping(SessionListView other, Long sessionId, LocalDate start, LocalDate end) {
+        if (other.getId().equals(sessionId) || "CANCELLED".equals(other.getStatusCode())) {
+            return false;
+        }
+        return !other.getStartDate().isAfter(end) && !other.getEndDate().isBefore(start);
     }
 
     // ---------- REMPLISSAGE ----------

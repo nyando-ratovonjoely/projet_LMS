@@ -28,10 +28,12 @@ const loadQuiz = async () => {
   quiz.value = await getQuiz(trainingId)
   const copy = []
   for (const q of quiz.value.questions) {
+    // Pas encore de bonne réponse choisie (quiz créé à la main) : null, et non -1
+    const correctIndex = q.answers.findIndex(a => a.correct)
     copy.push({
       statement: q.statement,
       answers: q.answers.map(a => a.text),
-      correctIndex: q.answers.findIndex(a => a.correct)
+      correctIndex: correctIndex === -1 ? null : correctIndex
     })
   }
   questions.value = copy
@@ -53,6 +55,16 @@ onMounted(async () => {
 const statusCode = computed(() => quiz.value?.statusCode ?? '')
 const isEditable = computed(() => statusCode.value === 'GENERATED')
 const hasChanges = computed(() => JSON.stringify(questions.value) !== savedJson.value)
+
+// Nombre de questions et durée affichés : mis à jour pendant les ajouts / suppressions (quiz modifiable).
+// La durée utilise les minutes par question de la configuration (via l'API) ; le backend recalcule à l'enregistrement.
+const shownCount = computed(() => isEditable.value ? questions.value.length : quiz.value?.numberOfQuestions)
+const shownDuration = computed(() => {
+  if (!isEditable.value || !quiz.value?.minutesPerQuestion) return quiz.value?.durationMinutes
+  return Math.ceil(questions.value.length * quiz.value.minutesPerQuestion)
+})
+const canAddQuestion = computed(() => questions.value.length < (quiz.value?.maxQuestions ?? 0))
+const canRemoveQuestion = computed(() => questions.value.length > 1)
 
 const formatDate = (date) => new Date(date).toLocaleString()
 
@@ -86,6 +98,19 @@ const generate = async () => {
   } finally {
     working.value = false
   }
+}
+
+// Ajouter une question vide (4 réponses vides, aucune bonne réponse) à la fin
+const addQuestion = () => {
+  if (!canAddQuestion.value) return
+  questions.value.push({ statement: '', answers: ['', '', '', ''], correctIndex: null })
+}
+
+// Supprimer une question (après confirmation) ; les numéros suivants se décalent
+const removeQuestion = (index) => {
+  if (!canRemoveQuestion.value) return
+  if (!confirm(`Delete question ${index + 1}? The change is saved with "Save".`)) return
+  questions.value.splice(index, 1)
 }
 
 // Enregistrer les corrections
@@ -128,7 +153,8 @@ const validate = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -137,7 +163,7 @@ const validate = async () => {
           <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
             AI Quiz
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60 truncate">
+          <p class="hidden sm:block text-xs font-normal text-ink/60 truncate" :title="training ? training.title : ''">
             {{ training ? training.title : 'Loading...' }}
           </p>
         </div>
@@ -145,11 +171,12 @@ const validate = async () => {
 
       <RouterLink :to="`/formations/${trainingId}`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Formation
+        Back to Training
       </RouterLink>
+      </div>
     </header>
 
-    <main class="p-6 sm:p-10 max-w-4xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
         Loading...
@@ -175,25 +202,25 @@ const validate = async () => {
           </span>
           <div>
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Questions</p>
-            <p class="text-sm font-bold text-primary-dark">{{ quiz.numberOfQuestions }}</p>
+            <p class="text-sm font-bold text-primary-dark">{{ shownCount }}</p>
           </div>
           <div>
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Duration</p>
-            <p class="text-sm font-bold text-primary-dark">{{ quiz.durationMinutes }} min</p>
+            <p class="text-sm font-bold text-primary-dark">{{ shownDuration }} min</p>
           </div>
           <div>
             <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Lessons</p>
             <p class="text-sm font-bold text-primary-dark">{{ quiz.totalLessonMinutes }} min</p>
           </div>
           <div v-if="quiz.generatedAt">
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Generated</p>
+            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Created</p>
             <p class="text-sm font-bold text-primary-dark">{{ formatDate(quiz.generatedAt) }}</p>
           </div>
         </div>
 
         <!-- Pas encore de quiz : génération -->
         <div v-if="statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
-          <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per formation</p>
+          <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per training</p>
           <p class="text-xs text-ink/60 max-w-md mx-auto">
             Based on {{ quiz.totalLessonMinutes }} minutes of lessons (2 questions per hour, at least 5),
             the AI will propose {{ quiz.numberOfQuestions }} multiple-choice questions for a {{ quiz.durationMinutes }}-minute quiz.
@@ -213,8 +240,8 @@ const validate = async () => {
         </div>
 
         <!-- Quiz validé : lecture seule -->
-        <div v-if="statusCode === 'VALIDATED'" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
-          ✅ This quiz is validated and final. It can no longer be modified.
+        <div v-if="statusCode === 'VALIDATED'" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4 flex items-center gap-2">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> This quiz is validated and final. It can no longer be modified.
         </div>
 
         <!-- Questions -->
@@ -227,6 +254,16 @@ const validate = async () => {
               rows="2"
               class="flex-1 border border-mist rounded-lg p-2.5 text-xs font-semibold text-primary-dark focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:bg-cream/40"
             ></textarea>
+            <!-- Supprimer la question (quiz modifiable ; pas la dernière) -->
+            <button
+              v-if="isEditable"
+              @click="removeQuestion(qi)"
+              :disabled="!canRemoveQuestion || working"
+              title="Delete question" aria-label="Delete question"
+              class="text-coral/70 hover:text-coral p-1 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
           </div>
 
           <div class="space-y-2 pl-10">
@@ -257,6 +294,18 @@ const validate = async () => {
           </div>
         </div>
 
+        <!-- Ajouter une question vide (quiz modifiable ; maximum lu dans la configuration) -->
+        <div v-if="isEditable" class="flex justify-center">
+          <button
+            @click="addQuestion"
+            :disabled="!canAddQuestion || working"
+            :title="canAddQuestion ? 'Add an empty question at the end' : `${quiz.maxQuestions} questions maximum`"
+            class="border border-dashed border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            + Add question
+          </button>
+        </div>
+
         <!-- Actions (quiz généré, non validé) -->
         <div v-if="isEditable" class="flex items-center justify-end gap-3 pb-8">
           <span v-if="hasChanges" class="text-[11px] text-gold-dark font-semibold">Unsaved changes</span>
@@ -265,7 +314,7 @@ const validate = async () => {
             :disabled="working || !hasChanges"
             class="text-xs font-semibold text-primary-dark border border-mist hover:bg-cream px-5 py-2.5 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Save Changes
+            Save
           </button>
           <button
             @click="validate"

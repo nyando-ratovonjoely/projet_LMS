@@ -132,7 +132,7 @@ Les dates `"AAAA-MM-JJ"` se comparent directement comme du texte : dans ce forma
 
 Après une replanification, le dernier statut n'a plus de commentaire : le motif disparaît de la carte, mais reste dans l'historique des statuts.
 
-**Export to Excel** (en-tête de la page) : télécharge les sessions à venir (voir l'**étape 15**).
+**Export to Excel** (en-tête de la page) : télécharge **exactement les sessions affichées** (filtres appliqués), voir l'**étape 15**.
 
 ---
 
@@ -160,9 +160,30 @@ Après une replanification, le dernier statut n'a plus de commentaire : le motif
 **Modifier, annuler, replanifier**
 1. Liste → déplier → **Edit** → changer les dates → **Update Session** → retour à la liste.
 2. **Cancel session** → motif → **Confirm Cancellation** → badge Cancelled + motif.
-3. **Replan** → badge Planned, de nouveau modifiable ; le cycle peut se répéter.
+3. **Replan** → badge Planned, de nouveau modifiable ; le cycle peut se répéter. Si la date de début est déjà passée, le message du backend s'affiche en rouge au-dessus de la liste (« Cannot replan: the start date… »).
 
 ---
+
+**Statuts automatiques :** les sessions passent seules en *In Progress* puis *Completed* selon leurs dates (voir le document backend). Rien à développer dans le frontend : les badges, le filtre (lu dans la base) et les boutons (Edit pour PLANNED, Cancel pour PLANNED / IN_PROGRESS, Replan pour CANCELLED) s'appliquent déjà.
+
+---
+
+
+---
+
+## Pagination (dans le navigateur)
+
+La liste affichée est **paginée** : 10 sessions par page, avec le composant commun `components/Pagination.vue` (« Showing 11–20 of 43 », *Previous* / *Next*, numéros de page).
+
+| Élément | Comportement |
+|---|---|
+| `PAGE_SIZE`, `currentPage` | taille de la page et page courante |
+| `pagedSessions` | `filteredSessions.slice(...)` : la page courante de la **liste filtrée** ; utilisée par le `v-for` |
+| Recherche ou filtre modifié (et *Reset*) | retour à la **page 1** (`watch` sur les filtres) |
+| La liste rétrécit (désactivation, archivage…) | dernière page existante (`watch` sur la longueur de la liste filtrée) |
+| KPI, compteurs, messages « aucun résultat », **export Excel** | calculés sur **toute la liste filtrée**, pas sur la page |
+
+**Pourquoi dans le frontend ?** Les volumes de l'entreprise restent faibles : la liste complète est chargée une fois, et la recherche, les filtres, les indicateurs et l'export restent instantanés. Avec de très gros volumes, l'évolution serait une pagination côté serveur (Spring Data `Pageable`, filtres en paramètres).
 
 ## 9.8 Questions possibles du jury
 

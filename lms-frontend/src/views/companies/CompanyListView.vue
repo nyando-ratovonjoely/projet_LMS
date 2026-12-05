@@ -1,9 +1,12 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
+import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
+import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
-import { getCompanies, activateCompany, deactivateCompany } from '../../services/companyService'
+import { getCompanies, activateCompany, deactivateCompany, getDeactivationImpact } from '../../services/companyService'
 import { getCountries } from '../../services/referenceService'
 
 // ----- Données de la page -----
@@ -76,19 +79,61 @@ const resetFilters = () => {
 }
 
 // ----- Activer / désactiver -----
+// Disable : on affiche d'abord les conséquences (fenêtre d'alerte) ; Enable : réactivation directe
 const toggleStatus = async (company) => {
   errorMessage.value = ''
+  if (company.active) {
+    await openDeactivation(company)
+    return
+  }
   try {
-    if (company.active) {
-      await deactivateCompany(company.id)
-    } else {
-      await activateCompany(company.id)
-    }
+    await activateCompany(company.id)
     companies.value = await getCompanies()   // on recharge la liste
+    showToast('Company reactivated.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
 }
+
+// ----- Désactivation (fenêtre d'alerte) -----
+const deactivationCompany = ref(null)   // null = fenêtre fermée
+const deactivationImpact = ref(null)    // { blocked, trainers: [...] } venant de l'API
+const deactivationError = ref('')
+const deactivating = ref(false)
+
+const openDeactivation = async (company) => {
+  try {
+    deactivationImpact.value = await getDeactivationImpact(company.id)
+    deactivationError.value = ''
+    deactivationCompany.value = company
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
+  }
+}
+
+const closeDeactivation = () => {
+  deactivationCompany.value = null
+  deactivationImpact.value = null
+}
+
+// "Deactivate all" : le backend revérifie le blocage et désactive l'entreprise et ses formateurs
+const confirmDeactivation = async () => {
+  deactivationError.value = ''
+  deactivating.value = true
+  try {
+    await deactivateCompany(deactivationCompany.value.id)
+    closeDeactivation()
+    companies.value = await getCompanies()   // on recharge la liste
+    showToast('Company deactivated.')
+  } catch (error) {
+    deactivationError.value = getErrorMessage(error)
+  } finally {
+    deactivating.value = false
+  }
+}
+
+// Date de l'API ("2027-01-05") → "05/01/2027"
+const formatDay = (date) => date.split('-').reverse().join('/')
 
 // ----- Historique (fenêtre modale) -----
 const historyCompany = ref(null)   // null = fenêtre fermée
@@ -131,12 +176,32 @@ const formatHistoryValue = (field, value) => {
   }
   return value
 }
+// ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
+const PAGE_SIZE = 10
+const currentPage = ref(1)
+
+// Lignes de la page courante (les KPI et l'export utilisent toujours toute la liste filtrée)
+const pagedCompanies = computed(() =>
+  filteredCompanies.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE)
+)
+
+// Nouvelle recherche ou nouveau filtre (y compris Reset) → retour à la page 1
+watch([searchQuery, selectedCountry, selectedStatus], () => {
+  currentPage.value = 1
+})
+
+// La liste a rétréci (désactivation, archivage…) → dernière page qui existe encore
+watch(() => filteredCompanies.value.length, (length) => {
+  const lastPage = Math.max(1, Math.ceil(length / PAGE_SIZE))
+  if (currentPage.value > lastPage) currentPage.value = lastPage
+})
 </script>
 
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -159,10 +224,11 @@ const formatHistoryValue = (field, value) => {
         <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
         <span class="hidden sm:inline">Add Company</span>
       </RouterLink>
+      </div>
     </header>
 
     <!-- Main Body -->
-    <main class="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
       <!-- Message d'erreur -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -178,7 +244,7 @@ const formatHistoryValue = (field, value) => {
             </p>
             <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ topTotalCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs">🏢</div>
+          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/></svg></div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
@@ -186,7 +252,7 @@ const formatHistoryValue = (field, value) => {
             <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Countries Represented</p>
             <p class="text-2xl font-extrabold text-primary mt-1">{{ representedCountries.length }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">🌍</div>
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         </div>
       </div>
 
@@ -242,15 +308,15 @@ const formatHistoryValue = (field, value) => {
               </tr>
             </thead>
             <tbody class="divide-y divide-mist/60 text-sm">
-              <tr v-for="company in filteredCompanies" :key="company.id" class="hover:bg-cream/50 transition-colors group">
+              <tr v-for="company in pagedCompanies" :key="company.id" class="hover:bg-cream/50 transition-colors group">
                 <td class="py-4 px-6">
                   <div class="flex items-center gap-3.5">
                     <div class="w-9 h-9 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-xs flex-shrink-0">
                       {{ company.name.charAt(0) }}
                     </div>
                     <div class="min-w-0">
-                      <p class="font-semibold text-primary-dark truncate">{{ company.name }}</p>
-                      <p v-if="company.address" class="text-xs text-ink/50 truncate">{{ company.address }}</p>
+                      <p class="font-semibold text-primary-dark truncate" :title="company.name">{{ company.name }}</p>
+                      <p v-if="company.address" class="text-xs text-ink/50 truncate" :title="company.address">{{ company.address }}</p>
                     </div>
                   </div>
                 </td>
@@ -265,16 +331,22 @@ const formatHistoryValue = (field, value) => {
 
                 <td class="py-4 px-6 text-xs text-ink/70">{{ company.phone }}</td>
 
-                <td class="py-4 px-6 text-right space-x-3">
-                  <RouterLink :to="`/companies/${company.id}/edit`" class="text-primary font-semibold text-xs hover:underline cursor-pointer">
-                    Edit
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-1">
+                  <button @click="openHistory(company)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History" aria-label="History">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </button>
+                  <RouterLink :to="`/companies/${company.id}/edit`" title="Edit" aria-label="Edit" class="text-primary hover:text-primary-dark p-1 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                   </RouterLink>
-                  <button @click="openHistory(company)" class="text-ink/40 hover:text-primary-dark text-xs font-semibold transition-colors cursor-pointer">
-                    History
+                  <button @click="toggleStatus(company)"
+                    :title="company.active ? 'Disable' : 'Enable'" :aria-label="company.active ? 'Disable' : 'Enable'"
+                    :class="company.active ? 'text-coral/80 hover:text-coral' : 'text-ink/40 hover:text-primary'"
+                    class="p-1 transition-colors cursor-pointer">
+                    <svg v-if="company.active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
-                  <button @click="toggleStatus(company)" class="text-ink/40 hover:text-ink text-xs font-semibold transition-colors cursor-pointer">
-                    {{ company.active ? 'Disable' : 'Enable' }}
-                  </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -289,6 +361,9 @@ const formatHistoryValue = (field, value) => {
         </div>
 
       </div>
+
+      <!-- Pagination de la liste filtrée -->
+      <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredCompanies.length" />
       <!-- Fenêtre de l'historique -->
       <div v-if="historyCompany"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
@@ -298,13 +373,69 @@ const formatHistoryValue = (field, value) => {
             <h2 class="text-sm font-bold text-primary-dark">History — {{ historyCompany.name }}</h2>
             <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
           </div>
-          <div class="p-4">
+          <div class="p-4 space-y-4">
+            <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->
+            <HistoryTimeline status-only entity="COMPANY" :entity-id="historyCompany.id" />
             <HistoryTable
               entity="COMPANY"
               :entity-id="historyCompany.id"
               :labels="historyLabels"
               :format-value="formatHistoryValue"
             />
+          </div>
+        </div>
+      </div>
+
+      <!-- Fenêtre d'alerte avant la désactivation (même cadre que la fenêtre de l'historique) -->
+      <div v-if="deactivationCompany && deactivationImpact"
+           class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
+           @click.self="closeDeactivation">
+        <div class="bg-cream rounded-xl w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+            <h2 class="text-sm font-bold truncate" :class="deactivationImpact.blocked ? 'text-coral' : 'text-primary-dark'">
+              {{ deactivationImpact.blocked ? 'This company cannot be deactivated' : 'Deactivate this company?' }}
+            </h2>
+            <button @click="closeDeactivation" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+          </div>
+
+          <div class="p-6 space-y-3">
+            <!-- Explication courte -->
+            <p class="text-xs text-ink/70">
+              <template v-if="deactivationImpact.blocked">Replace these trainers on the highlighted sessions first.</template>
+              <template v-else-if="deactivationImpact.trainers.length">These trainers will be deactivated and removed from their trainings and upcoming sessions.</template>
+              <template v-else>This company has no active trainer.</template>
+            </p>
+
+            <!-- Une ligne par formateur -->
+            <ul v-if="deactivationImpact.trainers.length" class="bg-white border border-mist rounded-lg divide-y divide-mist">
+              <li v-for="trainer in deactivationImpact.trainers" :key="trainer.id"
+                  class="px-3 py-2 text-xs flex items-center justify-between gap-3">
+                <span class="font-semibold text-primary-dark truncate" :title="trainer.fullName">{{ trainer.fullName }}</span>
+                <!-- Bloqué : ses sessions bloquantes (formation + date) ; sinon : nombre de formations et de sessions -->
+                <span v-if="deactivationImpact.blocked" class="text-coral font-semibold truncate"
+                      :title="trainer.sessions.filter(s => s.blocking).map(s => `${s.trainingTitle} (${formatDay(s.startDate)})`).join(', ')">
+                  {{ trainer.sessions.filter(s => s.blocking).map(s => `${s.trainingTitle} (${formatDay(s.startDate)})`).join(', ') || '—' }}
+                </span>
+                <span v-else class="text-ink/50 whitespace-nowrap">
+                  {{ trainer.trainingTitles.length }} {{ trainer.trainingTitles.length === 1 ? 'training' : 'trainings' }}
+                  · {{ trainer.sessions.length }} {{ trainer.sessions.length === 1 ? 'session' : 'sessions' }}
+                </span>
+              </li>
+            </ul>
+
+            <!-- Erreur renvoyée par le backend (ex : une session est devenue bloquante entre-temps) -->
+            <p v-if="deactivationError" class="text-xs text-coral font-semibold">{{ deactivationError }}</p>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button @click="closeDeactivation"
+                class="px-4 py-2 rounded-lg text-xs font-semibold border border-mist bg-white text-ink/70 hover:bg-cream transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button v-if="!deactivationImpact.blocked" @click="confirmDeactivation" :disabled="deactivating"
+                class="px-4 py-2 rounded-lg text-xs font-semibold bg-coral text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                {{ deactivating ? 'Deactivating...' : 'Deactivate all' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>

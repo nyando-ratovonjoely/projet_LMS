@@ -19,9 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-// Export Excel (.xlsx) des sessions à venir, construit avec Apache POI
+// Export Excel (.xlsx) des sessions affichées dans la liste, construit avec Apache POI
 @Service
 @RequiredArgsConstructor
 public class SessionExportService {
@@ -38,18 +41,17 @@ public class SessionExportService {
 
     private final SessionListViewRepository sessionListViewRepository;
 
-    // Sessions à venir = PLANNED ou IN_PROGRESS, et pas encore terminées (fin >= aujourd'hui)
+    // Exactement les sessions affichées dans la liste : la page envoie leurs ids (déjà filtrés
+    // et triés), on relit les lignes dans la vue et on garde l'ordre de l'écran
     @Transactional(readOnly = true)
-    public byte[] exportUpcomingSessions(LocalDate today) {
-        List<SessionListView> sessions = sessionListViewRepository
-                .findByStatusCodeInAndEndDateGreaterThanEqualOrderByStartDateAscTrainingTitleAsc(
-                        List.of("PLANNED", "IN_PROGRESS"), today);
+    public byte[] exportSessions(List<Long> ids) {
+        List<SessionListView> sessions = inIdsOrder(ids, sessionListViewRepository.findAllById(ids));
 
         // try-with-resources : le classeur est toujours fermé, même en cas d'erreur
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
-            Sheet sheet = workbook.createSheet("Upcoming sessions");
+            Sheet sheet = workbook.createSheet("Sessions");
             CellStyle dateStyle = createDateStyle(workbook);
 
             writeHeader(sheet, createHeaderStyle(workbook));
@@ -65,6 +67,22 @@ public class SessionExportService {
         } catch (IOException e) {
             throw new IllegalStateException("Impossible de générer le fichier Excel des sessions", e);
         }
+    }
+
+    // Remet les lignes dans l'ordre des ids reçus (findAllById ne garantit pas l'ordre) ;
+    // un id inconnu est simplement ignoré
+    private List<SessionListView> inIdsOrder(List<Long> ids, List<SessionListView> rows) {
+        Map<Long, SessionListView> byId = new HashMap<>();
+        for (SessionListView row : rows) {
+            byId.put(row.getId(), row);
+        }
+        List<SessionListView> ordered = new ArrayList<>();
+        for (Long id : ids) {
+            if (byId.containsKey(id)) {
+                ordered.add(byId.get(id));
+            }
+        }
+        return ordered;
     }
 
     // Ligne d'en-têtes : en gras, figée en haut, avec les filtres Excel

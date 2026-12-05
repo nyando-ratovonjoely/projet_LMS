@@ -84,7 +84,7 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 | Fonction | Rôle |
 |---|---|
 | `resetFilters()` | Remet les filtres par défaut |
-| Export to Excel | télécharge la liste de tous les formateurs (étape 15) |
+| Export to Excel | télécharge exactement les formateurs affichés, filtres appliqués (étape 15) |
 | `toggleStatus(trainer)` | `deactivateTrainer` ou `activateTrainer`, puis **recharge** la liste |
 | `openHistory` / `closeHistory` | Ouvre / ferme la fenêtre d'historique (`HistoryTable` avec `entity="TRAINER"`) |
 | `historyLabels` | Noms lisibles : `firstName` → « First Name », `companyId` → « Company »… |
@@ -165,7 +165,48 @@ Charge dans l'ordre : `getTrainers()`, `getCountries()`, `getReferences()` (on g
 
 ---
 
+
+## 3.7 bis La fiche détaillée : `TrainerDetailView.vue` (EF-2.5)
+
+**Route :** `/trainers/:id` (`trainer-detail`). `/trainers/new` reste prioritaire (vue-router classe un chemin exact avant un paramètre) ; le menu *Trainers* reste ouvert (toute adresse qui commence par `/trainers`).
+
+**Dans la liste (`TrainerListView.vue`) :** le nom est un lien et toute la ligne ouvre la fiche ; les boutons *History*, *Edit* et *Disable / Enable* utilisent **`@click.stop`** pour faire leur action **sans** ouvrir la fiche.
+
+| Zone | Contenu |
+|---|---|
+| En-tête | retour, initiales, nom, spécialité, badges type / statut / Salesforce, bouton *Edit* |
+| KPI | nombre de formations, de sessions, de sessions à venir (PLANNED ou IN_PROGRESS) |
+| *Information* | email, téléphone, pays, entreprise (« Spoon Consulting » pour un interne ; sinon nom et email de l'entreprise), spécialité, Salesforce ID (interne), date d'enregistrement |
+| *Trainings* | titre (lien vers la formation), statut, catégorie, durée ; ou « not assigned to any training yet » |
+| *Sessions* | formation, dates, mode, lieu (ou « Online »), statut ; ou « not assigned to any session yet » |
+| États | « Loading... » ; 404 → « Trainer not found. » avec le lien de retour |
+
+**Service :** `getTrainerProfile(id)` dans `trainerService.js`.
+
+**`@click.stop` :** arrête la propagation du clic : le clic sur un bouton ne « remonte » pas jusqu'à la ligne.
+
+---
+
+
+---
+
+## Pagination (dans le navigateur)
+
+La liste affichée est **paginée** : 10 lignes par page, avec le composant commun `components/Pagination.vue` (« Showing 11–20 of 43 », *Previous* / *Next*, numéros de page).
+
+| Élément | Comportement |
+|---|---|
+| `PAGE_SIZE`, `currentPage` | taille de la page et page courante |
+| `pagedTrainers` | `filteredTrainers.slice(...)` : la page courante de la **liste filtrée** ; utilisée par le `v-for` |
+| Recherche ou filtre modifié (et *Reset*) | retour à la **page 1** (`watch` sur les filtres) |
+| La liste rétrécit (désactivation, archivage…) | dernière page existante (`watch` sur la longueur de la liste filtrée) |
+| KPI, compteurs, messages « aucun résultat », **export Excel** | calculés sur **toute la liste filtrée**, pas sur la page |
+
+**Pourquoi dans le frontend ?** Les volumes de l'entreprise restent faibles : la liste complète est chargée une fois, et la recherche, les filtres, les indicateurs et l'export restent instantanés. Avec de très gros volumes, l'évolution serait une pagination côté serveur (Spring Data `Pageable`, filtres en paramètres).
+
 ## 3.8 Questions possibles du jury
+
+**Comment éviter qu'un clic sur un bouton ouvre la fiche ?** Avec `@click.stop` sur les boutons de la ligne.
 
 **Pourquoi une seule page pour créer et modifier ?** Les champs sont les mêmes ; `isEditMode` adapte le titre, cache l'étape 1 et choisit la bonne fonction d'enregistrement.
 

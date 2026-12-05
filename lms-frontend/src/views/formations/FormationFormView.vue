@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getReferences, getCompetencies } from '../../services/referenceService'
 import { getTraining, createTraining, updateTraining } from '../../services/trainingService'
@@ -15,8 +16,9 @@ const isEditMode = computed(() => !!route.params.id)
 
 // ----- Sections ouvertes / fermées -----
 const step1Open = ref(true)
-const step2Open = ref(true)
-const step3Open = ref(true)
+// Étapes 2 et 3 : fermées en création, ouvertes en modification
+const step2Open = ref(isEditMode.value)
+const step3Open = ref(isEditMode.value)
 
 // ----- Listes venant de la base -----
 const refs = ref({
@@ -66,6 +68,7 @@ onMounted(async () => {
       fillForm(training)
     } else {
       form.value.providerTypeId = idOf(refs.value.trainerTypes, 'INTERNAL')
+      fillDemoTraining()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -126,6 +129,84 @@ const fillForm = (training) => {
     statusId: training.statusId,
     createdAt: training.createdAt,
     updatedAt: training.updatedAt
+  }
+}
+
+// PRÉSENTATION : pré-remplit le formulaire de création avec une formation de démonstration.
+// Toutes les références sont retrouvées par leur code (ou leur nom) : aucun id écrit en dur.
+// Le PDF de la dernière leçon n'est pas pré-rempli : il est importé à la main pendant la démo.
+const competencyIdByName = (name) => competences.value.find(c => c.name === name)?.id ?? null
+
+const demoLesson = (title, typeCode, minutes, link) => {
+  const attachments = []
+  if (link) {
+    attachments.push({
+      attachmentTypeId: idOf(refs.value.attachmentTypes, 'LINK'),
+      name: link,
+      fileExtension: null,
+      externalLink: link,
+      fileUrl: null
+    })
+  }
+  return {
+    key: nextKey++,
+    title,
+    lessonTypeId: idOf(refs.value.lessonTypes, typeCode),
+    durationMinutes: minutes,
+    expanded: false,
+    newExternalLink: '',
+    attachments
+  }
+}
+
+const fillDemoTraining = () => {
+  const roleIds = []
+  for (const code of ['G0', 'G1']) {
+    const id = idOf(refs.value.targetRoles, code)
+    if (id !== null) roleIds.push(id)
+  }
+
+  form.value = {
+    title: 'Salesforce Flow Automation',
+    categoryId: idOf(refs.value.trainingCategories, 'TECHNICAL'),
+    numberOfDays: 1,
+    deliveryModeId: idOf(refs.value.deliveryModes, 'FACE_TO_FACE'),
+    levelId: idOf(refs.value.trainingLevels, 'BEGINNER'),
+    providerTypeId: idOf(refs.value.trainerTypes, 'EXTERNAL'),
+    maxParticipants: 18,
+    targetRoleIds: roleIds,
+    description: 'Automate business processes in Salesforce with Flow Builder, without writing code.',
+    outline: 'One day to automate the most common business processes with Flow.\n'
+      + '• Flow Builder and flow types\n'
+      + '• Screen flows\n'
+      + '• Record-triggered flows\n'
+      + '• Best practices and debugging',
+    outcomes: 'Build screen and record-triggered flows and apply Flow best practices.',
+    competencies: [
+      { competencyId: competencyIdByName('Technical Expertise'), competencyLevelId: idOf(refs.value.competencyLevels, 'INTERMEDIATE') },
+      { competencyId: competencyIdByName('Business Acumen'), competencyLevelId: idOf(refs.value.competencyLevels, 'BASIC') }
+    ],
+    modules: [
+      {
+        key: nextKey++,
+        title: 'Flow Basics',
+        lessons: [
+          demoLesson('Introduction to Flow Builder', 'THEORY', 60,
+            'https://trailhead.salesforce.com/content/learn/trails/build-flows-with-flow-builder'),
+          demoLesson('Building a Screen Flow', 'PRACTICE', 90,
+            'https://trailhead.salesforce.com/content/learn/modules/screen-flows')
+        ]
+      },
+      {
+        key: nextKey++,
+        title: 'Automation in Practice',
+        lessons: [
+          demoLesson('Record-Triggered Flows', 'THEORY', 60,
+            'https://trailhead.salesforce.com/content/learn/modules/record-triggered-flows'),
+          demoLesson('Best Practices and Debugging', 'CASE_STUDY', 60, null)   // PDF importé à la main
+        ]
+      }
+    ]
   }
 }
 
@@ -285,6 +366,7 @@ const handleSubmit = async () => {
     } else {
       await createTraining(buildRequest())
     }
+    showToast('Training saved.')
     router.push('/formations')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -299,7 +381,8 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none transition-colors">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -343,9 +426,10 @@ const handleSubmit = async () => {
           Back
         </RouterLink>
       </div>
+      </div>
     </header>
 
-    <main class="p-6 sm:p-10 max-w-5xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Messages -->
       <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
@@ -389,7 +473,7 @@ const handleSubmit = async () => {
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
             <div>
               <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Days *</label>
               <input v-model="form.numberOfDays" type="number" step="0.1" min="0.1" placeholder="e.g. 0.5"
@@ -521,7 +605,7 @@ const handleSubmit = async () => {
             <div class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">3</div>
             <div class="text-left">
               <p class="text-sm font-bold text-primary-dark uppercase tracking-wider">3. Modules & Lessons (Attachments, Type & Duration)</p>
-              <p class="text-xs text-ink/50 mt-0.5">{{ form.modules.length }} module(s) · {{ totalLessons }} lesson(s)</p>
+              <p class="text-xs text-ink/50 mt-0.5">{{ form.modules.length }} {{ form.modules.length === 1 ? 'module' : 'modules' }} · {{ totalLessons }} {{ totalLessons === 1 ? 'lesson' : 'lessons' }}</p>
             </div>
           </div>
           <svg :class="step3Open ? 'rotate-180' : ''" class="w-4 h-4 text-ink/40 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -601,12 +685,13 @@ const handleSubmit = async () => {
                   <div class="flex flex-wrap gap-2">
                     <div v-for="(att, ai) in lesson.attachments" :key="ai"
                       class="bg-white border border-mist text-primary-dark text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2 shadow-xs">
-                      <span>{{ att.externalLink ? '🔗' : '📄' }}</span>
+                      <svg v-if="att.externalLink" class="w-4 h-4 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                      <svg v-else class="w-4 h-4 flex-shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                       <div class="max-w-[200px] truncate">
                         <!-- PDF importé : le nom ouvre le fichier -->
                         <a v-if="att.fileUrl" :href="fileLink(att.fileUrl)" target="_blank" rel="noopener"
-                           class="font-bold truncate text-[11px] text-primary hover:underline block">{{ att.name }}</a>
-                        <p v-else class="font-bold truncate text-[11px]">{{ att.name }}</p>
+                           :title="att.name" class="font-bold truncate text-[11px] text-primary hover:underline block">{{ att.name }}</a>
+                        <p v-else class="font-bold truncate text-[11px]" :title="att.name">{{ att.name }}</p>
                         <p class="text-[9px] text-ink/50 uppercase">{{ att.fileExtension || 'LINK' }}</p>
                       </div>
                       <button type="button" @click="removeAttachment(lesson, ai)" class="text-coral font-bold text-sm hover:opacity-80 ml-1 cursor-pointer">&times;</button>
@@ -631,7 +716,7 @@ const handleSubmit = async () => {
         <RouterLink to="/formations" class="px-6 py-3 text-xs font-semibold text-ink/60 hover:bg-cream rounded-lg cursor-pointer">Cancel</RouterLink>
         <button type="button" @click="handleSubmit" :disabled="saving"
           class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50">
-          {{ saving ? 'Saving...' : (isEditMode ? 'Update Training' : 'Create Training') }}
+          {{ saving ? 'Saving...' : 'Save' }}
         </button>
       </div>
 

@@ -46,6 +46,7 @@ class AdminLoginSuccessHandlerTest {
     @Test
     void adminEmail_redirectsToFrontend() throws Exception {
         when(adminRepository.findByEmailIgnoreCase("admin@spoon.com")).thenReturn(Optional.of(new Admin()));
+        when(adminRepository.isActiveAdmin("admin@spoon.com")).thenReturn(true);   // V11 : l'admin doit être actif
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -63,6 +64,22 @@ class AdminLoginSuccessHandlerTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         handler.onAuthenticationSuccess(request, response, salesforceUser("someone@spoon.com"));
+
+        assertEquals(FRONTEND_URL + "/login?error=not_admin", response.getRedirectedUrl());
+        assertTrue(session.isInvalid());
+    }
+
+    // Règle : un admin INACTIF est refusé exactement comme un compte qui n'est pas admin
+    @Test
+    void inactiveAdmin_isRefusedLikeANonAdmin() throws Exception {
+        when(adminRepository.findByEmailIgnoreCase("old.admin@spoon.com")).thenReturn(Optional.of(new Admin()));
+        when(adminRepository.isActiveAdmin("old.admin@spoon.com")).thenReturn(false);
+        MockHttpSession session = new MockHttpSession();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSession(session);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, salesforceUser("old.admin@spoon.com"));
 
         assertEquals(FRONTEND_URL + "/login?error=not_admin", response.getRedirectedUrl());
         assertTrue(session.isInvalid());

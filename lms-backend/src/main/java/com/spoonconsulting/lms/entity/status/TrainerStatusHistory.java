@@ -36,8 +36,14 @@ public class TrainerStatusHistory {
     private String comment;
 
     public TrainerStatusHistory(Long trainerId, Short statusId, Long adminId) {
+        this(trainerId, statusId, adminId, null);
+    }
+
+    // Avec un commentaire (ex : désactivation par la synchronisation Salesforce)
+    public TrainerStatusHistory(Long trainerId, Short statusId, Long adminId, String comment) {
         this.trainerId = trainerId;
         this.statusId = statusId;
         this.adminId = adminId;
+        this.comment = comment;
     }
 }

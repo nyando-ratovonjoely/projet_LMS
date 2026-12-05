@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
+import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTrainings } from '../../services/trainingService'
 import { getReferences } from '../../services/referenceService'
@@ -40,6 +41,8 @@ onMounted(async () => {
     pathStatuses.value = references.learningPathStatuses
     if (isEditMode.value) {
       fillForm(await getLearningPath(route.params.id))
+    } else {
+      fillDemoPath()   // PRÉSENTATION : supprimer cette ligne après la soutenance
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -54,6 +57,24 @@ const fillForm = (path) => {
   }
   form.value = { name: path.name, description: path.description || '', sections }
   pathInfo.value = { statusId: path.statusId, createdAt: path.createdAt, updatedAt: path.updatedAt }
+}
+
+// PRÉSENTATION : pré-remplit le parcours de démonstration.
+// Les formations sont retrouvées par leur titre, parmi les formations publiées (aucun id écrit en dur).
+const fillDemoPath = () => {
+  const demoSection = (title, trainingTitle) => {
+    const training = formations.value.find(f => f.title === trainingTitle && f.statusCode === 'PUBLISHED')
+    return { key: nextKey++, title, trainingIds: training ? [training.id] : [] }
+  }
+
+  form.value = {
+    name: 'Automation Specialist Path',
+    description: 'Declarative automation first, then code: the path for consultants who automate business processes.',
+    sections: [
+      demoSection('Declarative Automation', 'Salesforce Administrator Essentials'),
+      demoSection('Going Further with Code', 'Apex & Lightning Web Components')
+    ]
+  }
 }
 
 // Code du statut du parcours (DRAFT en création)
@@ -191,6 +212,7 @@ const handleSubmit = async () => {
     if (isEditMode.value) {
       // Modification : retour à la liste des parcours
       await updateLearningPath(route.params.id, buildRequest())
+      showToast('Learning path saved.')
       router.push('/learning-paths')
       return
     }
@@ -210,7 +232,8 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="h-28 bg-white border-b border-mist px-6 sm:px-12 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -224,7 +247,7 @@ const handleSubmit = async () => {
             {{ statusCode }} · Created {{ formatDate(pathInfo.createdAt) }} · Last updated {{ formatDate(pathInfo.updatedAt) }}
           </p>
           <p v-else class="hidden sm:block text-xs font-normal text-ink/60">
-            Organize published formations into ordered sections, each with an ordered sequence
+            Organize published trainings into ordered sections, each with an ordered sequence
           </p>
         </div>
       </div>
@@ -233,10 +256,11 @@ const handleSubmit = async () => {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Back to Learning Paths
       </RouterLink>
+      </div>
     </header>
 
     <!-- Form Content -->
-    <main class="p-6 sm:p-10 max-w-6xl w-full mx-auto space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Messages -->
       <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
@@ -275,7 +299,7 @@ const handleSubmit = async () => {
       <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
         <div>
           <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Build the Path</h2>
-          <p class="text-xs text-ink/50 mt-1">Drag a formation from the right into a section on the left, or click it to add it to the last section.</p>
+          <p class="text-xs text-ink/50 mt-1">Drag a training from the right into a section on the left, or click it to add it to the last section.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -284,7 +308,7 @@ const handleSubmit = async () => {
           <div class="border border-mist rounded-xl overflow-hidden">
             <div class="px-4 py-3 bg-cream border-b border-mist">
               <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
-                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} formation(s))
+                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} {{ totalFormationsInPath === 1 ? 'training' : 'trainings' }})
               </p>
               <p class="text-[10px] text-ink/50 mt-0.5">Drag section headers to reorder sections</p>
             </div>
@@ -324,7 +348,7 @@ const handleSubmit = async () => {
                     v-if="section.trainingIds.length === 0"
                     class="min-h-[3rem] flex items-center justify-center border-2 border-dashed border-primary/30 bg-primary/5 rounded-lg text-[10px] text-ink/40 italic px-2 text-center"
                   >
-                    Drag a formation from the right, or click one.
+                    Drag a training from the right, or click one.
                   </div>
 
                   <div
@@ -341,9 +365,9 @@ const handleSubmit = async () => {
                     </span>
                     <span class="text-ink/30">⠿</span>
                     <div class="flex-1 min-w-0">
-                      <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
+                      <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
                       <p class="text-[10px] text-ink/50">
-                        {{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)
+                        {{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}
                         <!-- Formation qui n'est plus publiée : à retirer pour pouvoir enregistrer -->
                         <span v-if="f.statusCode !== 'PUBLISHED'" class="text-coral font-semibold">· {{ f.statusCode }} (remove it to save)</span>
                       </p>
@@ -367,21 +391,21 @@ const handleSubmit = async () => {
           <!-- DROITE : FORMATIONS PUBLIÉES DISPONIBLES -->
           <div class="border border-mist rounded-xl overflow-hidden flex flex-col">
             <div class="px-4 py-3 bg-cream border-b border-mist">
-              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">Available Formations (Published)</p>
+              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">Available Trainings (Published)</p>
             </div>
 
             <div class="p-3 border-b border-mist">
               <input
                 v-model="searchQuery"
                 type="text"
-                placeholder="Search formation title..."
+                placeholder="Search training title..."
                 class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
 
             <div class="max-h-[28rem] overflow-y-auto divide-y divide-mist">
               <div v-if="availableFormations.length === 0" class="p-4 text-xs text-ink/40 italic">
-                No published formation matches your search, or all of them are already used in this path.
+                No published training matches your search, or all of them are already used in this path.
               </div>
               <div
                 v-for="f in availableFormations"
@@ -393,8 +417,8 @@ const handleSubmit = async () => {
               >
                 <span class="text-ink/30">⠿</span>
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-primary-dark truncate">{{ f.title }}</p>
-                  <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} day(s)</p>
+                  <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
+                  <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}</p>
                 </div>
               </div>
             </div>
@@ -415,7 +439,7 @@ const handleSubmit = async () => {
           :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
           class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
         >
-          {{ saving ? 'Saving...' : (isEditMode ? 'Update Learning Path' : 'Create Learning Path') }}
+          {{ saving ? 'Saving...' : 'Save' }}
         </button>
       </div>
 
