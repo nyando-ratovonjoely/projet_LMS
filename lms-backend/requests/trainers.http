@@ -221,3 +221,18 @@ Cookie: JSESSIONID={{session}}
 ###
 PATCH http://localhost:8080/api/trainers/10/activate
 Cookie: JSESSIONID={{session}}
+
+###############################################################
+# SYNCHRONISATION DES FORMATEURS INTERNES AVEC SALESFORCE
+# Même méthode que la tâche de nuit (lms.salesforce.sync.cron) ; ici l'auteur est l'admin connecté.
+# Réponse : { checked, updated, deactivated, unchanged, skippedInactive, toHandle: [{ trainerId, name, reason }] }
+# Salesforce indisponible (ou liste d'employés vide) : 400, rien n'est modifié.
+###############################################################
+
+### S1. Synchroniser (200 : le résumé)
+POST http://localhost:8080/api/trainers/sync-salesforce
+Cookie: JSESSIONID={{session}}
+
+### S2. Historique d'un formateur mis à jour : une ligne UPDATE avec les champs changés (phone, email…)
+GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
+Cookie: JSESSIONID={{session}}

@@ -30,6 +30,7 @@ import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -38,6 +39,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -292,6 +294,12 @@ public class TrainerService {
     // puis passage en INACTIVE. Chaque étape a son historique. Le blocage doit être vérifié AVANT.
     @Transactional
     public void deactivateAndUnassign(Long trainerId, LocalDate today) {
+        deactivateAndUnassign(trainerId, today, null);
+    }
+
+    // Même chose, avec un commentaire sur la ligne de statut INACTIVE (synchronisation Salesforce)
+    @Transactional
+    public void deactivateAndUnassign(Long trainerId, LocalDate today, String comment) {
         // a. Sessions planifiées qui commencent après le délai
         for (SessionListView session : plannedOrInProgressSessions(trainerId)) {
             if (session.getStatusCode().equals("PLANNED")
@@ -306,7 +314,62 @@ public class TrainerService {
         }
 
         // c. Statut du formateur (admin connecté enregistré par StatusHistoryService)
-        statusHistoryService.changeTrainerStatus(trainerId, "INACTIVE");
+        if (comment == null) {
+            statusHistoryService.changeTrainerStatus(trainerId, "INACTIVE");
+        } else {
+            statusHistoryService.changeTrainerStatus(trainerId, "INACTIVE", comment);
+        }
+    }
+
+    // ---------- SYNCHRONISATION AVEC SALESFORCE (appelée par TrainerSyncService) ----------
+    // Chaque méthode a SA PROPRE transaction (REQUIRES_NEW) : une erreur sur un formateur n'annule pas les autres.
+
+    // Met à jour un formateur interne avec son User Salesforce : prénom, nom, email, téléphone et pays,
+    // s'ils ont changé. La spécialité n'est jamais modifiée (elle appartient au LMS).
+    // Renvoie true si quelque chose a changé (historique du contenu : logUpdate).
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean updateFromSalesforce(Long trainerId, SalesforceEmployee employee) {
+        Trainer trainer = findTrainer(trainerId);
+
+        // Règles : un email dans Salesforce, et pas déjà utilisé par un AUTRE formateur (sinon : rien n'est modifié)
+        checkHasEmail(employee);
+        String email = employee.email().trim().toLowerCase();
+        checkEmailIsFree(email, trainerId);
+
+        Map<String, String> before = snapshot(trainer);
+        if (employee.firstName() != null && !employee.firstName().isBlank()) {
+            trainer.setFirstName(employee.firstName().trim());
+        }
+        if (employee.lastName() != null && !employee.lastName().isBlank()) {
+            trainer.setLastName(employee.lastName().trim());
+        }
+        trainer.setEmail(email);
+        trainer.setPhone(truncate(employee.phone(), 30));
+        // Pays inconnu (ou absent) dans le LMS : le pays actuel est gardé
+        Optional<Country> country = findCountryByName(employee.country());
+        if (country.isPresent()) {
+            trainer.setCountryId(country.get().getId());
+        }
+        Map<String, String> after = snapshot(trainer);
+
+        if (before.equals(after)) {
+            return false;   // rien n'a changé : pas d'enregistrement, pas d'historique
+        }
+        trainerRepository.save(trainer);
+        auditService.logUpdate(AuditedEntity.TRAINER, trainerId, before, after);
+        return true;
+    }
+
+    // Désactive un formateur interne qui n'est plus actif dans Salesforce : même règle que la désactivation
+    // manuelle (refus s'il anime une session dans les N jours ; sinon retrait de ses formations et sessions planifiées).
+    // Le commentaire est écrit sur la ligne de statut INACTIVE.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void deactivateFromSalesforce(Long trainerId, LocalDate today, String comment) {
+        if (leadsSessionSoon(trainerId, today)) {
+            throw new BusinessException("No longer active in Salesforce, but leads a session today or within the next "
+                    + noticeDays + " days: replace them on this session, then deactivate them");
+        }
+        deactivateAndUnassign(trainerId, today, comment);
     }
 
     // Règle : un formateur externe ne peut être réactivé que si son entreprise est active
@@ -369,6 +432,14 @@ public class TrainerService {
         return countryRepository.findByNameIgnoreCase(name.trim())
                 .orElseThrow(() -> new BusinessException(
                         "The country \"" + name.trim() + "\" of this employee does not exist in the LMS"));
+    }
+
+    // Pays du LMS qui porte ce nom (vide si le nom est absent ou inconnu) : utilisé par la synchronisation
+    private Optional<Country> findCountryByName(String name) {
+        if (name == null || name.isBlank()) {
+            return Optional.empty();
+        }
+        return countryRepository.findByNameIgnoreCase(name.trim());
     }
 
     // Coupe un texte trop long (ex : téléphone Salesforce plus long que la colonne)

@@ -58,8 +58,14 @@ public class StatusHistoryService {
 
     @Transactional
     public void changeTrainerStatus(Long trainerId, String statusCode) {
+        changeTrainerStatus(trainerId, statusCode, null);
+    }
+
+    // Avec un commentaire (ex : "Automatic sync (Salesforce)" pour une désactivation par la synchronisation)
+    @Transactional
+    public void changeTrainerStatus(Long trainerId, String statusCode, String comment) {
         Short statusId = referenceDataService.getId("activationStatuses", statusCode);
-        trainerStatusHistoryRepository.save(new TrainerStatusHistory(trainerId, statusId, currentAdminId()));
+        trainerStatusHistoryRepository.save(new TrainerStatusHistory(trainerId, statusId, currentAdminId(), comment));
     }
 
     @Transactional(readOnly = true)

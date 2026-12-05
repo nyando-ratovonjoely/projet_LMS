@@ -91,6 +91,10 @@ lms:
   company-name: Spoon Consulting
   salesforce:
     api-version: v62.0
+    # Synchronisation des formateurs internes (bouton "Sync with Salesforce" + tâche de nuit)
+    sync:
+      enabled: true                # interrupteur de la tâche de nuit (le bouton marche toujours)
+      cron: "0 15 0 * * *"         # chaque nuit à 00:15 (après les statuts des sessions, à 00:05)
     domain: ""
     client-id: ""
     client-secret: ""

@@ -75,6 +75,16 @@
    Les sessions terminées et annulées gardent leurs formateurs. Un formateur inactif ne peut plus être affecté.
 8. Un formateur **externe** ne peut être **réactivé** que si son entreprise est **active** (« reactivate it first »).
    Un formateur interne (sans entreprise) peut toujours être réactivé. La réactivation ne le réaffecte à rien.
+9. **Synchronisation avec Salesforce** (bouton « Sync with Salesforce » et tâche de nuit) : pour chaque formateur **interne actif**,
+   le prénom, le nom, l'email, le téléphone et le pays sont mis à jour s'ils ont changé dans Salesforce. La **spécialité n'est
+   jamais modifiée** (elle appartient au LMS). Chaque changement est tracé dans l'historique.
+10. Un formateur interne qui n'est **plus actif dans Salesforce** est **désactivé**, avec la même règle que la désactivation
+    manuelle (règles 6 et 7). S'il anime une session dans les 2 jours, il **reste actif** et apparaît « à traiter ».
+11. Un formateur interne **déjà inactif** n'est **jamais réactivé** automatiquement, même si son compte Salesforce est actif.
+12. Si le nouvel email est déjà utilisé par un autre formateur, le formateur **n'est pas modifié** (à traiter). Un pays inconnu
+    du LMS est ignoré (le pays actuel est gardé). Si Salesforce ne répond pas, ou ne renvoie aucun employé, **rien n'est modifié**.
+13. Chaque formateur est traité séparément : une erreur sur l'un n'empêche pas de traiter les autres.
+14. Limite : la synchronisation de **nuit** n'a pas d'auteur ; ses changements s'affichent « — » dans les historiques et le journal.
 
 ---
 

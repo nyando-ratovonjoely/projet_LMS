@@ -23,4 +23,7 @@ public interface TrainerRepository extends JpaRepository<Trainer, Long> {
 
     // Les formateurs d'une entreprise (actifs et inactifs)
     List<Trainer> findByCompanyId(Long companyId);
+
+    // Les formateurs internes (importés depuis Salesforce), pour la synchronisation
+    List<Trainer> findBySalesforceEmployeeIdIsNotNull();
 }

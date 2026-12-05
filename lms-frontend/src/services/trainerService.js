@@ -48,6 +48,13 @@ export async function updateInternalTrainer(id, data) {
   return response.data
 }
 
+// Synchroniser les formateurs internes avec Salesforce : renvoie le résumé
+// { checked, updated, deactivated, unchanged, skippedInactive, toHandle: [{ trainerId, name, reason }] }
+export async function syncTrainersWithSalesforce() {
+  const response = await api.post('/trainers/sync-salesforce')
+  return response.data
+}
+
 // Fichier Excel des formateurs affichés : on envoie leurs ids, dans l'ordre de l'écran ;
 // le fichier est reçu comme un fichier binaire (Blob)
 export async function exportTrainers(ids) {
