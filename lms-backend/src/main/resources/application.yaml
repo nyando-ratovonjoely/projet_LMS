@@ -102,6 +102,7 @@ lms:
   mail:
     enabled: false
     from: ""
+    from-name: "Spoon LMS"          # nom affiché de l'expéditeur et de l'organisateur du .ics
   # Entreprise des formateurs internes (affichée dans l'export Excel)
   company-name: Spoon Consulting
   salesforce:

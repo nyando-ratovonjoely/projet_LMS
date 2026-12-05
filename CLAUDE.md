@@ -142,6 +142,8 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
   annulation → `cancel` ; replanification → `invite`. Rien d'autre n'envoie d'email.
 - `lms.mail.enabled` (false par défaut) ; SMTP dans `config/mail.yaml` (**hors Git**, modèle `mail.example.yaml`) ; `ObjectProvider<JavaMailSender>`
   pour démarrer sans SMTP ; toute erreur d'envoi est capturée (`log.error`), jamais bloquante.
+- Envoyé au nom de l'application : expéditeur et organisateur « Spoon LMS » (`lms.mail.from-name`) ; avec Gmail, l'adresse reste celle
+  du compte ; une adresse noreply@spoonconsulting.com demandera le serveur d'emails de l'entreprise (configuration seulement).
 
 ### Exports (docs étape 15)
 - `POST /api/trainers/export` et `POST /api/sessions/export` (Excel) : le corps contient les **ids des lignes

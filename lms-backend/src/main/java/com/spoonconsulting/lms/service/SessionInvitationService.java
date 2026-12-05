@@ -20,6 +20,7 @@ import jakarta.mail.util.ByteArrayDataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -62,7 +63,24 @@ public class SessionInvitationService {
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final boolean enabled;
     private final String from;
+    // Nom affiché de l'expéditeur et de l'organisateur (ex : "Spoon LMS") ; vide = l'adresse seule
+    private final String fromName;
 
+    // Sans nom d'expéditeur (l'adresse seule)
+    public SessionInvitationService(TrainingSessionRepository sessionRepository,
+                                    TrainingRepository trainingRepository,
+                                    TrainerRepository trainerRepository,
+                                    RoomRepository roomRepository,
+                                    CountryRepository countryRepository,
+                                    ObjectProvider<JavaMailSender> mailSenderProvider,
+                                    boolean enabled,
+                                    String from) {
+        this(sessionRepository, trainingRepository, trainerRepository, roomRepository, countryRepository,
+                mailSenderProvider, enabled, from, "");
+    }
+
+    // Constructeur utilisé par Spring : les réglages viennent de application.yaml / config/mail.yaml
+    @Autowired
     public SessionInvitationService(TrainingSessionRepository sessionRepository,
                                     TrainingRepository trainingRepository,
                                     TrainerRepository trainerRepository,
@@ -70,7 +88,8 @@ public class SessionInvitationService {
                                     CountryRepository countryRepository,
                                     ObjectProvider<JavaMailSender> mailSenderProvider,
                                     @Value("${lms.mail.enabled}") boolean enabled,
-                                    @Value("${lms.mail.from}") String from) {
+                                    @Value("${lms.mail.from}") String from,
+                                    @Value("${lms.mail.from-name}") String fromName) {
         this.sessionRepository = sessionRepository;
         this.trainingRepository = trainingRepository;
         this.trainerRepository = trainerRepository;
@@ -79,6 +98,7 @@ public class SessionInvitationService {
         this.mailSenderProvider = mailSenderProvider;
         this.enabled = enabled;
         this.from = from;
+        this.fromName = fromName == null ? "" : fromName.trim();
     }
 
     // Les informations d'une session utiles à l'invitation
@@ -197,11 +217,12 @@ public class SessionInvitationService {
                                      String method, String reason) throws Exception {
         Instant now = Instant.now();
         String ics = buildIcs(info, trainer.getFirstName() + " " + trainer.getLastName(), trainer.getEmail(),
-                from, method, now);
+                fromName, from, method, now);
         boolean cancelled = CANCEL.equals(method);
 
         MimeMessage message = mailSender.createMimeMessage();
-        message.setFrom(new InternetAddress(from));
+        // Expéditeur : "Spoon LMS <adresse>" (au nom de l'application, pas de la personne du compte SMTP)
+        message.setFrom(fromName.isEmpty() ? new InternetAddress(from) : new InternetAddress(from, fromName, "UTF-8"));
         message.setRecipient(Message.RecipientType.TO, new InternetAddress(trainer.getEmail()));
         message.setSubject((cancelled ? "Cancelled: " : "Invitation: ") + "Training – " + info.trainingTitle(), "UTF-8");
 
@@ -248,6 +269,7 @@ public class SessionInvitationService {
         text.append(cancelled ? "\nThe event has been removed from your calendar.\n"
                 : "\nPlease accept or decline the invitation in your calendar.\n");
         text.append("\nSpoon Consulting – Learning team\n");
+        text.append("\nThis is an automatic message from Spoon LMS. Please do not reply.\n");
         return text.toString();
     }
 
@@ -257,6 +279,12 @@ public class SessionInvitationService {
     // SEQUENCE = heure de l'envoi en secondes (elle augmente à chaque envoi, sans rien enregistrer)
     static String buildIcs(SessionInfo info, String attendeeName, String attendeeEmail, String organizerEmail,
                            String method, Instant now) {
+        return buildIcs(info, attendeeName, attendeeEmail, "", organizerEmail, method, now);
+    }
+
+    // Avec le nom de l'organisateur : ORGANIZER;CN="Spoon LMS":mailto:… (vide = l'adresse seule)
+    static String buildIcs(SessionInfo info, String attendeeName, String attendeeEmail, String organizerName,
+                           String organizerEmail, String method, Instant now) {
         boolean cancelled = CANCEL.equals(method);
         List<String> lines = new ArrayList<>();
         lines.add("BEGIN:VCALENDAR");
@@ -275,7 +303,9 @@ public class SessionInvitationService {
         if (!info.location().isEmpty()) {
             lines.add("LOCATION:" + escape(info.location()));
         }
-        lines.add("ORGANIZER:mailto:" + organizerEmail);
+        lines.add(organizerName == null || organizerName.isEmpty()
+                ? "ORGANIZER:mailto:" + organizerEmail
+                : "ORGANIZER;CN=\"" + organizerName.replace("\"", "'") + "\":mailto:" + organizerEmail);
         lines.add("ATTENDEE;CN=\"" + attendeeName.replace("\"", "'") + "\";ROLE=REQ-PARTICIPANT;"
                 + "PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:" + attendeeEmail);
         lines.add("STATUS:" + (cancelled ? "CANCELLED" : "CONFIRMED"));

@@ -18,3 +18,8 @@ lms:
   mail:
     enabled: true                    # false : aucun email n'est envoyé
     from: your.address@gmail.com     # adresse d'envoi (la même que username pour Gmail)
+    # Nom affiché : les formateurs voient "Spoon LMS <adresse>" (déjà "Spoon LMS" par défaut dans application.yaml)
+    from-name: "Spoon LMS"
+# Avec Gmail, l'adresse reste celle du compte (Gmail l'impose) : seul le nom affiché change.
+# Au déploiement, une vraie adresse noreply@spoonconsulting.com demandera le serveur d'emails de l'entreprise :
+# il suffira de changer host, port, username, password et from ici, sans changer le code.

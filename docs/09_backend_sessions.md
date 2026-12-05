@@ -303,7 +303,11 @@ et l'événement s'ajoute à leur agenda. Une annulation le retire.
 - annulation : `METHOD:CANCEL` et `STATUS:CANCELLED` ;
 - fins de ligne CRLF, lignes repliées à 75 octets, caractères spéciaux échappés (`,` `;` `\`).
 
-L'email : un court texte en anglais, une partie `text/calendar; method=REQUEST` (ou `CANCEL`) et la pièce jointe `invite.ics`.
+L'email : un court texte en anglais (qui se termine par « This is an automatic message from Spoon LMS. Please do not reply. »),
+une partie `text/calendar; method=REQUEST` (ou `CANCEL`) et la pièce jointe `invite.ics`.
+
+**Au nom de l'application** : l'expéditeur est **« Spoon LMS <adresse de lms.mail.from> »**, et l'organisateur du .ics aussi
+(`ORGANIZER;CN="Spoon LMS":mailto:…`). Le nom vient de `lms.mail.from-name` (`application.yaml`, « Spoon LMS » par défaut).
 
 ### Configuration (Gmail)
 Le serveur SMTP est dans `lms-backend/config/mail.yaml`, **hors Git** (`.gitignore`), importé comme `secrets.yaml`.
@@ -313,6 +317,10 @@ Modèle sans mot de passe : `config/mail.example.yaml`.
 3. copier `mail.example.yaml` en `mail.yaml`, et remplir `username`, `password` (les 16 caractères, sans espaces) et `lms.mail.from` ;
 4. redémarrer le backend (depuis `lms-backend`).
 
+**Avec Gmail, l'adresse reste celle du compte** (Gmail l'impose) : seul le nom affiché devient « Spoon LMS ».
+**Au déploiement**, une vraie adresse `noreply@spoonconsulting.com` demandera le **serveur d'emails de l'entreprise** :
+il suffira de changer `host`, `port`, `username`, `password` et `lms.mail.from` dans `config/mail.yaml`, **sans changer le code**.
+
 ### Limites et évolutions possibles
 - **Aucun email** pour : un changement de dates, de mode, de salle ou de lien ; le retrait d'un formateur ; les passages automatiques
   (IN_PROGRESS, COMPLETED) ; la cascade de désactivation (formateur, entreprise) ; la synchronisation Salesforce.
@@ -321,6 +329,7 @@ Modèle sans mot de passe : `config/mail.example.yaml`.
 - L'envoi se fait pendant la requête (une à deux secondes de plus) ; évolution : un envoi en arrière-plan.
 
 ### Tests
-`SessionInvitationServiceTest` (11 tests, `JavaMailSender` simulé) : le .ics (UID, fin + 1 jour, session d'un jour, REQUEST / CANCEL,
+`SessionInvitationFromNameTest` (2 tests : l'organisateur « Spoon LMS » dans le .ics ; l'expéditeur « Spoon LMS <adresse> » et la phrase de fin)
+et `SessionInvitationServiceTest` (11 tests, `JavaMailSender` simulé) : le .ics (UID, fin + 1 jour, session d'un jour, REQUEST / CANCEL,
 échappement, CRLF), les formateurs ajoutés (aucun, un, retrait seulement), les destinataires (création, ajout, aucun ajout, annulation),
 l'interrupteur à `false`, une erreur d'envoi sans effet sur l'opération, l'absence de serveur SMTP. Aucun test existant n'a changé.
