@@ -129,70 +129,71 @@ watch(() => filteredFormations.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Course Catalog
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            Trainings
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Manage, publish and organize training programs for consultants
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            Published and draft trainings
           </p>
         </div>
       </div>
 
       <RouterLink
         to="/formations/new"
-        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
       >
         <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Create Training</span>
+        <span class="hidden sm:inline">Add training</span>
       </RouterLink>
       </div>
     </header>
 
     <!-- Main Content -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Trainings</p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ totalCount}}</p>
+            <p class="text-xs font-semibold text-ink/50">Total trainings</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ totalCount}}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Published Catalog</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">{{ publishedCount }}</p>
+            <p class="text-xs font-semibold text-ink/50">Published</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ publishedCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Drafts in Progress</p>
-            <p class="text-2xl font-extrabold text-gold mt-1">{{ draftCount }}</p>
+            <p class="text-xs font-semibold text-ink/50">Drafts in progress</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ draftCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div>
         </div>
       </div>
 
       <!-- Filter & Search Toolbar -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="-mt-2 bg-white p-4 rounded-lg shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-1">
           <div class="relative flex-1">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
@@ -202,18 +203,18 @@ watch(() => filteredFormations.value.length, (length) => {
               v-model="searchQuery"
               type="text"
               placeholder="Search training title or description..."
-              class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+              class="w-full pl-10 pr-4 py-2 border border-mist rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
           <!-- Catégories : venant de la base -->
-          <select v-model="selectedCategory" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="ALL">All Categories</option>
+          <select v-model="selectedCategory" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="ALL">All categories</option>
             <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.label }}</option>
           </select>
 
           <!-- Statuts : venant de la base -->
-          <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
+          <select v-model="selectedStatus" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
             <option value="ALL">All (except archived)</option>
             <option v-for="s in statuses" :key="s.id" :value="s.code">{{ s.label }} Only</option>
           </select>
@@ -226,22 +227,14 @@ watch(() => filteredFormations.value.length, (length) => {
           v-for="formation in pagedFormations"
           :key="formation.id"
           @click="router.push(`/formations/${formation.id}`)"
-          class="bg-white rounded-xl border border-mist p-6 shadow-xs hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between space-y-4 cursor-pointer"
+          class="bg-white rounded-lg border border-mist p-6 shadow-xs hover:border-primary/40 transition-colors flex flex-col justify-between space-y-4 cursor-pointer"
         >
           <div class="space-y-3">
             <!-- Statut + durée -->
             <div class="flex items-center justify-between">
-              <span
-                :class="{
-                  'bg-primary/10 text-primary border-primary/30': formation.statusCode === 'PUBLISHED',
-                  'bg-gold/15 text-gold-dark border-gold/30': formation.statusCode === 'DRAFT',
-                  'bg-coral/10 text-coral border-coral/30': formation.statusCode === 'ARCHIVED'
-
-                }"
-                class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider"
-              >
-                {{ formation.statusCode }}
-              </span>
+              <span class="inline-flex items-center gap-1.5 text-xs text-ink/60 flex-shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="{ 'bg-primary': formation.statusCode === 'PUBLISHED', 'bg-gold': formation.statusCode === 'DRAFT', 'bg-ink/30': formation.statusCode === 'ARCHIVED' }"></span>{{ formation.statusLabel }}
+                </span>
               <span class="text-[11px] font-semibold text-ink/50">
                 Created {{ formatDate(formation.createdAt) }}
               </span>
@@ -260,12 +253,12 @@ watch(() => filteredFormations.value.length, (length) => {
 
             <!-- Public cible -->
             <div class="pt-2">
-              <p class="text-[10px] font-bold text-ink/50 uppercase mb-1">Target Audience:</p>
+              <p class="text-xs font-semibold text-ink/50 mb-1">Target audience:</p>
               <div class="flex flex-wrap gap-1">
                 <span
                   v-for="role in targetRoleList(formation)"
                   :key="role"
-                  class="bg-cream text-primary-dark text-[10px] px-2 py-0.5 rounded border border-mist"
+                  class="bg-cream text-primary-dark text-[11px] px-2 py-0.5 rounded-md border border-mist"
                 >
                   {{ role }}
                 </span>
@@ -277,9 +270,10 @@ watch(() => filteredFormations.value.length, (length) => {
           <div class="pt-4 border-t border-mist flex items-center justify-between gap-2">
             <button
               @click.stop="router.push(`/formations/${formation.id}/edit`)"
-              class="text-xs font-bold text-primary hover:underline cursor-pointer"
+              title="Edit" aria-label="Edit"
+              class="p-1 text-primary hover:text-primary-dark transition-colors cursor-pointer"
             >
-              Edit Course
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
             </button>
 
             <div class="flex items-center gap-2">
@@ -287,7 +281,7 @@ watch(() => filteredFormations.value.length, (length) => {
               <button
                 v-if="formation.statusCode === 'DRAFT'"
                 @click.stop="publish(formation)"
-                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+                class="border border-primary/40 text-primary bg-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
               >
                 Publish
               </button>
@@ -295,7 +289,7 @@ watch(() => filteredFormations.value.length, (length) => {
               <button
                 v-if="formation.statusCode === 'ARCHIVED'"
                 @click.stop="publish(formation)"
-                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+                class="border border-primary/40 text-primary bg-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
               >
                 Republish
               </button>
@@ -303,14 +297,15 @@ watch(() => filteredFormations.value.length, (length) => {
               <button
                 v-if="formation.statusCode !== 'ARCHIVED'"
                 @click.stop="archive(formation)"
-                class="text-coral text-xs font-semibold hover:underline cursor-pointer"
+                title="Archive" aria-label="Archive"
+                class="p-1 text-coral/80 hover:text-coral transition-colors cursor-pointer"
               >
-                Archive
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
               <button
                 @click.stop="duplicate(formation)"
                 class="text-ink/50 hover:text-primary-dark text-xs font-semibold cursor-pointer"
-                title="Duplicate Template"
+                title="Duplicate"
               >
                 <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
               </button>
@@ -319,10 +314,10 @@ watch(() => filteredFormations.value.length, (length) => {
         </div>
       </div>
 
-      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-lg border border-mist">
         Loading...
       </div>
-      <div v-else-if="filteredFormations.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+      <div v-else-if="filteredFormations.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-lg border border-mist">
         No courses match your filtering criteria.
       </div>
 

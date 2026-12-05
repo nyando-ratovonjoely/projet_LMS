@@ -83,7 +83,7 @@ const tabs = computed(() => [
   { id: 'quiz', label: 'Quiz' }
 ])
 
-const activeTab = ref('overview')
+const activeTab = ref(route.query.tab || 'overview')   // ex : ?tab=quiz après la validation du quiz
 
 // ----- Onglet Sessions (chargé à la première ouverture) -----
 const sessions = ref([])          // sessions de cette formation
@@ -106,6 +106,12 @@ const loadSessions = async () => {
     loadingSessions.value = false
   }
 }
+
+// Les 3 premières sessions, puis « Show more » pour voir les autres
+const SESSION_PREVIEW_COUNT = 3
+const showAllSessions = ref(false)
+const visibleSessions = computed(() =>
+  (showAllSessions.value ? sessions.value : sessions.value.slice(0, SESSION_PREVIEW_COUNT)))
 
 watch(activeTab, (tab) => {
   if (tab === 'sessions' && !sessionsLoaded.value && !loadingSessions.value) loadSessions()
@@ -426,7 +432,7 @@ const exportPdf = async () => {
 
     <template v-else>
       <!-- Top Bar -->
-      <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
+      <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
         <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex items-center gap-4 mb-4">
           <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
@@ -434,27 +440,20 @@ const exportPdf = async () => {
           </button>
           <RouterLink to="/formations" class="text-ink/70 hover:text-primary-dark text-xs font-semibold flex items-center gap-2 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Back to Catalog
+            Back to catalog
           </RouterLink>
         </div>
 
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span
-                :class="{
-                  'bg-primary/10 text-primary border-primary/30': statusCode === 'PUBLISHED',
-                  'bg-gold/15 text-gold-dark border-gold/30': statusCode === 'DRAFT',
-                  'bg-coral/10 text-coral border-coral/30': statusCode === 'ARCHIVED'
-                }"
-                class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider"
-              >
-                {{ statusCode }}
-              </span>
+              <span class="inline-flex items-center gap-1.5 text-xs text-ink/60 flex-shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="{ 'bg-primary': statusCode === 'PUBLISHED', 'bg-gold': statusCode === 'DRAFT', 'bg-ink/30': statusCode === 'ARCHIVED' }"></span>{{ statusCode.charAt(0) + statusCode.slice(1).toLowerCase() }}
+                </span>
               <span class="text-[11px] font-semibold text-ink/50">{{ categoryLabel }}</span>
               <span class="text-[11px] font-semibold text-ink/40">· Created {{ formatDate(formation.createdAt) }}</span>
             </div>
-            <h1 class="text-lg font-bold text-primary-dark leading-snug mt-1">{{ formation.title }}</h1>
+            <h1 class="text-xl font-bold tracking-tight text-ink leading-snug mt-1">{{ formation.title }}</h1>
             <p class="text-xs text-ink/60 mt-1 max-w-2xl">{{ formation.description || 'No description provided for this course.' }}</p>
           </div>
 
@@ -466,7 +465,7 @@ const exportPdf = async () => {
               type="button"
               @click="exportPdf"
               :disabled="exportingPdf"
-              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>{{ exportingPdf ? 'Exporting...' : 'Export PDF' }}</span>
@@ -476,7 +475,7 @@ const exportPdf = async () => {
               v-if="statusCode === 'DRAFT'"
               type="button"
               @click="publish"
-              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+              class="border border-primary/40 text-primary bg-white hover:bg-primary/5 px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
               <span>Publish</span>
@@ -486,7 +485,7 @@ const exportPdf = async () => {
               v-if="statusCode === 'ARCHIVED'"
               type="button"
               @click="publish"
-              class="bg-primary-dark hover:bg-primary text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+              class="border border-primary/40 text-primary bg-white hover:bg-primary/5 px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
               <span>Republish</span>
@@ -503,7 +502,7 @@ const exportPdf = async () => {
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
             </RouterLink>
-            <!-- Archiver (réversible : une boîte d'archive, pas une poubelle) -->
+            <!-- Archiver (réversible : la formation peut être republiée) -->
             <button
               v-if="statusCode !== 'ARCHIVED'"
               type="button"
@@ -511,7 +510,7 @@ const exportPdf = async () => {
               title="Archive" aria-label="Archive"
               class="p-1 text-coral/80 hover:text-coral transition-colors cursor-pointer"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
             </button>
             <!-- Historique (afficher / cacher) -->
             <button
@@ -534,103 +533,90 @@ const exportPdf = async () => {
             :key="tab.id"
             @click="activeTab = tab.id"
             :class="activeTab === tab.id ? 'border-primary text-primary' : 'border-transparent text-ink/50 hover:text-primary-dark'"
-            class="px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 whitespace-nowrap transition-colors cursor-pointer"
+            class="px-4 py-3 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer"
           >
             {{ tab.label }}
-            <span v-if="tab.count !== undefined" class="ml-1 text-[10px] font-semibold text-ink/40">({{ tab.count }})</span>
+            <span v-if="tab.count !== undefined" class="ml-1 text-[11px] font-semibold text-ink/40">({{ tab.count }})</span>
           </button>
         </nav>
+        <!-- Message d'erreur : dans l'en-tête (collant), donc visible sans remonter la page -->
+        <div v-if="errorMessage" class="mt-4 bg-white border border-coral/40 border-l-4 border-l-coral text-coral text-xs font-semibold rounded-lg p-3">
+          {{ errorMessage }}
+        </div>
         </div>
       </header>
 
       <!-- Tab Content -->
-      <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-
-        <!-- Message d'erreur -->
-        <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
-          {{ errorMessage }}
-        </div>
+      <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
         <!-- Historique simple (rechargé à chaque ouverture : v-if recrée le composant) -->
         <HistoryTimeline v-if="showHistory" entity="TRAINING" :entity-id="formation.id" :labels="historyLabels" />
 
         <!-- ===================== OVERVIEW ===================== -->
-        <div v-if="activeTab === 'overview'" class="space-y-4">
+        <div v-if="activeTab === 'overview'" class="bg-white rounded-lg border border-mist shadow-xs p-6 space-y-7">
+          <!-- Caractéristiques (les parties sont séparées par de l'espace, sans lignes) -->
+          <dl class="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5">
+            <div>
+              <dt class="text-[11px] text-ink/50">Mode</dt>
+              <dd class="mt-0.5 text-sm text-ink">{{ modeLabel }}</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-ink/50">Level</dt>
+              <dd class="mt-0.5 text-sm text-ink">{{ levelLabel }}</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-ink/50">Provider</dt>
+              <dd class="mt-0.5 text-sm text-ink">{{ providerLabel }}</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-ink/50">Max participants</dt>
+              <dd class="mt-0.5 text-sm text-ink">{{ formation.maxParticipants || '—' }}</dd>
+            </div>
+          </dl>
 
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Public cible -->
+          <div>
+            <h3 class="text-[11px] text-ink/50">Target population</h3>
+            <p v-if="targetRoleLabels.length" class="mt-1 text-sm text-ink">{{ targetRoleLabels.join(', ') }}</p>
+            <p v-else class="mt-1 text-xs text-ink/40 italic">No target population defined.</p>
+          </div>
+
+          <!-- Programme et objectifs, côte à côte -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
             <div>
-              <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Mode</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ modeLabel }}</p>
+              <h3 class="text-[11px] text-ink/50">Training outline</h3>
+              <p v-if="formation.outline" class="mt-1 text-xs text-ink/80 whitespace-pre-line leading-relaxed">{{ formation.outline }}</p>
+              <p v-else class="mt-1 text-xs text-ink/40 italic">No outline provided.</p>
             </div>
             <div>
-              <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Level</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ levelLabel }}</p>
-            </div>
-            <div>
-              <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Provider</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ providerLabel }}</p>
-            </div>
-            <div>
-              <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Max Participants</p>
-              <p class="text-xs font-semibold text-primary-dark">{{ formation.maxParticipants || '—' }}</p>
+              <h3 class="text-[11px] text-ink/50">Training outcomes</h3>
+              <p v-if="formation.outcomes" class="mt-1 text-xs text-ink/80 whitespace-pre-line leading-relaxed">{{ formation.outcomes }}</p>
+              <p v-else class="mt-1 text-xs text-ink/40 italic">No outcomes provided.</p>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-6">
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-2">Target Population</p>
-            <div v-if="targetRoleLabels.length" class="flex flex-wrap gap-1.5">
-              <span v-for="role in targetRoleLabels" :key="role" class="bg-cream text-primary-dark text-[10px] px-2 py-1 rounded border border-mist">
-                {{ role }}
-              </span>
-            </div>
-            <p v-else class="text-xs text-ink/40 italic">No target population defined.</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="bg-white rounded-xl border border-mist shadow-xs p-6">
-              <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-2">Training Outline</p>
-              <p v-if="formation.outline" class="text-xs text-ink/80 whitespace-pre-line leading-relaxed">{{ formation.outline }}</p>
-              <p v-else class="text-xs text-ink/40 italic">No outline provided.</p>
-            </div>
-            <div class="bg-white rounded-xl border border-mist shadow-xs p-6">
-              <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-2">Training Outcomes</p>
-              <p v-if="formation.outcomes" class="text-xs text-ink/80 whitespace-pre-line leading-relaxed">{{ formation.outcomes }}</p>
-              <p v-else class="text-xs text-ink/40 italic">No outcomes provided.</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-6">
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-2">Linked Competencies</p>
-            <table v-if="competencyRows.length" class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-mist text-[10px] font-bold text-ink/50 uppercase tracking-wider">
-                  <th class="py-2 pr-4">Competency</th>
-                  <th class="py-2">Level</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-mist/60">
-                <tr v-for="(comp, ci) in competencyRows" :key="ci">
-                  <td class="py-2 pr-4 text-xs font-semibold text-primary-dark">{{ comp.name }}</td>
-                  <td class="py-2 text-xs text-ink/70">{{ comp.level }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p v-else class="text-xs text-ink/40 italic">No competencies linked.</p>
+          <!-- Compétences : nom et niveau -->
+          <div>
+            <h3 class="text-[11px] text-ink/50">Linked competencies</h3>
+            <ul v-if="competencyRows.length" class="mt-1 text-sm text-ink space-y-0.5">
+              <li v-for="(comp, ci) in competencyRows" :key="ci">{{ comp.name }} <span class="text-xs text-ink/50">· {{ comp.level }}</span></li>
+            </ul>
+            <p v-else class="mt-1 text-xs text-ink/40 italic">No competencies linked.</p>
           </div>
         </div>
 
         <!-- ===================== MODULES ===================== -->
         <div v-else-if="activeTab === 'modules'" class="space-y-4">
-          <div v-if="formation.modules.length === 0" class="bg-white p-10 rounded-xl border border-mist text-center">
+          <div v-if="formation.modules.length === 0" class="bg-white p-10 rounded-lg border border-mist text-center">
             <p class="text-sm text-ink/50">No modules have been added to this training yet.</p>
             <RouterLink :to="`/formations/${formation.id}/edit`" class="mt-3 inline-block text-xs font-bold text-primary hover:underline cursor-pointer">
               Add modules in the edit form →
             </RouterLink>
           </div>
 
-          <div v-for="(mod, mi) in formation.modules" :key="mod.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
+          <div v-for="(mod, mi) in formation.modules" :key="mod.id" class="bg-white rounded-lg border border-mist shadow-xs overflow-hidden">
             <div class="flex items-center gap-3 px-6 py-4 bg-cream border-b border-mist">
-              <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">{{ mi + 1 }}</span>
+              <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">{{ mi + 1 }}</span>
               <p class="text-sm font-bold text-primary-dark">{{ mod.title }}</p>
             </div>
             <div v-for="(lesson, li) in mod.lessons" :key="lesson.id" class="border-t border-mist/60">
@@ -639,10 +625,10 @@ const exportPdf = async () => {
                 @click="toggleLesson(lesson.id)"
                 class="w-full flex items-center gap-3 px-6 py-3 text-left cursor-pointer hover:bg-cream/50 transition-colors"
               >
-                <span class="text-[10px] font-bold text-ink/40 w-10 flex-shrink-0">{{ mi + 1 }}.{{ li + 1 }}</span>
+                <span class="text-[11px] font-bold text-ink/40 w-10 flex-shrink-0">{{ mi + 1 }}.{{ li + 1 }}</span>
                 <div class="flex-1 min-w-0">
                   <p class="text-xs font-semibold text-ink truncate" :title="lesson.title">{{ lesson.title }}</p>
-                  <p class="text-[10px] text-ink/50">
+                  <p class="text-[11px] text-ink/50">
                     {{ lessonTypeLabel(lesson.lessonTypeId) }} · {{ lesson.durationMinutes }} min · {{ lesson.attachments.length }} {{ lesson.attachments.length === 1 ? 'attachment' : 'attachments' }}
                   </p>
                 </div>
@@ -678,12 +664,12 @@ const exportPdf = async () => {
                     rel="noopener"
                     class="text-xs font-medium text-primary hover:underline break-all text-left cursor-pointer"
                   >
-                    {{ att.name }} <span class="text-[9px] uppercase text-ink/40">(PDF)</span>
+                    {{ att.name }} <span class="text-xs text-ink/40">(PDF)</span>
                   </a>
 
                   <!-- Ancien fichier (avant l'import) : seulement le nom -->
                   <span v-else class="text-xs font-medium text-ink/60 break-all" title="File not uploaded">
-                    {{ att.name }} <span class="text-[9px] uppercase text-ink/40">({{ att.fileExtension }})</span>
+                    {{ att.name }} <span class="text-xs text-ink/40">({{ att.fileExtension }})</span>
                   </span>
                 </div>
               </div>
@@ -695,45 +681,44 @@ const exportPdf = async () => {
         <div v-else-if="activeTab === 'sessions'" class="space-y-4">
 
           <!-- Résumé + bouton de création (formation publiée seulement) -->
-          <div class="bg-white rounded-xl border border-mist shadow-xs p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="bg-white rounded-lg border border-mist shadow-xs p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-6">
               <div>
-                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Upcoming</p>
-                <p class="text-lg font-extrabold text-primary">{{ upcomingSessionCount }}</p>
+                <p class="text-xs font-semibold text-ink/50 mb-1">Upcoming</p>
+                <p class="text-lg font-semibold text-ink">{{ upcomingSessionCount }}</p>
               </div>
               <div>
-                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Completed</p>
-                <p class="text-lg font-extrabold text-primary-dark">{{ completedSessionCount }}</p>
+                <p class="text-xs font-semibold text-ink/50 mb-1">Completed</p>
+                <p class="text-lg font-semibold text-ink">{{ completedSessionCount }}</p>
               </div>
               <div>
-                <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider mb-1">Cancelled</p>
-                <p class="text-lg font-extrabold text-coral">{{ cancelledSessionCount }}</p>
+                <p class="text-xs font-semibold text-ink/50 mb-1">Cancelled</p>
+                <p class="text-lg font-semibold text-coral">{{ cancelledSessionCount }}</p>
               </div>
             </div>
             <RouterLink
               v-if="statusCode === 'PUBLISHED'"
               :to="`/sessions/new?trainingId=${formation.id}`"
-              class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto"
+              class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto"
             >
               <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-              Plan a Session
+              Plan a session
             </RouterLink>
             <p v-else class="text-xs text-gold-dark font-semibold">Sessions can only be planned for a published training.</p>
           </div>
 
           <p v-if="loadingSessions" class="text-xs text-ink/40">Loading sessions...</p>
-          <div v-else-if="sessionsLoaded && sessions.length === 0" class="bg-white p-10 rounded-xl border border-mist text-center">
+          <div v-else-if="sessionsLoaded && sessions.length === 0" class="bg-white p-10 rounded-lg border border-mist text-center">
             <p class="text-sm text-ink/50">No session planned for this training yet.</p>
           </div>
 
           <!-- Une carte par session -->
-          <div v-else-if="sessionsLoaded" class="bg-white rounded-xl border border-mist shadow-xs divide-y divide-mist">
-            <div v-for="session in sessions" :key="session.id" class="p-5 space-y-2">
+          <div v-else-if="sessionsLoaded" class="bg-white rounded-lg border border-mist shadow-xs divide-y divide-mist">
+            <div v-for="session in visibleSessions" :key="session.id" class="p-5 space-y-2">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-primary-dark">
                     {{ formatDate(session.startDate) }} → {{ formatDate(session.endDate) }}
-                    <span class="text-ink/50 font-medium">· {{ sessionDays(session) }} {{ sessionDays(session) === 1 ? 'day' : 'days' }}</span>
                   </p>
                   <p class="text-[11px] text-ink/50">
                     {{ session.deliveryModeLabel }} · {{ sessionPlace(session) }}
@@ -741,8 +726,8 @@ const exportPdf = async () => {
                   </p>
                 </div>
                 <div class="flex items-center gap-3 flex-shrink-0">
-                  <span :class="sessionStatusClass(session.statusCode)" class="px-2.5 py-1 rounded-full text-[10px] font-bold border">
-                    {{ session.statusLabel }}
+                  <span class="inline-flex items-center gap-1.5 text-xs text-ink/60">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="{ 'bg-gold': session.statusCode === 'PLANNED', 'bg-primary': session.statusCode === 'IN_PROGRESS', 'bg-ink/30': session.statusCode === 'COMPLETED', 'bg-coral': session.statusCode === 'CANCELLED' }"></span>{{ session.statusLabel }}
                   </span>
                   <RouterLink
                     v-if="session.statusCode === 'PLANNED'"
@@ -756,7 +741,7 @@ const exportPdf = async () => {
               </div>
 
               <p class="text-[11px] text-ink/70">
-                <span class="font-bold text-ink/50 uppercase tracking-wider text-[10px]">Trainers:</span>
+                <span class="font-semibold text-ink/50 text-xs">Trainers:</span>
                 {{ sessionTrainers(session) }}
               </p>
 
@@ -765,23 +750,26 @@ const exportPdf = async () => {
               </a>
 
               <div v-if="session.statusCode === 'CANCELLED' && session.statusComment" class="bg-coral/5 border border-coral/20 rounded-lg p-3">
-                <p class="text-[10px] font-bold text-coral uppercase tracking-wider">Cancellation Reason</p>
+                <p class="text-xs font-semibold text-coral">Cancellation reason</p>
                 <p class="text-xs text-ink/80 mt-0.5">{{ session.statusComment }}</p>
               </div>
             </div>
           </div>
+          <button v-if="sessionsLoaded && sessions.length > SESSION_PREVIEW_COUNT" type="button" @click="showAllSessions = !showAllSessions" class="text-xs font-semibold text-primary hover:text-primary-dark transition-colors cursor-pointer">
+            {{ showAllSessions ? 'Show less' : 'Show more (' + (sessions.length - SESSION_PREVIEW_COUNT) + ')' }}
+          </button>
         </div>
 
         <!-- ===================== TRAINERS (AFFECTATION) ===================== -->
         <div v-else-if="activeTab === 'trainers'" class="space-y-4">
 
-          <div v-if="statusCode !== 'PUBLISHED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-xl">
+          <div v-if="statusCode !== 'PUBLISHED'" class="bg-gold/10 border border-gold/30 text-gold-dark text-xs font-semibold p-4 rounded-lg">
             Trainer assignment is only available while this training is published.
           </div>
 
           <template v-else>
-            <div class="bg-white rounded-xl border border-mist shadow-xs p-5 space-y-3">
-              <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Assigned Trainers ({{ assignedTrainers.length }})</p>
+            <div class="bg-white rounded-lg border border-mist shadow-xs p-5 space-y-3">
+              <p class="text-xs font-semibold text-primary-dark">Assigned trainers ({{ assignedTrainers.length }})</p>
 
               <div v-if="assignedTrainers.length === 0" class="text-xs text-ink/40 italic">
                 No trainer assigned to this training yet.
@@ -794,7 +782,7 @@ const exportPdf = async () => {
                   </div>
                   <div>
                     <p class="text-xs font-semibold text-primary-dark">{{ trainer.firstName }} {{ trainer.lastName }}</p>
-                    <p class="text-[10px] text-ink/50">{{ trainer.specialty }} · {{ trainer.trainerTypeLabel }}</p>
+                    <p class="text-[11px] text-ink/50">{{ trainer.specialty }} · {{ trainer.trainerTypeLabel }}</p>
                   </div>
                 </div>
                 <button @click="removeTrainer(trainer.id)" class="text-coral text-xs font-semibold hover:underline cursor-pointer">
@@ -803,8 +791,8 @@ const exportPdf = async () => {
               </div>
             </div>
 
-            <div class="bg-white rounded-xl border border-mist shadow-xs p-5 space-y-3">
-              <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Assign a Trainer</p>
+            <div class="bg-white rounded-lg border border-mist shadow-xs p-5 space-y-3">
+              <p class="text-xs font-semibold text-primary-dark">Assign a trainer</p>
 
               <div v-if="availableTrainers.length === 0" class="text-xs text-ink/40 italic">
                 All active trainers are already assigned to this training.
@@ -815,17 +803,17 @@ const exportPdf = async () => {
                   v-for="trainer in suggestedTrainers"
                   :key="trainer.id"
                   @click="addTrainer(trainer.id)"
-                  class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                  class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   <span>+</span> {{ trainer.firstName }} {{ trainer.lastName }}
-                  <span class="text-[10px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
+                  <span class="text-[11px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
                 </button>
 
                 <button
                   v-if="hasOtherTrainers"
                   @click="isOthersSearchOpen = !isOthersSearchOpen"
                   :class="isOthersSearchOpen ? 'bg-primary-dark text-white' : 'bg-white text-primary-dark border border-mist hover:bg-cream'"
-                  class="text-xs font-bold px-2.5 py-1.5 rounded-lg transition-all cursor-pointer"
+                  class="text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   {{ isOthersSearchOpen ? '← Close' : 'Others' }}
                 </button>
@@ -836,7 +824,7 @@ const exportPdf = async () => {
                   v-model="othersSearchQuery"
                   type="text"
                   placeholder="Search a trainer by name or specialty..."
-                  class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+                  class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
                 />
                 <div v-if="filteredOtherTrainers.length === 0" class="text-xs text-ink/40 italic">
                   No trainer matches your search.
@@ -846,10 +834,10 @@ const exportPdf = async () => {
                     v-for="trainer in filteredOtherTrainers"
                     :key="trainer.id"
                     @click="addTrainer(trainer.id)"
-                    class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                    class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     <span>+</span> {{ trainer.firstName }} {{ trainer.lastName }}
-                    <span class="text-[10px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
+                    <span class="text-[11px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
                   </button>
                 </div>
               </div>
@@ -863,8 +851,8 @@ const exportPdf = async () => {
             </button>
           </div>
 
-          <div v-if="showTrainerHistory" class="bg-white rounded-xl border border-mist shadow-xs p-5 space-y-3">
-            <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Assignment History</p>
+          <div v-if="showTrainerHistory" class="bg-white rounded-lg border border-mist shadow-xs p-5 space-y-3">
+            <p class="text-xs font-semibold text-primary-dark">Assignment history</p>
 
             <div v-if="trainerHistory.length === 0" class="text-xs text-ink/40 italic">
               No trainer has been assigned or removed yet.
@@ -890,7 +878,7 @@ const exportPdf = async () => {
           <div v-if="!quiz" class="text-xs text-ink/40 italic">Loading...</div>
 
           <!-- Pas encore de quiz -->
-          <div v-else-if="quiz.statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+          <div v-else-if="quiz.statusCode === 'NOT_GENERATED'" class="bg-white rounded-lg border border-mist shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-primary-dark">One quiz per training</p>
             <p class="text-xs text-ink/60 max-w-md mx-auto">
               Based on {{ quiz.totalLessonMinutes }} minutes of lessons, the suggested number is
@@ -908,9 +896,9 @@ const exportPdf = async () => {
             <div v-else class="flex flex-wrap items-center justify-center gap-2">
               <!-- Nombre de questions (IA et création manuelle) ; la durée suit -->
               <div class="w-full flex items-center justify-center gap-2 pb-1">
-                <label for="quiz-count" class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Number of questions</label>
+                <label for="quiz-count" class="text-xs font-semibold text-ink/50">Number of questions</label>
                 <input id="quiz-count" v-model.number="chosenCount" type="number" min="1" :max="quiz.maxQuestions"
-                  class="w-20 border border-mist rounded-lg px-2 py-1.5 text-xs text-ink text-center focus:ring-2 focus:ring-primary focus:outline-none"/>
+                  class="w-20 border border-mist rounded-md px-2 py-1.5 text-xs text-ink text-center focus:ring-2 focus:ring-primary focus:outline-none"/>
                 <span class="text-[11px] text-ink/60">→ {{ chosenDuration }}-minute quiz</span>
               </div>
               <button
@@ -918,7 +906,7 @@ const exportPdf = async () => {
                 :disabled="generatingQuiz || importingQuiz"
                 class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait"
               >
-                {{ generatingQuiz ? 'Generating...' : 'Generate Quiz with AI' }}
+                {{ generatingQuiz ? 'Generating...' : 'Generate quiz with AI' }}
               </button>
               <button
                 @click="createManually"
@@ -950,20 +938,20 @@ const exportPdf = async () => {
           </div>
 
           <!-- Quiz généré, à relire -->
-          <div v-else-if="quiz.statusCode === 'GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+          <div v-else-if="quiz.statusCode === 'GENERATED'" class="bg-white rounded-lg border border-mist shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-gold-dark">Quiz generated — waiting for review</p>
             <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
-              Review &amp; Validate Quiz
+              Review &amp; validate quiz
             </RouterLink>
           </div>
 
           <!-- Quiz validé -->
-          <div v-else class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
+          <div v-else class="bg-white rounded-lg border border-mist shadow-xs p-8 text-center space-y-3">
             <p class="text-sm font-bold text-primary flex items-center justify-center gap-1.5"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Quiz validated</p>
             <p class="text-xs text-ink/60">{{ quiz.numberOfQuestions }} questions · {{ quiz.durationMinutes }} min</p>
             <RouterLink :to="`/formations/${formation.id}/quiz-validation`" class="inline-block border border-mist text-primary-dark hover:bg-cream px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors">
-              View Quiz
+              View quiz
             </RouterLink>
           </div>
         </div>

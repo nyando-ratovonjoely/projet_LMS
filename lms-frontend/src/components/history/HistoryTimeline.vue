@@ -67,8 +67,8 @@ const badgeClass = (action) => {
 </script>
 
 <template>
-  <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
-    <h2 class="text-[11px] font-bold text-primary-dark uppercase tracking-wider">
+  <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
+    <h2 class="text-xs font-semibold text-primary-dark">
       {{ statusOnly ? 'Status changes' : 'History' }}
     </h2>
 

@@ -158,62 +158,64 @@ watch(() => filteredPaths.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Learning Paths
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            Learning paths
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Ordered sequences of existing trainings for structured learning
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            Ordered sequences of trainings
           </p>
         </div>
       </div>
 
       <RouterLink
         to="/learning-paths/new"
-        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
       >
         <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Create Learning Path</span>
+        <span class="hidden sm:inline">Add learning path</span>
       </RouterLink>
       </div>
     </header>
 
     <!-- Main Body -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Total Learning Paths</p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ activePaths.length }}</p>
+            <p class="text-xs font-semibold text-ink/50">Total learning paths</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ activePaths.length }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Trainings Covered</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">{{ coveredFormationsCount }}</p>
+            <p class="text-xs font-semibold text-ink/50">Trainings covered</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ coveredFormationsCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
         </div>
       </div>
 
       <!-- Recherche + filtre de statut -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <div class="-mt-2 bg-white p-4 rounded-lg shadow-xs border border-mist flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div class="relative flex-1">
           <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -222,10 +224,10 @@ watch(() => filteredPaths.value.length, (length) => {
             v-model="searchQuery"
             type="text"
             placeholder="Search by path name..."
-            class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+            class="w-full pl-10 pr-4 py-2 border border-mist rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
-        <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
+        <select v-model="selectedStatus" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
           <option value="ALL">All (except archived)</option>
           <option v-for="s in statuses" :key="s.id" :value="s.code">{{ s.label }} Only</option>
         </select>
@@ -233,17 +235,17 @@ watch(() => filteredPaths.value.length, (length) => {
 
       <!-- Liste des parcours (accordéon) -->
       <div class="space-y-3">
-        <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-lg border border-mist">
           Loading...
         </div>
-        <div v-else-if="paths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
-          No learning path created yet. Click "Create Learning Path" to build your first one.
+        <div v-else-if="paths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-lg border border-mist">
+          No learning path created yet. Click "Add learning path" to build your first one.
         </div>
-        <div v-else-if="filteredPaths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+        <div v-else-if="filteredPaths.length === 0" class="p-12 text-center text-ink/40 text-sm bg-white rounded-lg border border-mist">
           No learning path matches your filters.
         </div>
 
-        <div v-for="path in pagedPaths" :key="path.id" class="bg-white rounded-xl border border-mist shadow-xs overflow-hidden">
+        <div v-for="path in pagedPaths" :key="path.id" class="bg-white rounded-lg border border-mist shadow-xs overflow-hidden">
           <button
             type="button"
             @click="toggleOpen(path.id)"
@@ -251,22 +253,15 @@ watch(() => filteredPaths.value.length, (length) => {
           >
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span
-                  :class="{
-                    'bg-primary/10 text-primary border-primary/30': path.statusCode === 'PUBLISHED',
-                    'bg-gold/15 text-gold-dark border-gold/30': path.statusCode === 'DRAFT',
-                    'bg-coral/10 text-coral border-coral/30': path.statusCode === 'ARCHIVED'
-                  }"
-                  class="px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider flex-shrink-0"
-                >
-                  {{ path.statusCode }}
-                </span>
                 <p class="text-sm font-bold text-primary-dark truncate" :title="path.name">{{ path.name }}</p>
+                <span class="inline-flex items-center gap-1.5 text-xs text-ink/60 flex-shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="{ 'bg-primary': path.statusCode === 'PUBLISHED', 'bg-gold': path.statusCode === 'DRAFT', 'bg-ink/30': path.statusCode === 'ARCHIVED' }"></span>{{ path.statusLabel }}
+                </span>
               </div>
               <p v-if="path.description" class="text-xs text-ink/50 mt-0.5 truncate" :title="path.description">{{ path.description }}</p>
             </div>
             <div class="flex items-center gap-3 flex-shrink-0">
-              <span class="text-[10px] font-bold text-ink/50 uppercase">
+              <span class="text-xs font-semibold text-ink/50">
                 {{ path.sectionCount }} {{ path.sectionCount === 1 ? 'section' : 'sections' }} · {{ path.trainingCount }} {{ path.trainingCount === 1 ? 'training' : 'trainings' }} · {{ path.totalDays }} {{ path.totalDays === 1 ? 'day' : 'days' }}
               </span>
               <svg :class="isOpen(path.id) ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-ink/40 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -282,19 +277,19 @@ watch(() => filteredPaths.value.length, (length) => {
 
             <template v-else>
               <div v-for="(section, si) in details[path.id].sections" :key="section.id" class="space-y-2">
-                <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
+                <p class="text-xs font-semibold text-primary-dark">
                   {{ si + 1 }}. {{ section.title }}
                 </p>
                 <ol class="space-y-2">
                   <li v-for="(trainingId, fi) in section.trainingIds" :key="trainingId" class="flex items-center gap-3 bg-cream border border-mist rounded-lg px-3 py-2">
-                    <span class="w-6 h-6 rounded-md bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                    <span class="w-6 h-6 rounded-md bg-primary text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
                       {{ si + 1 }}.{{ fi + 1 }}
                     </span>
                     <div v-if="trainingById(trainingId)" class="min-w-0 flex-1">
                       <RouterLink :to="`/formations/${trainingId}`" :title="trainingById(trainingId).title" class="text-xs font-semibold text-primary-dark hover:underline truncate text-left block">
                         {{ trainingById(trainingId).title }}
                       </RouterLink>
-                      <p class="text-[10px] text-ink/50">
+                      <p class="text-[11px] text-ink/50">
                         {{ trainingById(trainingId).categoryLabel }} · {{ trainingById(trainingId).numberOfDays }} {{ trainingById(trainingId).numberOfDays === 1 ? 'day' : 'days' }}
                         <span v-if="trainingById(trainingId).statusCode !== 'PUBLISHED'" class="text-coral font-semibold">
                           · {{ trainingById(trainingId).statusCode }}
@@ -313,23 +308,24 @@ watch(() => filteredPaths.value.length, (length) => {
               <button
                 v-if="path.statusCode === 'DRAFT'"
                 @click="publish(path)"
-                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+                class="border border-primary/40 text-primary bg-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
               >
                 Publish
               </button>
               <button
                 v-if="path.statusCode === 'ARCHIVED'"
                 @click="publish(path)"
-                class="bg-primary-dark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg hover:bg-primary transition-colors cursor-pointer"
+                class="border border-primary/40 text-primary bg-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
               >
                 Republish
               </button>
               <button
                 v-if="path.statusCode !== 'ARCHIVED'"
                 @click="archive(path)"
-                class="text-coral text-xs font-semibold hover:underline cursor-pointer"
+                title="Archive" aria-label="Archive"
+                class="p-1 text-coral/80 hover:text-coral transition-colors cursor-pointer"
               >
-                Archive this path
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
               <!-- Historique (afficher / cacher) -->
               <button

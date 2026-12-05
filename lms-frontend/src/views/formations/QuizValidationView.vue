@@ -1,12 +1,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { showToast } from '../../components/Toast.vue'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import { getTraining } from '../../services/trainingService'
 import { getQuiz, generateQuiz, updateQuiz, validateQuiz } from '../../services/quizService'
 
 const route = useRoute()
+const router = useRouter()
 const trainingId = route.params.id
 
 // ----- Données de la page -----
@@ -92,7 +94,7 @@ const generate = async () => {
   try {
     await generateQuiz(trainingId)
     await loadQuiz()
-    successMessage.value = 'Quiz generated. Review the questions, then validate the quiz.'
+    showToast('Quiz generated. Review the questions, then validate the quiz.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
@@ -120,7 +122,7 @@ const save = async () => {
   try {
     await updateQuiz(trainingId, { questions: questions.value })
     await loadQuiz()
-    successMessage.value = 'Changes saved.'
+    showToast('Changes saved.')
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
     fieldErrors.value = getFieldErrors(error)
@@ -139,8 +141,8 @@ const validate = async () => {
       await updateQuiz(trainingId, { questions: questions.value })
     }
     await validateQuiz(trainingId)
-    await loadQuiz()
-    successMessage.value = 'Quiz validated.'
+    showToast('Quiz validated.')
+    router.push(`/formations/${trainingId}?tab=quiz`)
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
     fieldErrors.value = getFieldErrors(error)
@@ -153,15 +155,19 @@ const validate = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
         <div class="space-y-0.5 min-w-0">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            AI Quiz
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            Quiz
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/60 truncate" :title="training ? training.title : ''">
             {{ training ? training.title : 'Loading...' }}
@@ -169,26 +175,23 @@ const validate = async () => {
         </div>
       </div>
 
-      <RouterLink :to="`/formations/${trainingId}`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
+      <RouterLink :to="`/formations/${trainingId}`" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Training
+        Back to training
       </RouterLink>
       </div>
     </header>
 
     <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
-      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-xl border border-mist">
+      <div v-if="loading" class="p-12 text-center text-ink/40 text-sm bg-white rounded-lg border border-mist">
         Loading...
       </div>
 
       <template v-else-if="quiz">
 
         <!-- Messages -->
-        <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
-          {{ successMessage }}
-        </div>
-        <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+        <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
           <p>{{ errorMessage }}</p>
           <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
             <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
@@ -196,31 +199,28 @@ const validate = async () => {
         </div>
 
         <!-- Résumé du quiz -->
-        <div class="bg-white rounded-xl border border-mist shadow-xs p-6 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <span :class="statusClass(statusCode)" class="px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider">
-            {{ statusCode.replace('_', ' ') }}
-          </span>
+        <div class="bg-white rounded-lg border border-mist shadow-xs p-6 flex flex-wrap items-center gap-x-8 gap-y-3">
           <div>
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Questions</p>
+            <p class="text-xs font-semibold text-ink/50">Questions</p>
             <p class="text-sm font-bold text-primary-dark">{{ shownCount }}</p>
           </div>
           <div>
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Duration</p>
+            <p class="text-xs font-semibold text-ink/50">Duration</p>
             <p class="text-sm font-bold text-primary-dark">{{ shownDuration }} min</p>
           </div>
           <div>
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Lessons</p>
+            <p class="text-xs font-semibold text-ink/50">Lessons</p>
             <p class="text-sm font-bold text-primary-dark">{{ quiz.totalLessonMinutes }} min</p>
           </div>
           <div v-if="quiz.generatedAt">
-            <p class="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Created</p>
+            <p class="text-xs font-semibold text-ink/50">Created</p>
             <p class="text-sm font-bold text-primary-dark">{{ formatDate(quiz.generatedAt) }}</p>
           </div>
         </div>
 
         <!-- Pas encore de quiz : génération -->
-        <div v-if="statusCode === 'NOT_GENERATED'" class="bg-white rounded-xl border border-mist shadow-xs p-8 text-center space-y-3">
-          <p class="text-sm font-bold text-primary-dark">One AI-generated quiz per training</p>
+        <div v-if="statusCode === 'NOT_GENERATED'" class="bg-white rounded-lg border border-mist shadow-xs p-8 text-center space-y-3">
+          <p class="text-sm font-bold text-primary-dark">One quiz per training</p>
           <p class="text-xs text-ink/60 max-w-md mx-auto">
             Based on {{ quiz.totalLessonMinutes }} minutes of lessons (2 questions per hour, at least 5),
             the AI will propose {{ quiz.numberOfQuestions }} multiple-choice questions for a {{ quiz.durationMinutes }}-minute quiz.
@@ -235,7 +235,7 @@ const validate = async () => {
             :disabled="working"
             class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait"
           >
-            {{ working ? 'Generating... (this can take a few seconds)' : 'Generate Quiz with AI' }}
+            {{ working ? 'Generating... (this can take a few seconds)' : 'Generate quiz with AI' }}
           </button>
         </div>
 
@@ -245,14 +245,14 @@ const validate = async () => {
         </div>
 
         <!-- Questions -->
-        <div v-for="(question, qi) in questions" :key="qi" class="bg-white rounded-xl border border-mist shadow-xs p-6 space-y-3">
+        <div v-for="(question, qi) in questions" :key="qi" class="bg-white rounded-lg border border-mist shadow-xs p-6 space-y-3">
           <div class="flex items-start gap-3">
             <span class="w-7 h-7 rounded-lg bg-primary-dark text-white text-xs font-bold flex items-center justify-center flex-shrink-0">{{ qi + 1 }}</span>
             <textarea
               v-model="question.statement"
               :disabled="!isEditable"
               rows="2"
-              class="flex-1 border border-mist rounded-lg p-2.5 text-xs font-semibold text-primary-dark focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:bg-cream/40"
+              class="flex-1 border border-mist rounded-md p-2.5 text-xs font-semibold text-primary-dark focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:bg-cream/40"
             ></textarea>
             <!-- Supprimer la question (quiz modifiable ; pas la dernière) -->
             <button
@@ -282,14 +282,14 @@ const validate = async () => {
                 :disabled="!isEditable"
                 class="accent-primary cursor-pointer"
               />
-              <span class="text-[10px] font-bold text-ink/50 w-4">{{ letters[ai] }}</span>
+              <span class="text-[11px] font-bold text-ink/50 w-4">{{ letters[ai] }}</span>
               <input
                 v-model="question.answers[ai]"
                 :disabled="!isEditable"
                 type="text"
                 class="flex-1 bg-transparent text-xs text-ink focus:outline-none disabled:text-ink/80"
               />
-              <span v-if="question.correctIndex === ai" class="text-[10px] font-bold text-primary uppercase">Correct</span>
+              <span v-if="question.correctIndex === ai" class="text-xs font-semibold text-primary">Correct</span>
             </label>
           </div>
         </div>
@@ -321,7 +321,7 @@ const validate = async () => {
             :disabled="working"
             class="bg-primary hover:bg-primary-dark text-white px-6 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
           >
-            Validate Quiz
+            Validate quiz
           </button>
         </div>
 

@@ -200,64 +200,66 @@ watch(() => filteredCompanies.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Partner Companies
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            Companies
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Manage external companies affiliated with your training providers
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            Companies of the external trainers
           </p>
         </div>
       </div>
 
       <RouterLink
         to="/companies/new"
-        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+        class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
       >
         <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Add Company</span>
+        <span class="hidden sm:inline">Add company</span>
       </RouterLink>
       </div>
     </header>
 
     <!-- Main Body -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">
+            <p class="text-xs font-semibold text-ink/50">
               {{ selectedStatus === 'ALL' ? 'Total Companies (All)' : 'Total Companies (Active)' }}
             </p>
-            <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ topTotalCount }}</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ topTotalCount }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary-dark/10 text-primary-dark flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/></svg></div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs flex items-center justify-between">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Countries Represented</p>
-            <p class="text-2xl font-extrabold text-primary mt-1">{{ representedCountries.length }}</p>
+            <p class="text-xs font-semibold text-ink/50">Countries</p>
+            <p class="text-2xl font-semibold text-ink mt-1">{{ representedCountries.length }}</p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         </div>
       </div>
 
       <!-- Filter & Search Toolbar -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="-mt-2 bg-white p-4 rounded-lg shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-1">
 
           <div class="relative flex-1">
@@ -268,20 +270,20 @@ watch(() => filteredCompanies.value.length, (length) => {
               v-model="searchQuery"
               type="text"
               placeholder="Search by company name or email..."
-              class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-ink/40"
+              class="w-full pl-10 pr-4 py-2 border border-mist rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors placeholder:text-ink/40"
             />
           </div>
 
           <!-- Dynamic country filter: generated from data, never hardcoded -->
-          <select v-model="selectedCountry" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="ALL">All Countries</option>
+          <select v-model="selectedCountry" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="ALL">All countries</option>
               <option v-for="country in countryOptions" :key="country" :value="country">{{ country }}</option>
           </select>
 
-          <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active Only</option>
-            <option value="INACTIVE">Inactive Only</option>
+          <select v-model="selectedStatus" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
+            <option value="ALL">All statuses</option>
+            <option value="ACTIVE">Active only</option>
+            <option value="INACTIVE">Inactive only</option>
           </select>
 
           <button
@@ -295,14 +297,14 @@ watch(() => filteredCompanies.value.length, (length) => {
       </div>
 
       <!-- Data Table -->
-      <div class="bg-white rounded-xl shadow-xs border border-mist overflow-hidden">
+      <div class="bg-white rounded-lg shadow-xs border border-mist overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[750px]">
             <thead class="bg-cream border-b border-mist text-xs font-bold text-primary-dark uppercase tracking-wider">
               <tr>
                 <th class="py-4 px-6">Company</th>
                 <th class="py-4 px-6">Country</th>
-                <th class="py-4 px-6">Contact Email</th>
+                <th class="py-4 px-6">Contact email</th>
                 <th class="py-4 px-6">Phone</th>
                 <th class="py-4 px-6 text-right">Actions</th>
               </tr>
@@ -368,10 +370,10 @@ watch(() => filteredCompanies.value.length, (length) => {
       <div v-if="historyCompany"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
            @click.self="closeHistory">
-        <div class="bg-cream rounded-xl w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+        <div class="bg-cream rounded-lg w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
             <h2 class="text-sm font-bold text-primary-dark">History — {{ historyCompany.name }}</h2>
-            <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+            <button @click="closeHistory" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
           <div class="p-4 space-y-4">
             <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->
@@ -390,12 +392,12 @@ watch(() => filteredCompanies.value.length, (length) => {
       <div v-if="deactivationCompany && deactivationImpact"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
            @click.self="closeDeactivation">
-        <div class="bg-cream rounded-xl w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+        <div class="bg-cream rounded-lg w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
             <h2 class="text-sm font-bold truncate" :class="deactivationImpact.blocked ? 'text-coral' : 'text-primary-dark'">
               {{ deactivationImpact.blocked ? 'This company cannot be deactivated' : 'Deactivate this company?' }}
             </h2>
-            <button @click="closeDeactivation" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+            <button @click="closeDeactivation" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
 
           <div class="p-6 space-y-3">

@@ -112,19 +112,23 @@ const linkOf = (row) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
-        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none">
+        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink/70 hover:bg-cream focus:outline-none">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Activity Log
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            Activity log
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            What the Learning team did, and when: every change, from the most recent
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            Every change, most recent first
           </p>
         </div>
       </div>
@@ -132,15 +136,15 @@ const linkOf = (row) => {
     </header>
 
     <!-- Main Body -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
-      <!-- Filter & Search Toolbar (chaque changement recharge la page 1) -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col gap-3">
+      <!-- Ligne 1 : recherche, nombre d'actions, Reset. Ligne 2 : période, auteur, élément, action (sur toute la largeur) -->
+      <div class="bg-white p-4 rounded-lg shadow-xs border border-mist flex flex-col gap-3">
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
           <div class="relative flex-1">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
@@ -152,44 +156,44 @@ const linkOf = (row) => {
               @change="applyFilters"
               type="text"
               placeholder="Search by element name..."
-              class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-ink/40"
+              class="w-full pl-10 pr-4 py-2 border border-mist rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors placeholder:text-ink/40"
             />
           </div>
-
-          <!-- Admins : venant de la base (inactifs compris), plus "System" -->
-          <select v-model="filters.admin" @change="applyFilters" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="">All Authors</option>
-            <option v-for="admin in admins" :key="admin.id" :value="String(admin.id)">{{ admin.firstName }} {{ admin.lastName }}</option>
-            <option value="SYSTEM">System (automatic)</option>
-          </select>
-
-          <select v-model="filters.entityType" @change="applyFilters" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="">All Elements</option>
-            <option v-for="type in entityTypes" :key="type.code" :value="type.code">{{ type.label }}</option>
-          </select>
-
-          <select v-model="filters.action" @change="applyFilters" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="">All Actions</option>
-            <option v-for="kind in actionKinds" :key="kind.code" :value="kind.code">{{ kind.label }}</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <label class="text-[11px] font-bold uppercase tracking-wider text-ink/50">From</label>
-          <input v-model="filters.from" @change="applyFilters" type="date"
-            class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"/>
-          <label class="text-[11px] font-bold uppercase tracking-wider text-ink/50">To</label>
-          <input v-model="filters.to" @change="applyFilters" type="date"
-            class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"/>
-          <span class="text-[11px] text-ink/50 sm:ml-auto">{{ total }} {{ total === 1 ? 'action' : 'actions' }}</span>
+          <span class="text-[11px] text-ink/50 whitespace-nowrap">{{ total }} {{ total === 1 ? 'action' : 'actions' }}</span>
           <button @click="resetFilters" class="text-xs font-semibold text-coral hover:underline px-2 py-1 cursor-pointer">
             Reset
           </button>
         </div>
+
+        <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center">
+          <label class="text-xs font-semibold text-ink/50">From</label>
+          <input v-model="filters.from" @change="applyFilters" type="date"
+            class="sm:flex-1 min-w-[8rem] border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"/>
+          <label class="text-xs font-semibold text-ink/50">To</label>
+          <input v-model="filters.to" @change="applyFilters" type="date"
+            class="sm:flex-1 min-w-[8rem] border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"/>
+
+          <!-- Admins : venant de la base (inactifs compris), plus "System" -->
+          <select v-model="filters.admin" @change="applyFilters" class="sm:flex-1 min-w-[8rem] border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="">All authors</option>
+            <option v-for="admin in admins" :key="admin.id" :value="String(admin.id)">{{ admin.firstName }} {{ admin.lastName }}</option>
+            <option value="SYSTEM">System (automatic)</option>
+          </select>
+
+          <select v-model="filters.entityType" @change="applyFilters" class="sm:flex-1 min-w-[8rem] border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="">All elements</option>
+            <option v-for="type in entityTypes" :key="type.code" :value="type.code">{{ type.label }}</option>
+          </select>
+
+          <select v-model="filters.action" @change="applyFilters" class="sm:flex-1 min-w-[8rem] border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="">All actions</option>
+            <option v-for="kind in actionKinds" :key="kind.code" :value="kind.code">{{ kind.label }}</option>
+          </select>
+        </div>
       </div>
 
       <!-- Data Table -->
-      <div class="bg-white rounded-xl shadow-xs border border-mist overflow-hidden">
+      <div class="bg-white rounded-lg shadow-xs border border-mist overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[800px]">
             <thead class="bg-cream border-b border-mist text-xs font-bold text-primary-dark uppercase tracking-wider">
@@ -214,7 +218,7 @@ const linkOf = (row) => {
 
                 <!-- Élément : type + nom (lien vers sa page quand elle existe) -->
                 <td class="py-3 px-6 text-xs">
-                  <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold uppercase mr-2">
+                  <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded-md text-[11px] font-semibold mr-2">
                     {{ entityTypeLabel(row.entityType) }}
                   </span>
                   <RouterLink v-if="linkOf(row)" :to="linkOf(row)" class="font-semibold text-primary hover:underline">

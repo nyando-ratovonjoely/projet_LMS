@@ -51,8 +51,8 @@ const badgeClass = (code) => {
 </script>
 
 <template>
-  <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
-    <h2 class="text-[11px] font-bold text-primary-dark uppercase tracking-wider">Change History</h2>
+  <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
+    <h2 class="text-xs font-semibold text-primary-dark">Change history</h2>
 
     <p v-if="loading" class="text-xs text-ink/40">Loading...</p>
     <p v-else-if="errorMessage" class="text-xs text-coral">{{ errorMessage }}</p>
@@ -60,7 +60,7 @@ const badgeClass = (code) => {
 
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs min-w-[600px]">
-        <thead class="text-[10px] font-bold text-ink/50 uppercase border-b border-mist">
+        <thead class="text-[11px] font-bold text-ink/50 uppercase border-b border-mist">
           <tr>
             <th class="py-2 pr-3">Date</th>
             <th class="py-2 pr-3">Action</th>
