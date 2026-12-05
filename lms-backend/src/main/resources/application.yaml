@@ -6,7 +6,17 @@ spring:
     username: postgres
     password: ${DB_PASSWORD}
   config:
-    import: optional:file:./config/secrets.yaml
+    # Fichiers locaux, hors Git : secrets (Salesforce, admin initial) et SMTP (envoi des emails)
+    import:
+      - optional:file:./config/secrets.yaml
+      - optional:file:./config/mail.yaml
+  # Envoi des emails : serveur SMTP dans config/mail.yaml (hors Git) ; ici seulement les délais
+  # (5 secondes au plus : un serveur lent ne doit pas bloquer la requête trop longtemps)
+  mail:
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   jpa:
     hibernate:
       ddl-auto: validate
@@ -87,6 +97,11 @@ lms:
     # Désactivation d'un formateur (seul, ou avec son entreprise) refusée s'il anime
     # une session aujourd'hui ou dans les N jours suivants
     deactivation-notice-days: 2
+  # Invitations de calendrier envoyées aux formateurs (SessionInvitationService)
+  # false par défaut : activé dans config/mail.yaml, avec l'adresse d'envoi
+  mail:
+    enabled: false
+    from: ""
   # Entreprise des formateurs internes (affichée dans l'export Excel)
   company-name: Spoon Consulting
   salesforce:

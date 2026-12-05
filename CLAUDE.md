@@ -136,6 +136,13 @@ Modules indépendants (chacun dans son package, derrière une interface quand c'
 - Rôle `ADMIN` rempli automatiquement, utilisé par **aucune** règle. Page `AdminListView` (`/administrators`).
 - Tests manuels en **fenêtre de navigation privée** ; toujours `localhost` (jamais `127.0.0.1`).
 
+### Invitations de calendrier (docs étape 9, section 9.11)
+- `SessionInvitationService` (une seule classe : .ics + email, `spring-boot-starter-mail`), appelée par `TrainingSessionController`
+  **après** le service (aucune règle dans le contrôleur) : création → `invite` ; modification → `currentTrainerIds` puis `inviteAdded` ;
+  annulation → `cancel` ; replanification → `invite`. Rien d'autre n'envoie d'email.
+- `lms.mail.enabled` (false par défaut) ; SMTP dans `config/mail.yaml` (**hors Git**, modèle `mail.example.yaml`) ; `ObjectProvider<JavaMailSender>`
+  pour démarrer sans SMTP ; toute erreur d'envoi est capturée (`log.error`), jamais bloquante.
+
 ### Exports (docs étape 15)
 - `POST /api/trainers/export` et `POST /api/sessions/export` (Excel) : le corps contient les **ids des lignes
   affichées** (filtres appliqués), le fichier respecte leur ordre ; `GET /api/trainings/{id}/export/pdf` (fiche PDF).

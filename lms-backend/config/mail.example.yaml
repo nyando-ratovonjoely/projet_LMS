@@ -1,0 +1,20 @@
+# Modèle de config/mail.yaml (le vrai fichier est hors Git : il contient un mot de passe).
+# Copier ce fichier en config/mail.yaml, puis remplir l'adresse et le mot de passe d'application.
+#
+# Gmail : le mot de passe n'est PAS celui du compte, mais un « mot de passe d'application »
+#   1. Compte Google → Sécurité → activer la validation en deux étapes ;
+#   2. Compte Google → Sécurité → « Mots de passe des applications » → créer (ex : "Spoon LMS") ;
+#   3. copier les 16 caractères (sans espaces) dans password ci-dessous.
+spring:
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: your.address@gmail.com
+    password: ""
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+lms:
+  mail:
+    enabled: true                    # false : aucun email n'est envoyé
+    from: your.address@gmail.com     # adresse d'envoi (la même que username pour Gmail)
