@@ -266,3 +266,70 @@ ORDER BY h.changed_at;
 **Pourquoi un `LEFT JOIN` pour le pays et la salle ?** Une session virtuelle n'en a pas ; avec un `JOIN` simple, elle n'apparaîtrait pas dans la liste.
 
 **Pourquoi la formation d'une session ne peut-elle pas changer ?** Une session est la réalisation d'une formation précise ; pour une autre formation, on crée une autre session.
+
+---
+
+## 9.11 Invitations de calendrier par email
+
+Les formateurs reçoivent une **invitation de calendrier** (.ics) : Gmail et Outlook affichent les boutons Accepter / Refuser,
+et l'événement s'ajoute à leur agenda. Une annulation le retire.
+
+### Les 4 cas (et seulement eux)
+
+| Événement | Destinataires | Type |
+|---|---|---|
+| Création d'une session | ses formateurs | invitation (`METHOD:REQUEST`) |
+| Modification : formateur **ajouté** | seulement le nouveau formateur | invitation |
+| Annulation | tous ses formateurs | annulation (`METHOD:CANCEL`), avec le motif dans l'email |
+| Replanification | tous ses formateurs | invitation |
+
+### Comment c'est fait
+- **Une seule classe** : `SessionInvitationService` (construit le .ics et envoie l'email ; `spring-boot-starter-mail`).
+- **Appelée par le contrôleur**, après le service : `TrainingSessionController` ne contient **que des appels**
+  (création → `invite` ; modification → `currentTrainerIds` avant, `inviteAdded` après ; annulation → `cancel` ; replanification → `invite`).
+  Quand le service rend la main, sa transaction est **déjà validée** : c'est l'équivalent d'un envoi « après commit ». Si l'enregistrement
+  échoue, le service lance une exception et **aucun email ne part**. `TrainingSessionService` ne change pas (ses tests non plus).
+- **Les formateurs ajoutés** sont calculés dans le service (`addedTrainerIds` : ceux d'après qui n'étaient pas là avant).
+- **Un email ne bloque jamais une opération** : chaque méthode capture toute erreur et l'écrit dans le journal (`log.error`) ;
+  une erreur sur un formateur n'empêche pas d'envoyer aux autres. Délai SMTP de 5 secondes au plus (`application.yaml`).
+- **Interrupteur** : `lms.mail.enabled` (`false` par défaut). Sans serveur SMTP configuré, Spring ne crée pas `JavaMailSender` :
+  le service le demande avec `ObjectProvider`, l'application démarre donc quand même (et n'envoie rien).
+
+### Le fichier .ics (RFC 5545)
+- `UID:session-{id}@spoon-lms` : le même pour tous les envois d'une session (une annulation retire le bon événement) ;
+- `DTSTAMP` (UTC) et `SEQUENCE` = l'heure de l'envoi en secondes (elle augmente à chaque envoi, sans rien enregistrer) ;
+- journée entière : `DTSTART;VALUE=DATE` = début, `DTEND;VALUE=DATE` = **fin + 1 jour** (la fin est exclue dans ce format) ;
+- `SUMMARY` « Training – {titre} », `LOCATION` (salle et pays, ou lien de réunion), `ORGANIZER` (adresse d'envoi), `ATTENDEE` (le formateur, RSVP) ;
+- annulation : `METHOD:CANCEL` et `STATUS:CANCELLED` ;
+- fins de ligne CRLF, lignes repliées à 75 octets, caractères spéciaux échappés (`,` `;` `\`).
+
+L'email : un court texte en anglais (qui se termine par « This is an automatic message from Spoon LMS. Please do not reply. »),
+une partie `text/calendar; method=REQUEST` (ou `CANCEL`) et la pièce jointe `invite.ics`.
+
+**Au nom de l'application** : l'expéditeur est **« Spoon LMS <adresse de lms.mail.from> »**, et l'organisateur du .ics aussi
+(`ORGANIZER;CN="Spoon LMS":mailto:…`). Le nom vient de `lms.mail.from-name` (`application.yaml`, « Spoon LMS » par défaut).
+
+### Configuration (Gmail)
+Le serveur SMTP est dans `lms-backend/config/mail.yaml`, **hors Git** (`.gitignore`), importé comme `secrets.yaml`.
+Modèle sans mot de passe : `config/mail.example.yaml`.
+1. Compte Google → Sécurité → activer la **validation en deux étapes** ;
+2. Compte Google → Sécurité → **Mots de passe des applications** → en créer un (ex : « Spoon LMS ») ;
+3. copier `mail.example.yaml` en `mail.yaml`, et remplir `username`, `password` (les 16 caractères, sans espaces) et `lms.mail.from` ;
+4. redémarrer le backend (depuis `lms-backend`).
+
+**Avec Gmail, l'adresse reste celle du compte** (Gmail l'impose) : seul le nom affiché devient « Spoon LMS ».
+**Au déploiement**, une vraie adresse `noreply@spoonconsulting.com` demandera le **serveur d'emails de l'entreprise** :
+il suffira de changer `host`, `port`, `username`, `password` et `lms.mail.from` dans `config/mail.yaml`, **sans changer le code**.
+
+### Limites et évolutions possibles
+- **Aucun email** pour : un changement de dates, de mode, de salle ou de lien ; le retrait d'un formateur ; les passages automatiques
+  (IN_PROGRESS, COMPLETED) ; la cascade de désactivation (formateur, entreprise) ; la synchronisation Salesforce.
+  Évolutions : invitation mise à jour quand le lieu ou les dates changent, annulation pour un formateur retiré.
+- Les réponses Accepter / Refuser arrivent dans la boîte de l'adresse d'envoi : le LMS ne les lit pas.
+- L'envoi se fait pendant la requête (une à deux secondes de plus) ; évolution : un envoi en arrière-plan.
+
+### Tests
+`SessionInvitationFromNameTest` (2 tests : l'organisateur « Spoon LMS » dans le .ics ; l'expéditeur « Spoon LMS <adresse> » et la phrase de fin)
+et `SessionInvitationServiceTest` (11 tests, `JavaMailSender` simulé) : le .ics (UID, fin + 1 jour, session d'un jour, REQUEST / CANCEL,
+échappement, CRLF), les formateurs ajoutés (aucun, un, retrait seulement), les destinataires (création, ajout, aucun ajout, annulation),
+l'interrupteur à `false`, une erreur d'envoi sans effet sur l'opération, l'absence de serveur SMTP. Aucun test existant n'a changé.

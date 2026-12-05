@@ -179,6 +179,15 @@
 20. Une session **annulée** ou **terminée** ne change jamais de statut automatiquement.
 21. Ces changements sont faits par le **système** (chaque nuit et au démarrage), et tracés dans l'historique des statuts.
 
+### Invitations de calendrier (email)
+22. Les formateurs reçoivent une **invitation de calendrier** (.ics) par email dans **4 cas seulement** : création d'une session
+    (ses formateurs), formateur **ajouté** à une session (seulement lui), **annulation** (tous ses formateurs, avec le motif),
+    **replanification** (tous ses formateurs).
+23. Un email n'est envoyé qu'**après** l'enregistrement, et ne bloque **jamais** une opération : en cas d'échec, la session est
+    enregistrée et l'erreur est seulement écrite dans le journal. L'envoi est désactivé par défaut (`lms.mail.enabled`).
+24. Aucun email pour : un changement de dates ou de lieu, le retrait d'un formateur, les passages automatiques, la cascade de
+    désactivation et la synchronisation Salesforce (évolutions possibles).
+
 ---
 
 ## Import des PDF

@@ -36,3 +36,4 @@ backup_*.sql
 
 uploads/
 config/secrets.yaml
+config/mail.yaml
