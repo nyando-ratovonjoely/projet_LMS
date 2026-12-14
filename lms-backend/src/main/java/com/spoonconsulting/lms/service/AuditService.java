@@ -8,7 +8,6 @@ import com.spoonconsulting.lms.entity.view.ReferenceDataView;
 import com.spoonconsulting.lms.repository.AdminActionHistoryRepository;
 import com.spoonconsulting.lms.repository.AdminActionHistoryViewRepository;
 import com.spoonconsulting.lms.repository.ReferenceDataViewRepository;
-import com.spoonconsulting.lms.security.CurrentAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +24,6 @@ public class AuditService {
     private final AdminActionHistoryRepository historyRepository;
     private final AdminActionHistoryViewRepository historyViewRepository;
     private final ReferenceDataViewRepository referenceDataViewRepository;
-    private final CurrentAdminService currentAdminService;
 
     // Création : on enregistre toutes les valeurs de départ
     @Transactional
@@ -86,8 +84,8 @@ public class AuditService {
                 .findByRefTypeAndCode("actionTypes", actionCode)
                 .orElseThrow(() -> new IllegalStateException("Type d'action inconnu : " + actionCode));
 
-        // L'admin connecté (null si l'action ne vient pas d'un admin, ex : tâche au démarrage)
-        Long adminId = currentAdminService.getCurrentAdminId();
+        // Version sans connexion : personne n'est connecté, l'auteur reste vide (affiché « — »)
+        Long adminId = null;
 
         return new AdminActionHistory(adminId, actionType.getRefId(), entity.name(), entityId);
     }

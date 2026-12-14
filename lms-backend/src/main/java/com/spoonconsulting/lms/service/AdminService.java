@@ -9,7 +9,6 @@ import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.exception.ResourceNotFoundException;
 import com.spoonconsulting.lms.repository.AdminListViewRepository;
 import com.spoonconsulting.lms.repository.AdminRepository;
-import com.spoonconsulting.lms.security.CurrentAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +32,6 @@ public class AdminService {
     private final StatusHistoryService statusHistoryService;
     private final AuditService auditService;
     private final ReferenceDataService referenceDataService;
-    private final CurrentAdminService currentAdminService;
 
     // Prénom et nom déduits d'un email
     record AdminName(String firstName, String lastName) {
@@ -75,7 +73,7 @@ public class AdminService {
         admin.setFirstName(firstName);
         admin.setLastName(lastName);
         admin.setRoleId(referenceDataService.getId("adminRoles", "ADMIN"));
-        admin.setPassword(null); // connexion par Salesforce : aucun mot de passe stocké
+        admin.setPassword(null); // pas de connexion : aucun mot de passe stocké
         Admin saved = adminRepository.save(admin);
 
         // Historique : les valeurs de départ (le rôle n'y figure pas : il n'est affiché nulle part)
@@ -96,7 +94,6 @@ public class AdminService {
         if (!statusHistoryService.isAdminActive(id)) {
             throw new BusinessException("This administrator is already inactive");
         }
-        checkNotCurrentAdmin(id);
         checkAnotherActiveAdminRemains();
 
         statusHistoryService.changeAdminStatus(id, "INACTIVE");
@@ -161,13 +158,6 @@ public class AdminService {
     private void checkEmailIsFree(String email) {
         if (adminRepository.existsByEmailIgnoreCase(email)) {
             throw new BusinessException("email", "This email is already used by another administrator");
-        }
-    }
-
-    // Règle : un admin ne peut pas se désactiver lui-même
-    private void checkNotCurrentAdmin(Long id) {
-        if (id.equals(currentAdminService.getCurrentAdminId())) {
-            throw new BusinessException("You cannot deactivate your own account");
         }
     }
 

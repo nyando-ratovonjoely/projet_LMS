@@ -7,7 +7,7 @@ import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage } from '../../services/api'
-import { getTrainers, activateTrainer, deactivateTrainer, exportTrainers, syncTrainersWithSalesforce } from '../../services/trainerService'
+import { getTrainers, activateTrainer, deactivateTrainer, exportTrainers } from '../../services/trainerService'
 import { getCountries, getReferences } from '../../services/referenceService'
 import { getCompanies } from '../../services/companyService'
 
@@ -115,7 +115,6 @@ const historyLabels = {
   countryId: 'Country',
   companyId: 'Company',
   specialty: 'Specialty',
-  salesforceEmployeeId: 'Salesforce ID',
   active: 'Status'
 }
 
@@ -171,24 +170,6 @@ const exportToExcel = async () => {
     exporting.value = false
   }
 }
-// ----- Synchronisation des formateurs internes avec Salesforce -----
-const syncing = ref(false)
-const syncResult = ref(null)   // résumé affiché dans une fenêtre (null = fermée)
-
-// Même méthode que la tâche de nuit ; Salesforce indisponible → message dans le bandeau rouge, rien n'est modifié
-const syncWithSalesforce = async () => {
-  errorMessage.value = ''
-  syncing.value = true
-  try {
-    syncResult.value = await syncTrainersWithSalesforce()
-    trainers.value = await getTrainers()   // on recharge la liste (mises à jour, désactivations)
-  } catch (error) {
-    errorMessage.value = getErrorMessage(error)
-  } finally {
-    syncing.value = false
-  }
-}
-
 // ----- Pagination (dans le navigateur : on découpe la liste filtrée) -----
 const PAGE_SIZE = 10
 const currentPage = ref(1)
@@ -235,18 +216,6 @@ watch(() => filteredTrainers.value.length, (length) => {
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- Synchronisation des formateurs internes avec Salesforce (bouton secondaire) -->
-        <button
-          type="button"
-          @click="syncWithSalesforce"
-          :disabled="syncing"
-          title="Update internal trainers from Salesforce (deactivates those who left)"
-          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span class="hidden sm:inline">{{ syncing ? 'Syncing...' : 'Sync with Salesforce' }}</span>
-        </button>
-
         <!-- Export Excel des formateurs affichés (bouton secondaire) -->
         <button
           type="button"
@@ -449,47 +418,6 @@ watch(() => filteredTrainers.value.length, (length) => {
 
       <!-- Pagination de la liste filtrée -->
       <Pagination v-model:page="currentPage" :page-size="PAGE_SIZE" :total="filteredTrainers.length" />
-
-      <!-- Résumé de la synchronisation avec Salesforce -->
-      <div v-if="syncResult"
-           class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
-           @click.self="syncResult = null">
-        <div class="bg-cream rounded-lg w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
-            <h2 class="text-sm font-bold text-primary-dark">Salesforce sync</h2>
-            <button @click="syncResult = null" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-          </div>
-          <div class="p-6 space-y-4">
-            <!-- Les nombres -->
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-primary-dark">{{ syncResult.checked }}</span> checked</div>
-              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-primary">{{ syncResult.updated }}</span> updated</div>
-              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-coral">{{ syncResult.deactivated }}</span> deactivated</div>
-              <div class="bg-white border border-mist rounded-lg px-3 py-2"><span class="font-bold text-ink/70">{{ syncResult.unchanged }}</span> unchanged</div>
-              <div class="bg-white border border-mist rounded-lg px-3 py-2 col-span-2"><span class="font-bold text-ink/50">{{ syncResult.skippedInactive }}</span> skipped (inactive, never reactivated automatically)</div>
-            </div>
-
-            <!-- À traiter : bloqués par une session proche, ou en erreur -->
-            <div v-if="syncResult.toHandle.length">
-              <p class="text-xs font-semibold text-coral mb-1">To handle ({{ syncResult.toHandle.length }})</p>
-              <ul class="bg-white border border-mist rounded-lg divide-y divide-mist">
-                <li v-for="item in syncResult.toHandle" :key="item.trainerId" class="px-3 py-2 text-xs">
-                  <RouterLink :to="`/trainers/${item.trainerId}`" class="font-semibold text-primary-dark hover:underline">{{ item.name }}</RouterLink>
-                  <p class="text-ink/60">{{ item.reason }}</p>
-                </li>
-              </ul>
-            </div>
-            <p v-else class="text-xs text-ink/60">Nothing to handle.</p>
-
-            <div class="flex justify-end">
-              <button @click="syncResult = null"
-                class="px-4 py-2 rounded-lg text-xs font-semibold border border-mist bg-white text-ink/70 hover:bg-cream transition-colors cursor-pointer">
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <!-- Fenêtre de l'historique -->
       <div v-if="historyTrainer"

@@ -6,7 +6,6 @@ import com.spoonconsulting.lms.entity.enums.AuditedEntity;
 import com.spoonconsulting.lms.exception.BusinessException;
 import com.spoonconsulting.lms.repository.AdminListViewRepository;
 import com.spoonconsulting.lms.repository.AdminRepository;
-import com.spoonconsulting.lms.security.CurrentAdminService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,7 +37,6 @@ class AdminServiceTest {
     @Mock private StatusHistoryService statusHistoryService;
     @Mock private AuditService auditService;
     @Mock private ReferenceDataService referenceDataService;
-    @Mock private CurrentAdminService currentAdminService;
 
     @InjectMocks private AdminService adminService;
 
@@ -120,23 +118,10 @@ class AdminServiceTest {
         when(statusHistoryService.isAdminActive(5L)).thenReturn(active);
     }
 
-    // Règle : un admin ne peut pas se désactiver lui-même
-    @Test
-    void deactivate_ownAccount_isRefused() {
-        givenAdmin(true);
-        when(currentAdminService.getCurrentAdminId()).thenReturn(5L);
-
-        BusinessException error = assertThrows(BusinessException.class, () -> adminService.deactivate(5L));
-
-        assertEquals("You cannot deactivate your own account", error.getMessage());
-        verify(statusHistoryService, never()).changeAdminStatus(anyLong(), anyString());
-    }
-
     // Règle : il reste toujours au moins un admin actif
     @Test
     void deactivate_lastActiveAdmin_isRefused() {
         givenAdmin(true);
-        when(currentAdminService.getCurrentAdminId()).thenReturn(1L);
         when(adminListViewRepository.countByStatusCode("ACTIVE")).thenReturn(1L);
 
         BusinessException error = assertThrows(BusinessException.class, () -> adminService.deactivate(5L));
@@ -160,7 +145,6 @@ class AdminServiceTest {
     @Test
     void deactivate_anotherAdmin_addsInactiveLine() {
         givenAdmin(true);
-        when(currentAdminService.getCurrentAdminId()).thenReturn(1L);
         when(adminListViewRepository.countByStatusCode("ACTIVE")).thenReturn(2L);
 
         adminService.deactivate(5L);

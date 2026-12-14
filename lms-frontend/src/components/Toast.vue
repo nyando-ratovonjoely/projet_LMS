@@ -4,7 +4,7 @@ import { ref } from 'vue'
 // Message de confirmation vert, en haut à droite sous l'en-tête (visible sans remonter la page),
 // qui disparaît seul (un seul message à la fois).
 // Placé une fois dans MainLayout ; les pages appellent showToast('Training saved.').
-// Le message est gardé dans un simple ref (comme l'admin connecté dans authService) :
+// Le message est gardé dans un simple ref :
 // il reste visible même si la page change juste après (ex : retour à la liste après un enregistrement).
 const message = ref('')
 let timer = null

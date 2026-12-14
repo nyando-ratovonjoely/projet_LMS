@@ -1,12 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainLayout from '../../layouts/MainLayout.vue'
 import { showToast } from '../../components/Toast.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
 import {
-  getTrainer, createExternalTrainer, updateExternalTrainer,
-  getInternalCandidates, createInternalTrainer, updateInternalTrainer
+  getTrainer, createExternalTrainer, updateExternalTrainer, updateInternalTrainer
 } from '../../services/trainerService'
 import { getCompanies } from '../../services/companyService'
 import { getCountries, getReferences } from '../../services/referenceService'
@@ -18,7 +17,6 @@ const router = useRouter()
 const isEditMode = computed(() => !!route.params.id)
 
 // ----- Données de la page -----
-const trainerType = ref('EXTERNAL')   // type choisi à l'étape 1 (création seulement)
 const countries = ref([])
 const companies = ref([])
 const currentCompanyId = ref(null)    // entreprise actuelle du formateur (modification)
@@ -37,52 +35,9 @@ const errorMessage = ref('')
 const fieldErrors = ref({})
 const saving = ref(false)
 
-// ----- Formateur interne (employés lus dans Salesforce) -----
-const candidates = ref([])              // employés Salesforce pas encore formateurs
-const candidatesLoading = ref(false)
-const candidatesLoaded = ref(false)
-const candidatesError = ref('')
-const employeeSearch = ref('')
-const selectedEmployee = ref(null)      // employé choisi dans la liste (création)
-
+// ----- Formateur interne déjà enregistré (modification) : seule la spécialité change -----
 const isInternalTrainer = ref(false)    // modification : le formateur est-il interne ?
 const internalTrainer = ref(null)       // modification : le formateur interne tel que reçu de l'API
-
-// Charge les employés depuis Salesforce (une seule fois, quand on ouvre l'onglet Internal)
-const loadCandidates = async () => {
-  candidatesLoading.value = true
-  candidatesError.value = ''
-  try {
-    candidates.value = await getInternalCandidates()
-    candidatesLoaded.value = true
-  } catch (error) {
-    candidatesError.value = getErrorMessage(error)   // ex : Salesforce indisponible
-  } finally {
-    candidatesLoading.value = false
-  }
-}
-
-watch(trainerType, (type) => {
-  if (type === 'INTERNAL' && !candidatesLoaded.value && !candidatesLoading.value) loadCandidates()
-})
-
-// Employés affichés après la recherche (nom, email, service, poste)
-const filteredCandidates = computed(() => {
-  const query = employeeSearch.value.toLowerCase().trim()
-  if (!query) return candidates.value
-  return candidates.value.filter(e =>
-    `${e.firstName} ${e.lastName}`.toLowerCase().includes(query) ||
-    (e.email || '').toLowerCase().includes(query) ||
-    (e.department || '').toLowerCase().includes(query) ||
-    (e.title || '').toLowerCase().includes(query)
-  )
-})
-
-// Choix d'un employé : la spécialité est pré-remplie avec son poste
-const selectEmployee = (employee) => {
-  selectedEmployee.value = employee
-  form.value.specialty = employee.title || ''
-}
 
 // Nom du pays d'un formateur (affichage en lecture seule)
 const countryName = computed(() => selectedCountry.value?.name || '—')
@@ -186,12 +141,6 @@ const handleSubmit = async () => {
       await updateInternalTrainer(route.params.id, { specialty: form.value.specialty })
     } else if (isEditMode.value) {
       await updateExternalTrainer(route.params.id, buildRequest())
-    } else if (trainerType.value === 'INTERNAL') {
-      // Le backend relit l'employé dans Salesforce : on n'envoie que son Id et la spécialité
-      await createInternalTrainer({
-        salesforceEmployeeId: selectedEmployee.value.salesforceId,
-        specialty: form.value.specialty
-      })
     } else {
       await createExternalTrainer(buildRequest())
     }
@@ -225,7 +174,7 @@ const handleSubmit = async () => {
             {{ !isEditMode ? 'Add trainer' : (isInternalTrainer ? 'Edit internal trainer' : 'Edit external trainer') }}
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/50">
-            {{ !isEditMode ? 'Internal (Salesforce) or external trainer' : (isInternalTrainer ? 'Only the specialty can be changed' : 'Trainer details') }}
+            {{ !isEditMode ? 'Trainer from a partner company' : (isInternalTrainer ? 'Only the specialty can be changed' : 'Trainer details') }}
           </p>
         </div>
       </div>
@@ -250,125 +199,17 @@ const handleSubmit = async () => {
 
       <form @submit.prevent="handleSubmit" class="space-y-4">
 
-        <!-- ÉTAPE 1 : type de formateur (création seulement) -->
-        <div v-if="!isEditMode" class="bg-white px-6 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8 rounded-lg border border-mist shadow-xs space-y-4">
-          <div>
-            <h2 class="text-sm font-semibold text-primary-dark">1. Select classification</h2>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <label
-              :class="trainerType === 'INTERNAL' ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-mist bg-white'"
-              class="relative border rounded-lg p-5 flex items-start gap-4 cursor-pointer transition-colors"
-            >
-              <input type="radio" value="INTERNAL" v-model="trainerType" class="mt-1 text-primary focus:ring-primary"/>
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-sm text-primary-dark">Internal</span>
-                  <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-md text-[11px] font-bold">Spoon employee</span>
-                </div>
-                <p class="text-xs text-ink/60 mt-1 leading-relaxed">Select an active internal Spoon Consulting employee from company directory.</p>
-              </div>
-            </label>
-
-            <label
-              :class="trainerType === 'EXTERNAL' ? 'border-gold bg-gold/5 ring-2 ring-gold/20' : 'border-mist bg-white'"
-              class="relative border rounded-lg p-5 flex items-start gap-4 cursor-pointer transition-colors"
-            >
-              <input type="radio" value="EXTERNAL" v-model="trainerType" class="mt-1 text-gold focus:ring-gold"/>
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-sm text-primary-dark">External</span>
-                  <span class="bg-gold/20 text-gold-dark px-2 py-0.5 rounded-md text-[11px] font-bold">Consultant</span>
-                </div>
-                <p class="text-xs text-ink/60 mt-1 leading-relaxed">Trainer from a partner company.</p>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <!-- ÉTAPE 2 : profil du formateur interne (annuaire Spoon) -->
-        <div v-if="trainerType === 'INTERNAL' && !isEditMode" class="bg-white px-6 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8 rounded-lg border border-mist shadow-xs space-y-6">
-          <div>
-            <h2 class="text-sm font-semibold text-primary-dark">2. Profile information (Internal employee)</h2>
-          </div>
-
-          <!-- Chargement / erreur Salesforce / aucun candidat -->
-          <p v-if="candidatesLoading" class="text-xs text-ink/50">Loading employees from Salesforce...</p>
-          <div v-else-if="candidatesError" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4 flex items-center justify-between gap-3">
-            <span>{{ candidatesError }}</span>
-            <button type="button" @click="loadCandidates" class="text-xs font-bold hover:underline cursor-pointer">Retry</button>
-          </div>
-          <p v-else-if="candidatesLoaded && candidates.length === 0" class="text-xs text-ink/50 italic">
-            All active employees from Salesforce are already registered as trainers.
-          </p>
-
-          <!-- Liste des employés : un clic sélectionne l'employé -->
-          <div v-else-if="candidatesLoaded" class="space-y-3">
-            <label class="block text-xs font-semibold text-primary-dark">Select employee <span class="text-coral">*</span></label>
-            <input
-              v-model="employeeSearch"
-              type="text"
-              placeholder="Search by name, email, department or title..."
-              class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
-            />
-            <div class="border border-mist rounded-lg divide-y divide-mist max-h-72 overflow-y-auto">
-              <button
-                v-for="emp in filteredCandidates"
-                :key="emp.salesforceId"
-                type="button"
-                @click="selectEmployee(emp)"
-                :class="selectedEmployee?.salesforceId === emp.salesforceId ? 'bg-primary/5 ring-2 ring-inset ring-primary/30' : 'hover:bg-cream'"
-                class="w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer"
-              >
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-primary-dark truncate" :title="`${emp.firstName} ${emp.lastName} · ${emp.employeeNumber}`">
-                    {{ emp.firstName }} {{ emp.lastName }}
-                    <span class="text-ink/40 font-medium">· {{ emp.employeeNumber }}</span>
-                  </p>
-                </div>
-              </button>
-              <p v-if="filteredCandidates.length === 0" class="px-4 py-3 text-xs text-ink/40">No employee matches your search.</p>
-            </div>
-          </div>
-
-          <!-- Employé choisi : lecture seule (données Salesforce) -->
-          <div v-if="selectedEmployee" class="bg-cream border border-mist rounded-lg p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <p class="text-xs font-semibold text-primary-dark">Selected employee</p>
-              <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-md text-[11px] font-bold">Managed in Salesforce</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <p><span class="text-ink/40">Name:</span> <span class="font-semibold text-ink">{{ selectedEmployee.firstName }} {{ selectedEmployee.lastName }}</span></p>
-              <p><span class="text-ink/40">Employee no.:</span> <span class="font-semibold text-ink">{{ selectedEmployee.employeeNumber }}</span></p>
-              <p><span class="text-ink/40">Email:</span> <span class="font-semibold text-ink">{{ selectedEmployee.email || '—' }}</span></p>
-              <p><span class="text-ink/40">Phone:</span> <span class="font-semibold text-ink">{{ selectedEmployee.phone || '—' }}</span></p>
-              <p><span class="text-ink/40">Country:</span> <span class="font-semibold text-ink">{{ selectedEmployee.country || '—' }}</span></p>
-              <p><span class="text-ink/40">Department:</span> <span class="font-semibold text-ink">{{ selectedEmployee.department || '—' }}</span></p>
-            </div>
-          </div>
-
-          <div v-if="selectedEmployee">
-            <label class="block text-xs font-semibold text-primary-dark mb-1">Core specialty domain <span class="text-coral">*</span></label>
-            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
-            <p v-if="fieldErrors.specialty" class="text-[11px] text-coral mt-1">{{ fieldErrors.specialty }}</p>
-            <p v-if="fieldErrors.salesforceEmployeeId" class="text-[11px] text-coral mt-1">{{ fieldErrors.salesforceEmployeeId }}</p>
-          </div>
-        </div>
-
-        <!-- MODIFICATION d'un formateur interne : seule la spécialité appartient au LMS -->
-        <div v-else-if="isEditMode && isInternalTrainer && internalTrainer" class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-6">
+        <!-- MODIFICATION d'un formateur interne (déjà enregistré) : seule la spécialité est modifiable -->
+        <div v-if="isEditMode && isInternalTrainer && internalTrainer" class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-6">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h2 class="text-sm font-semibold text-primary-dark">Profile information (Internal employee)</h2>
-              <p class="text-xs text-ink/50 mt-1">Personal information comes from Salesforce and cannot be changed here</p>
+              <p class="text-xs text-ink/50 mt-1">Personal information cannot be changed here</p>
             </div>
-            <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-md text-[11px] font-bold flex-shrink-0">Managed in Salesforce</span>
           </div>
 
           <div class="bg-cream border border-mist rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <p><span class="text-ink/40">Name:</span> <span class="font-semibold text-ink">{{ internalTrainer.firstName }} {{ internalTrainer.lastName }}</span></p>
-            <p><span class="text-ink/40">Salesforce ID:</span> <span class="font-semibold text-ink">{{ internalTrainer.salesforceEmployeeId || '—' }}</span></p>
             <p><span class="text-ink/40">Email:</span> <span class="font-semibold text-ink">{{ internalTrainer.email }}</span></p>
             <p><span class="text-ink/40">Phone:</span> <span class="font-semibold text-ink">{{ internalTrainer.phone || '—' }}</span></p>
             <p><span class="text-ink/40">Country:</span> <span class="font-semibold text-ink">{{ countryName }}</span></p>
@@ -381,11 +222,11 @@ const handleSubmit = async () => {
           </div>
         </div>
 
-        <!-- ÉTAPE 2 : profil du formateur externe -->
+        <!-- Profil du formateur externe (création et modification) -->
         <div v-else class="bg-white px-6 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8 rounded-lg border border-mist shadow-xs space-y-6">
           <div>
             <h2 class="text-sm font-semibold text-primary-dark">
-              {{ isEditMode ? 'Profile Information (External Partner)' : '2. Profile Information (External Partner)' }}
+              Profile Information (External Partner)
             </h2>
             <p v-if="isEditMode" class="text-xs text-ink/50 mt-1">Contact details and specialty</p>
           </div>
@@ -466,7 +307,7 @@ const handleSubmit = async () => {
           </RouterLink>
           <button
             type="submit"
-            :disabled="saving || (trainerType === 'INTERNAL' && !isEditMode && !selectedEmployee)"
+            :disabled="saving"
             class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ saving ? 'Saving...' : 'Save' }}

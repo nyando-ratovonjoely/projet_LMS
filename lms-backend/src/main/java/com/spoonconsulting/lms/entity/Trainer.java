@@ -40,8 +40,4 @@ public class Trainer extends TimestampedEntity {
     // Rempli seulement pour un formateur externe
     @Column(name = "company_id")
     private Long companyId;
-
-    // Rempli seulement pour un formateur interne (unique depuis V8)
-    @Column(name = "salesforce_employee_id", unique = true, length = 100)
-    private String salesforceEmployeeId;
 }

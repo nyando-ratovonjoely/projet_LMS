@@ -1,14 +1,5 @@
-###############################################################
-# Connexion obligatoire : sans cookie de session, l'API répond 401.
-# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
-# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
-# 3. La coller ci-dessous après "@session = "
-###############################################################
-@session = 
-
 ### 1. Créer un formateur externe (201)
 POST http://localhost:8080/api/trainers/external
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -23,7 +14,6 @@ Content-Type: application/json
 
 ### 2. Même email (400 : email déjà utilisé)
 POST http://localhost:8080/api/trainers/external
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -37,7 +27,6 @@ Content-Type: application/json
 
 ### 3. Sans entreprise (400 : entreprise obligatoire)
 POST http://localhost:8080/api/trainers/external
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -50,7 +39,6 @@ Content-Type: application/json
 
 ### 4. Modifier la spécialité (remplace 3 par l'id reçu au test 1)
 PUT http://localhost:8080/api/trainers/external/3
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -63,10 +51,9 @@ Content-Type: application/json
   "specialty": "Data Engineering & AI"
 }
 
-### 5. Modifier le formateur INTERNE Aina Rakoto (400 : internes gérés dans Salesforce)
+### 5. Modifier le formateur INTERNE Aina Rakoto comme un externe (400 : seule sa spécialité est modifiable)
 # Remplace 1 par l'id d'Aina Rakoto (voir /api/trainers)
 PUT http://localhost:8080/api/trainers/external/1
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -80,68 +67,27 @@ Content-Type: application/json
 
 ### 6. Historique du formateur créé (remplace 3 par son id)
 GET http://localhost:8080/api/history/TRAINER/3
-Cookie: JSESSIONID={{session}}
 
 ### S1. Désactiver (200)
 PATCH http://localhost:8080/api/trainers/3/deactivate
-Cookie: JSESSIONID={{session}}
 
 ### S2. Désactiver à nouveau (400 : déjà désactivé)
 PATCH http://localhost:8080/api/trainers/3/deactivate
-Cookie: JSESSIONID={{session}}
 
 ### S3. Réactiver (200)
 PATCH http://localhost:8080/api/trainers/3/activate
-Cookie: JSESSIONID={{session}}
 
 
 ###############################################################
-# FORMATEURS INTERNES (employés lus dans Salesforce)
-# @employeeId : un "salesforceId" reçu au test I1
-# @internalTrainerId : l'id reçu au test I2
+# FORMATEURS INTERNES (déjà enregistrés) : seule la spécialité est modifiable
+# @internalTrainerId : l'id d'un formateur interne (voir /api/trainers)
 # @externalTrainerId : l'id d'un formateur externe
 ###############################################################
-@employeeId = 005XXXXXXXXXXXXXXX
 @internalTrainerId = 10
 @externalTrainerId = 3
 
-### I1. Employés Salesforce pas encore formateurs (200)
-GET http://localhost:8080/api/trainers/internal/candidates
-Cookie: JSESSIONID={{session}}
-
-### I2. Créer un formateur interne (201)
-POST http://localhost:8080/api/trainers/internal
-Cookie: JSESSIONID={{session}}
-Content-Type: application/json
-
-{
-  "salesforceEmployeeId": "{{employeeId}}",
-  "specialty": "Salesforce Development"
-}
-
-### I3. Le même employé une 2e fois (400 : already registered as a trainer)
-POST http://localhost:8080/api/trainers/internal
-Cookie: JSESSIONID={{session}}
-Content-Type: application/json
-
-{
-  "salesforceEmployeeId": "{{employeeId}}",
-  "specialty": "Salesforce Development"
-}
-
-### I4. Spécialité vide (400 : Specialty is required)
-POST http://localhost:8080/api/trainers/internal
-Cookie: JSESSIONID={{session}}
-Content-Type: application/json
-
-{
-  "salesforceEmployeeId": "{{employeeId}}",
-  "specialty": ""
-}
-
 ### I5. Modifier la spécialité de l'interne (200, historique Update)
 PUT http://localhost:8080/api/trainers/{{internalTrainerId}}/internal
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -150,7 +96,6 @@ Content-Type: application/json
 
 ### I6. Modifier un EXTERNE via l'adresse des internes (400 : Only an internal trainer can be updated here)
 PUT http://localhost:8080/api/trainers/{{externalTrainerId}}/internal
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -159,7 +104,6 @@ Content-Type: application/json
 
 ### I7. Historique de l'interne (Create puis Update)
 GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
-Cookie: JSESSIONID={{session}}
 
 
 ### EXPORT. Fichier Excel des formateurs demandés (200)
@@ -167,7 +111,6 @@ Cookie: JSESSIONID={{session}}
 # on vérifie ici le statut 200 et les en-têtes. Le vrai test se fait dans le navigateur.
 # Corps : les ids des formateurs affichés dans la liste, dans l'ordre voulu (un id inconnu est ignoré)
 POST http://localhost:8080/api/trainers/export
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 [3, 1, 2]
@@ -175,16 +118,13 @@ Content-Type: application/json
 
 ### PROFILE. Fiche du formateur : informations, formations et sessions (200)
 GET http://localhost:8080/api/trainers/{{externalTrainerId}}/profile
-Cookie: JSESSIONID={{session}}
 
 ### PROFILE-404. Formateur inexistant (404)
 GET http://localhost:8080/api/trainers/999999/profile
-Cookie: JSESSIONID={{session}}
 
 
 ### TIMELINE. Changements de statut du formateur (Deactivated / Reactivated) + contenu
 GET http://localhost:8080/api/history/TRAINER/{{externalTrainerId}}/timeline
-Cookie: JSESSIONID={{session}}
 
 ###############################################################
 # DÉSACTIVATION / RÉACTIVATION D'UN FORMATEUR (règles des sessions et de l'entreprise)
@@ -194,45 +134,24 @@ Cookie: JSESSIONID={{session}}
 ### R1. Désactiver un formateur qui anime une session aujourd'hui ou dans les 2 jours
 ###     (doit échouer : 400 "This trainer cannot be deactivated: ...") ; rien n'est modifié
 PATCH http://localhost:8080/api/trainers/10/deactivate
-Cookie: JSESSIONID={{session}}
 
 ### R2. Désactiver un formateur sans session bloquante (200) : retiré de ses sessions planifiées à venir
 ###     et de ses formations, puis INACTIVE
 PATCH http://localhost:8080/api/trainers/10/deactivate
-Cookie: JSESSIONID={{session}}
 
 ### R3. Vérifier sa fiche : "active": false, plus de formations, plus de sessions planifiées à venir
 GET http://localhost:8080/api/trainers/10/profile
-Cookie: JSESSIONID={{session}}
 
 ### R4. Désactiver son entreprise, puis réactiver le formateur externe
 ###     (doit échouer : 400 "The company ... is inactive: reactivate it first.")
 PATCH http://localhost:8080/api/companies/1/deactivate
-Cookie: JSESSIONID={{session}}
 
 ###
 PATCH http://localhost:8080/api/trainers/10/activate
-Cookie: JSESSIONID={{session}}
 
 ### R5. Réactiver l'entreprise, puis le formateur (doit réussir : 200)
 PATCH http://localhost:8080/api/companies/1/activate
-Cookie: JSESSIONID={{session}}
 
 ###
 PATCH http://localhost:8080/api/trainers/10/activate
-Cookie: JSESSIONID={{session}}
 
-###############################################################
-# SYNCHRONISATION DES FORMATEURS INTERNES AVEC SALESFORCE
-# Même méthode que la tâche de nuit (lms.salesforce.sync.cron) ; ici l'auteur est l'admin connecté.
-# Réponse : { checked, updated, deactivated, unchanged, skippedInactive, toHandle: [{ trainerId, name, reason }] }
-# Salesforce indisponible (ou liste d'employés vide) : 400, rien n'est modifié.
-###############################################################
-
-### S1. Synchroniser (200 : le résumé)
-POST http://localhost:8080/api/trainers/sync-salesforce
-Cookie: JSESSIONID={{session}}
-
-### S2. Historique d'un formateur mis à jour : une ligne UPDATE avec les champs changés (phone, email…)
-GET http://localhost:8080/api/history/TRAINER/{{internalTrainerId}}
-Cookie: JSESSIONID={{session}}

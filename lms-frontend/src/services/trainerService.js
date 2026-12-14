@@ -28,30 +28,10 @@ export async function updateExternalTrainer(id, data) {
   return response.data
 }
 
-// Formateurs internes : employés lus dans Salesforce
-
-// Employés actifs de Salesforce pas encore formateurs
-export async function getInternalCandidates() {
-  const response = await api.get('/trainers/internal/candidates')
-  return response.data
-}
-
-// data = { salesforceEmployeeId, specialty }
-export async function createInternalTrainer(data) {
-  const response = await api.post('/trainers/internal', data)
-  return response.data
-}
-
-// data = { specialty } (le reste appartient à Salesforce)
+// Formateur interne déjà enregistré : seule la spécialité est modifiable
+// data = { specialty }
 export async function updateInternalTrainer(id, data) {
   const response = await api.put(`/trainers/${id}/internal`, data)
-  return response.data
-}
-
-// Synchroniser les formateurs internes avec Salesforce : renvoie le résumé
-// { checked, updated, deactivated, unchanged, skippedInactive, toHandle: [{ trainerId, name, reason }] }
-export async function syncTrainersWithSalesforce() {
-  const response = await api.post('/trainers/sync-salesforce')
   return response.data
 }
 

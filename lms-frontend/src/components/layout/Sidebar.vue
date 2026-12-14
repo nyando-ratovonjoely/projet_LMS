@@ -1,7 +1,6 @@
 <script setup>
-import { ref, watch, computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { currentAdmin, logout } from '../../services/authService'
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 defineProps({
   isCollapsed: Boolean,
@@ -11,22 +10,6 @@ defineProps({
 defineEmits(['toggle-collapse', 'close-mobile-menu'])
 
 const route = useRoute()
-const router = useRouter()
-
-// Admin connecté (chargé par le routeur) : nom complet et initiales
-const adminName = computed(() =>
-  currentAdmin.value ? `${currentAdmin.value.firstName} ${currentAdmin.value.lastName}` : '')
-const adminInitials = computed(() =>
-  currentAdmin.value ? (currentAdmin.value.firstName.charAt(0) + currentAdmin.value.lastName.charAt(0)).toUpperCase() : '')
-
-// Déconnexion puis retour à la page de connexion (même si le backend ne répond pas)
-const handleLogout = async () => {
-  try {
-    await logout()
-  } finally {
-    router.push('/login')
-  }
-}
 
 const isCompanySection = (path) => path.startsWith('/companies')
 const isFormationSection = (path) => path.startsWith('/formations')
@@ -371,30 +354,5 @@ watch(() => route.path, (path) => {
       </nav>
     </div>
 
-    <!-- User (Footer) -->
-    <div class="p-3 border-t border-white/10 bg-ink-dark">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-full bg-coral text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
-            {{ adminInitials }}
-          </div>
-          <div v-show="!isCollapsed || isMobileMenuOpen" class="min-w-0 truncate">
-            <p class="text-xs font-semibold text-white truncate" :title="adminName">{{ adminName }}</p>
-            <p class="text-[11px] text-white/50 truncate">Spoon Consulting</p>
-          </div>
-        </div>
-
-        <!-- Déconnexion -->
-        <button
-          v-show="!isCollapsed || isMobileMenuOpen"
-          @click="handleLogout"
-          class="flex items-center justify-center w-7 h-7 rounded-md bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer flex-shrink-0"
-          title="Logout"
-          aria-label="Logout"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-        </button>
-      </div>
-    </div>
   </aside>
 </template>

@@ -21,7 +21,6 @@ public record TrainerListDto(
         Long companyId,
         String companyName,
         String companyEmail,
-        String salesforceEmployeeId,
         Instant createdAt
 ) {
     public static TrainerListDto from(TrainerListView view) {
@@ -30,6 +29,6 @@ public record TrainerListDto(
                 view.getTrainerTypeCode(), view.getTrainerTypeLabel(),
                 view.getCountryId(), view.getCountryName(), view.getCountryCode(),
                 view.getCompanyId(), view.getCompanyName(), view.getCompanyEmail(),
-                view.getSalesforceEmployeeId(), view.getCreatedAt());
+                view.getCreatedAt());
     }
 }

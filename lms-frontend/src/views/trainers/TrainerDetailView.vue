@@ -110,7 +110,7 @@ const visibleSessions = computed(() => (showAllSessions.value ? sessions.value :
             <div class="min-w-0">
               <h1 class="text-xl font-bold tracking-tight text-ink leading-snug">{{ trainer.firstName }} {{ trainer.lastName }}</h1>
               <p class="text-xs text-ink/50">
-                {{ trainer.trainerTypeLabel }}<template v-if="trainer.salesforceEmployeeId"> · Salesforce</template> · {{ trainer.specialty }}
+                {{ trainer.trainerTypeLabel }} · {{ trainer.specialty }}
               </p>
             </div>
           </div>
@@ -148,10 +148,6 @@ const visibleSessions = computed(() => (showAllSessions.value ? sessions.value :
             <div>
               <dt class="text-[11px] text-ink/50">Company</dt>
               <dd class="mt-0.5 text-sm text-ink">{{ isInternal && !trainer.companyName ? 'Spoon Consulting' : (trainer.companyName || '—') }}<span v-if="trainer.companyEmail" class="block text-[11px] text-ink/50">{{ trainer.companyEmail }}</span></dd>
-            </div>
-            <div v-if="isInternal">
-              <dt class="text-[11px] text-ink/50">Salesforce ID</dt>
-              <dd class="mt-0.5 text-sm text-ink">{{ trainer.salesforceEmployeeId || '—' }}</dd>
             </div>
             <div>
               <dt class="text-[11px] text-ink/50">Registered on</dt>

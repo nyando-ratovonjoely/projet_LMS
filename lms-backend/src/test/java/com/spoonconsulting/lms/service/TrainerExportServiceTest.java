@@ -40,7 +40,7 @@ class TrainerExportServiceTest {
 
     // Une ligne de la vue v_trainer_list (l'entité n'a que des getters : on la mocke)
     private TrainerListView trainer(Long id, String lastName, String typeCode, String typeLabel,
-                                    String companyName, boolean active, String salesforceId) {
+                                    String companyName, boolean active) {
         TrainerListView view = mock(TrainerListView.class);
         when(view.getId()).thenReturn(id);
         when(view.getLastName()).thenReturn(lastName);
@@ -53,7 +53,6 @@ class TrainerExportServiceTest {
         when(view.getCountryName()).thenReturn("Mauritius");
         when(view.getSpecialty()).thenReturn("Java");
         when(view.getActive()).thenReturn(active);
-        when(view.getSalesforceEmployeeId()).thenReturn(salesforceId);
         when(view.getCreatedAt()).thenReturn(Instant.parse("2026-10-01T10:00:00Z"));
         return view;
     }
@@ -61,8 +60,8 @@ class TrainerExportServiceTest {
     // Ordre de l'écran respecté (ids reçus : 1 puis 2, la base les renvoie dans l'ordre inverse)
     @Test
     void export_internalAndExternalTrainers_followsIdsOrder() throws Exception {
-        TrainerListView rabe = trainer(1L, "Rabe", "INTERNAL", "Internal", null, true, "005000000000001AAA");
-        TrainerListView smith = trainer(2L, "Smith", "EXTERNAL", "External", "Tech Madagascar SARL", false, null);
+        TrainerListView rabe = trainer(1L, "Rabe", "INTERNAL", "Internal", null, true);
+        TrainerListView smith = trainer(2L, "Smith", "EXTERNAL", "External", "Tech Madagascar SARL", false);
         List<Long> ids = List.of(1L, 2L);
         when(trainerListViewRepository.findAllById(ids)).thenReturn(List.of(smith, rabe));
 
@@ -72,9 +71,9 @@ class TrainerExportServiceTest {
             Sheet sheet = workbook.getSheetAt(0);
             assertEquals("Trainers", sheet.getSheetName());
 
-            // Les 11 en-têtes, dans l'ordre
+            // Les 10 en-têtes, dans l'ordre
             List<String> expected = List.of("Last name", "First name", "Email", "Phone", "Type", "Company",
-                    "Country", "Specialty", "Status", "Salesforce ID", "Created on");
+                    "Country", "Specialty", "Status", "Created on");
             Row header = sheet.getRow(0);
             for (int i = 0; i < expected.size(); i++) {
                 assertEquals(expected.get(i), header.getCell(i).getStringCellValue());
@@ -85,14 +84,12 @@ class TrainerExportServiceTest {
             Row internal = sheet.getRow(1);
             assertEquals("Spoon Consulting", internal.getCell(5).getStringCellValue());
             assertEquals("Active", internal.getCell(8).getStringCellValue());
-            assertEquals("005000000000001AAA", internal.getCell(9).getStringCellValue());
-            assertTrue(DateUtil.isCellDateFormatted(internal.getCell(10)));
+            assertTrue(DateUtil.isCellDateFormatted(internal.getCell(9)));
 
-            // Externe inactif → son entreprise, Inactive, pas de Salesforce ID
+            // Externe inactif → son entreprise, Inactive
             Row external = sheet.getRow(2);
             assertEquals("Tech Madagascar SARL", external.getCell(5).getStringCellValue());
             assertEquals("Inactive", external.getCell(8).getStringCellValue());
-            assertEquals("", external.getCell(9).getStringCellValue());
         }
     }
 }

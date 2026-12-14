@@ -15,7 +15,6 @@ public record TrainerDetailDto(
         Long countryId,
         Long companyId,
         String specialty,
-        String salesforceEmployeeId,
         Boolean active,
         Instant createdAt,
         Instant updatedAt
@@ -25,7 +24,7 @@ public record TrainerDetailDto(
         return new TrainerDetailDto(trainer.getId(), trainer.getTrainerTypeId(),
                 trainer.getFirstName(), trainer.getLastName(), trainer.getEmail(),
                 trainer.getPhone(), trainer.getCountryId(), trainer.getCompanyId(),
-                trainer.getSpecialty(), trainer.getSalesforceEmployeeId(), active,
+                trainer.getSpecialty(), active,
                 trainer.getCreatedAt(), trainer.getUpdatedAt());
     }
 }

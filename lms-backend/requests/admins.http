@@ -1,20 +1,12 @@
 ###############################################################
 # ADMINISTRATEURS (étape 17)
-# Connexion obligatoire : sans cookie de session, l'API répond 401.
-# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
-# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
-# 3. La coller ci-dessous après "@session = "
-# @myAdminId : ton propre id (requête 1, ligne avec ton email)
 # @newAdminId : l'id renvoyé par la requête 2
 ###############################################################
-@session =
 @baseUrl = http://localhost:8080/api
-@myAdminId = 1
 @newAdminId = 2
 
 ### 1. Liste des admins (statut actuel, date d'ajout ; ni rôle ni mot de passe)
 GET {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 
 ###############################################################
 # AJOUT (seulement l'email)
@@ -22,42 +14,36 @@ Cookie: JSESSIONID={{session}}
 
 ### 2. Ajouter un admin (201 → id) : prénom "Jean-Paul", nom "Randria", email en minuscules
 POST {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 { "email": "Jean-Paul.Randria@spoonconsulting.com" }
 
 ### 3. Plusieurs points (201) : prénom "Marie", nom "Claire Rakoto"
 POST {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 { "email": "marie.claire.rakoto@spoonconsulting.com" }
 
 ### 4. Même email, majuscules différentes (400 sur le champ email : "This email is already used by another administrator")
 POST {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 { "email": "JEAN-PAUL.RANDRIA@spoonconsulting.com" }
 
 ### 5. Pas de point avant @ (400 sur le champ email : "The email must be in the form firstname.lastname@…")
 POST {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 { "email": "jeanrandria@spoonconsulting.com" }
 
 ### 6. Email invalide (400 + fieldErrors.email : "Email is not valid")
 POST {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 { "email": "jean.randria" }
 
 ### 7. Email vide (400 + fieldErrors.email : "Email is required")
 POST {{baseUrl}}/admins
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 { "email": "" }
@@ -66,29 +52,20 @@ Content-Type: application/json
 # DÉSACTIVATION ET RÉACTIVATION
 ###############################################################
 
-### 8. Se désactiver soi-même (400 : "You cannot deactivate your own account")
-PATCH {{baseUrl}}/admins/{{myAdminId}}/deactivate
-Cookie: JSESSIONID={{session}}
-
 ### 9. Désactiver l'admin ajouté (200)
 PATCH {{baseUrl}}/admins/{{newAdminId}}/deactivate
-Cookie: JSESSIONID={{session}}
 
 ### 10. Le désactiver une deuxième fois (400 : "This administrator is already inactive")
 PATCH {{baseUrl}}/admins/{{newAdminId}}/deactivate
-Cookie: JSESSIONID={{session}}
 
 ### 11. Le réactiver (200)
 PATCH {{baseUrl}}/admins/{{newAdminId}}/activate
-Cookie: JSESSIONID={{session}}
 
 ### 12. Le réactiver une deuxième fois (400 : "This administrator is already active")
 PATCH {{baseUrl}}/admins/{{newAdminId}}/activate
-Cookie: JSESSIONID={{session}}
 
 ### 13. Admin inexistant (404)
 PATCH {{baseUrl}}/admins/999999/deactivate
-Cookie: JSESSIONID={{session}}
 
 # Règle "il reste au moins un admin actif" : elle ne peut pas se déclencher par l'API
 # (celui qui désactive est actif et ne peut pas se désactiver lui-même) ; elle est vérifiée
@@ -100,11 +77,9 @@ Cookie: JSESSIONID={{session}}
 
 ### 14. Contenu : la création (prénom, nom, email ; pas de rôle)
 GET {{baseUrl}}/history/ADMIN/{{newAdminId}}
-Cookie: JSESSIONID={{session}}
 
 ### 15. Statuts : "Deactivated" puis "Reactivated", avec l'auteur
 GET {{baseUrl}}/history/ADMIN/{{newAdminId}}/timeline
-Cookie: JSESSIONID={{session}}
 
 ###############################################################
 # CONNEXION

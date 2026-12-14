@@ -1,8 +1,6 @@
 package com.spoonconsulting.lms.service;
 
-import com.spoonconsulting.lms.dto.trainer.InternalTrainerRequest;
 import com.spoonconsulting.lms.dto.trainer.InternalTrainerUpdateRequest;
-import com.spoonconsulting.lms.entity.Country;
 import com.spoonconsulting.lms.entity.Trainer;
 import com.spoonconsulting.lms.dto.trainer.TrainerProfileDto;
 import com.spoonconsulting.lms.entity.view.SessionListView;
@@ -18,15 +16,12 @@ import com.spoonconsulting.lms.repository.TrainerRepository;
 import com.spoonconsulting.lms.repository.TrainingListViewRepository;
 import com.spoonconsulting.lms.repository.TrainingRepository;
 import com.spoonconsulting.lms.repository.TrainingSessionRepository;
-import com.spoonconsulting.lms.salesforce.SalesforceClient;
-import com.spoonconsulting.lms.salesforce.SalesforceEmployee;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,7 +32,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,11 +44,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Tests unitaires des formateurs internes, SANS base ni Salesforce (mocks Mockito)
+// Tests unitaires des formateurs, SANS base (mocks Mockito)
 @ExtendWith(MockitoExtension.class)
 class TrainerServiceTest {
 
-    private static final String SF_ID = "005000000000001AAA";
     private static final Short INTERNAL_TYPE_ID = 1;
     private static final Short EXTERNAL_TYPE_ID = 2;
 
@@ -65,7 +58,6 @@ class TrainerServiceTest {
     @Mock private ReferenceDataService referenceDataService;
     @Mock private AuditService auditService;
     @Mock private StatusHistoryService statusHistoryService;
-    @Mock private SalesforceClient salesforceClient;
     @Mock private TrainingRepository trainingRepository;
     @Mock private TrainingSessionRepository trainingSessionRepository;
     @Mock private TrainingListViewRepository trainingListViewRepository;
@@ -79,83 +71,6 @@ class TrainerServiceTest {
     @BeforeEach
     void setUpNoticeDays() {
         ReflectionTestUtils.setField(trainerService, "noticeDays", 2);
-    }
-
-    // Un employé lu dans Salesforce (email avec des majuscules, pays Mauritius)
-    private SalesforceEmployee employee(String country) {
-        return new SalesforceEmployee(SF_ID, "EMP-1001", "Andry", "Rabe", "Andry.Rabe@Spoon.MU",
-                "+230 5 123 4567", "Senior Salesforce Developer", "Delivery", country);
-    }
-
-    private InternalTrainerRequest request() {
-        return new InternalTrainerRequest(SF_ID, " Salesforce Development ");
-    }
-
-    // Règle : un employé déjà formateur ne peut pas être importé une 2e fois
-    @Test
-    void createInternal_employeeAlreadyTrainer_isRefused() {
-        when(salesforceClient.findActiveEmployee(SF_ID)).thenReturn(employee("Mauritius"));
-        when(trainerRepository.existsBySalesforceEmployeeId(SF_ID)).thenReturn(true);
-
-        BusinessException error = assertThrows(BusinessException.class,
-                () -> trainerService.createInternal(request()));
-        assertEquals("This employee is already registered as a trainer", error.getMessage());
-        verify(trainerRepository, never()).save(any());
-    }
-
-    // Règle : le pays de l'employé doit exister dans le LMS
-    @Test
-    void createInternal_unknownCountry_isRefused() {
-        when(salesforceClient.findActiveEmployee(SF_ID)).thenReturn(employee("Atlantis"));
-        when(countryRepository.findByNameIgnoreCase("Atlantis")).thenReturn(Optional.empty());
-
-        BusinessException error = assertThrows(BusinessException.class,
-                () -> trainerService.createInternal(request()));
-        assertEquals("The country \"Atlantis\" of this employee does not exist in the LMS", error.getMessage());
-        verify(trainerRepository, never()).save(any());
-    }
-
-    // Règle : l'email ne doit pas être déjà utilisé par un autre formateur
-    @Test
-    void createInternal_emailAlreadyUsed_isRefused() {
-        when(salesforceClient.findActiveEmployee(SF_ID)).thenReturn(employee("Mauritius"));
-        when(trainerRepository.existsByEmailIgnoreCase("Andry.Rabe@Spoon.MU")).thenReturn(true);
-
-        BusinessException error = assertThrows(BusinessException.class,
-                () -> trainerService.createInternal(request()));
-        assertEquals("This email is already used by another trainer", error.getMessage());
-        verify(trainerRepository, never()).save(any());
-    }
-
-    // Création réussie : formateur INTERNAL avec les informations de Salesforce, statut ACTIVE
-    @Test
-    void createInternal_validEmployee_savesInternalTrainerAndActivatesIt() {
-        Country mauritius = mock(Country.class);
-        when(mauritius.getId()).thenReturn(2L);
-        when(salesforceClient.findActiveEmployee(SF_ID)).thenReturn(employee("Mauritius"));
-        when(countryRepository.findByNameIgnoreCase("Mauritius")).thenReturn(Optional.of(mauritius));
-        when(referenceDataService.getId("trainerTypes", "INTERNAL")).thenReturn(INTERNAL_TYPE_ID);
-        when(trainerRepository.save(any(Trainer.class))).thenAnswer(invocation -> {
-            Trainer trainer = invocation.getArgument(0);
-            trainer.setId(10L);
-            return trainer;
-        });
-
-        trainerService.createInternal(request());
-
-        // Le formateur enregistré
-        ArgumentCaptor<Trainer> captor = ArgumentCaptor.forClass(Trainer.class);
-        verify(trainerRepository).save(captor.capture());
-        Trainer saved = captor.getValue();
-        assertEquals(INTERNAL_TYPE_ID, saved.getTrainerTypeId());
-        assertEquals("andry.rabe@spoon.mu", saved.getEmail());
-        assertEquals(2L, saved.getCountryId());
-        assertEquals("Salesforce Development", saved.getSpecialty());
-        assertNull(saved.getCompanyId());
-        assertEquals(SF_ID, saved.getSalesforceEmployeeId());
-
-        // Statut de départ : ACTIVE
-        verify(statusHistoryService).changeTrainerStatus(10L, "ACTIVE");
     }
 
     // Règle : l'adresse des internes refuse un formateur externe

@@ -17,7 +17,6 @@ SELECT
     t.company_id,
     c.name           AS company_name,
     c.email          AS company_email,
-    t.salesforce_employee_id,
     t.created_at
 FROM trainer t
 JOIN trainer_type tt             ON tt.id = t.trainer_type_id

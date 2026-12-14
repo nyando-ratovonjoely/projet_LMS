@@ -14,7 +14,6 @@ import com.spoonconsulting.lms.repository.status.QuizStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainerStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingSessionStatusHistoryRepository;
 import com.spoonconsulting.lms.repository.status.TrainingStatusHistoryRepository;
-import com.spoonconsulting.lms.security.CurrentAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +35,6 @@ public class StatusHistoryService {
     private final TrainingSessionStatusHistoryRepository trainingSessionStatusHistoryRepository;
     private final QuizStatusHistoryRepository quizStatusHistoryRepository;
     private final AdminStatusHistoryRepository adminStatusHistoryRepository;
-    private final CurrentAdminService currentAdminService;
 
     // ---------- ENTREPRISES (ACTIVE / INACTIVE) ----------
 
@@ -58,14 +56,8 @@ public class StatusHistoryService {
 
     @Transactional
     public void changeTrainerStatus(Long trainerId, String statusCode) {
-        changeTrainerStatus(trainerId, statusCode, null);
-    }
-
-    // Avec un commentaire (ex : "Automatic sync (Salesforce)" pour une désactivation par la synchronisation)
-    @Transactional
-    public void changeTrainerStatus(Long trainerId, String statusCode, String comment) {
         Short statusId = referenceDataService.getId("activationStatuses", statusCode);
-        trainerStatusHistoryRepository.save(new TrainerStatusHistory(trainerId, statusId, currentAdminId(), comment));
+        trainerStatusHistoryRepository.save(new TrainerStatusHistory(trainerId, statusId, currentAdminId()));
     }
 
     @Transactional(readOnly = true)
@@ -224,8 +216,8 @@ public class StatusHistoryService {
 
     // ---------- ADMIN ----------
 
-    // L'admin connecté (null si le changement ne vient pas d'un admin)
+    // Version sans connexion : personne n'est connecté, l'auteur reste vide (affiché « — »)
     private Long currentAdminId() {
-        return currentAdminService.getCurrentAdminId();
+        return null;
     }
 }

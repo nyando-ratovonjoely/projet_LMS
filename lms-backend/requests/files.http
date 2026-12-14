@@ -1,16 +1,7 @@
-###############################################################
-# Connexion obligatoire : sans cookie de session, l'API répond 401.
-# 1. Se connecter dans le navigateur (http://localhost:5173 → Sign in with Salesforce)
-# 2. F12 → Application → Cookies → http://localhost:8080 → copier la valeur de JSESSIONID
-# 3. La coller ci-dessous après "@session = "
-###############################################################
-@session = 
-
 @baseUrl = http://localhost:8080/api
 
 ### 1. Envoyer un vrai PDF (201 → fileUrl)
 POST {{baseUrl}}/files
-Cookie: JSESSIONID={{session}}
 Content-Type: multipart/form-data; boundary=Boundary
 
 --Boundary
@@ -22,7 +13,6 @@ Content-Type: application/pdf
 
 ### 2. Envoyer un faux PDF (400 : not a valid PDF)
 POST {{baseUrl}}/files
-Cookie: JSESSIONID={{session}}
 Content-Type: multipart/form-data; boundary=Boundary
 
 --Boundary
@@ -34,7 +24,6 @@ Content-Type: application/pdf
 
 ### 3. Demander un fichier qui n'a pas le format "uuid.pdf" (404)
 GET {{baseUrl}}/files/application.yaml
-Cookie: JSESSIONID={{session}}
 
 
 ### ---------- Branchement aux formations ----------
@@ -49,7 +38,6 @@ Cookie: JSESSIONID={{session}}
 
 ### 4. Créer une formation avec un PDF importé (201 → id de la formation)
 POST {{baseUrl}}/trainings
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {
@@ -88,11 +76,9 @@ Content-Type: application/json
 ### 5. Lire le détail de la formation créée
 # REMPLACE 999 par le nombre reçu au test 4
 GET {{baseUrl}}/trainings/13
-Cookie: JSESSIONID={{session}}
 
 ### 6. Créer avec une fausse adresse de fichier (400 : Invalid PDF file)
 POST {{baseUrl}}/trainings
-Cookie: JSESSIONID={{session}}
 Content-Type: application/json
 
 {

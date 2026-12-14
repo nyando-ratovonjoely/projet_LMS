@@ -36,7 +36,7 @@ public class TrainerExportService {
     // En-têtes du fichier, dans l'ordre des colonnes
     private static final String[] HEADERS = {
             "Last name", "First name", "Email", "Phone", "Type", "Company",
-            "Country", "Specialty", "Status", "Salesforce ID", "Created on"
+            "Country", "Specialty", "Status", "Created on"
     };
 
     // Un formateur interne n'a pas d'entreprise partenaire : il travaille chez nous
@@ -113,8 +113,7 @@ public class TrainerExportService {
         row.createCell(6).setCellValue(textOrEmpty(trainer.getCountryName()));
         row.createCell(7).setCellValue(trainer.getSpecialty());
         row.createCell(8).setCellValue(Boolean.TRUE.equals(trainer.getActive()) ? "Active" : "Inactive");
-        row.createCell(9).setCellValue(textOrEmpty(trainer.getSalesforceEmployeeId()));
-        writeDate(row.createCell(10), trainer.getCreatedAt(), dateStyle);
+        writeDate(row.createCell(9), trainer.getCreatedAt(), dateStyle);
     }
 
     // Entreprise affichée : celle de l'externe, ou Spoon Consulting pour un interne (comme dans la liste)

@@ -6,7 +6,6 @@ import Pagination from '../../components/Pagination.vue'
 import HistoryTable from '../../components/history/HistoryTable.vue'
 import HistoryTimeline from '../../components/history/HistoryTimeline.vue'
 import { getErrorMessage, getFieldErrors } from '../../services/api'
-import { currentAdmin } from '../../services/authService'
 import { getAdmins, createAdmin, activateAdmin, deactivateAdmin } from '../../services/adminService'
 
 // ----- Données de la page -----
@@ -44,9 +43,6 @@ const resetFilters = () => {
   searchQuery.value = ''
   selectedStatus.value = 'ALL'
 }
-
-// L'admin connecté : son bouton Disable est caché (le backend refuse de toute façon)
-const isCurrentAdmin = (admin) => currentAdmin.value && currentAdmin.value.id === admin.id
 
 // Date d'ajout lisible
 const formatDate = (date) => new Date(date).toLocaleDateString()
@@ -157,7 +153,7 @@ watch(() => filteredAdmins.value.length, (length) => {
             Administrators
           </h1>
           <p class="hidden sm:block text-xs font-normal text-ink/50">
-            People who can sign in with Salesforce
+            Administrators of the LMS
           </p>
         </div>
       </div>
@@ -240,7 +236,6 @@ watch(() => filteredAdmins.value.length, (length) => {
                       <p class="font-semibold text-primary-dark truncate" :title="`${admin.firstName} ${admin.lastName}`">
                         {{ admin.firstName }} {{ admin.lastName }}
                       </p>
-                      <p v-if="isCurrentAdmin(admin)" class="text-[11px] text-ink/50 font-medium">You</p>
                     </div>
                   </div>
                 </td>
@@ -271,8 +266,7 @@ watch(() => filteredAdmins.value.length, (length) => {
                   <button @click="openHistory(admin)" class="text-ink/40 hover:text-primary-dark p-1 transition-colors cursor-pointer" title="History" aria-label="History">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   </button>
-                  <!-- Pas de bouton Disable sur sa propre ligne -->
-                  <button v-if="!isCurrentAdmin(admin)" @click="toggleStatus(admin)"
+                  <button @click="toggleStatus(admin)"
                     :title="admin.statusCode === 'ACTIVE' ? 'Disable' : 'Enable'" :aria-label="admin.statusCode === 'ACTIVE' ? 'Disable' : 'Enable'"
                     :class="admin.statusCode === 'ACTIVE' ? 'text-coral/80 hover:text-coral' : 'text-ink/40 hover:text-primary'"
                     class="p-1 transition-colors cursor-pointer">
@@ -308,7 +302,7 @@ watch(() => filteredAdmins.value.length, (length) => {
           </div>
           <form @submit.prevent="addAdmin" class="p-6 space-y-3">
             <div>
-              <label class="block text-xs font-semibold text-primary-dark mb-1">Salesforce email <span class="text-coral">*</span></label>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Email <span class="text-coral">*</span></label>
               <input v-model="newEmail" required type="email" placeholder="e.g. firstname.lastname@spoonconsulting.com"
                 class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none"/>
               <p v-if="addError" class="text-[11px] text-coral mt-1">{{ addError }}</p>

@@ -23,6 +23,7 @@ Chaque étape est documentée en **deux fichiers** : backend et frontend.
 | 16. Historique simple | `16_backend_historique.md` | `16_frontend_historique.md` |
 | 17. Gestion des administrateurs (V11) | `17_backend_administrateurs.md` | `17_frontend_administrateurs.md` |
 | 18. Journal d'activité global (vue `v_activity_log`) | `18_backend_journal_activite.md` | `18_frontend_journal_activite.md` |
+| 19. Version isolée (branche `isolation`, base `lms_db_isolation` : sans Salesforce, sans connexion, sans invitations) | `19_backend_version_isolee.md` | `19_frontend_version_isolee.md` |
 
 **Remarque :** les étapes 2 à 6 ont été écrites avant la refonte des statuts (étape 7), puis mises à jour.
 Lire l'étape 7 pour comprendre l'historique des statuts utilisé partout.

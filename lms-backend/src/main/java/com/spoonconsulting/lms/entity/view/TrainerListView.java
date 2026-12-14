@@ -58,9 +58,6 @@ public class TrainerListView {
     @Column(name = "company_email")
     private String companyEmail;
 
-    @Column(name = "salesforce_employee_id")
-    private String salesforceEmployeeId;
-
     @Column(name = "created_at")
     private Instant createdAt;
 }

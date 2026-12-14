@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-// Un administrateur du LMS (table admin) : il se connecte avec son compte Salesforce
+// Un administrateur du LMS (table admin)
 @Getter
 @Setter
 @Entity
@@ -21,7 +21,7 @@ public class Admin extends TimestampedEntity {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Même email que le compte Salesforce (enregistré en minuscules)
+    // Email (enregistré en minuscules)
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
@@ -29,7 +29,7 @@ public class Admin extends TimestampedEntity {
     @Column(name = "role_id", nullable = false)
     private Short roleId;
 
-    // Plus utilisé depuis la connexion Salesforce (V7) : reste null
+    // Pas de connexion : reste null
     @Column(length = 255)
     private String password;
 }

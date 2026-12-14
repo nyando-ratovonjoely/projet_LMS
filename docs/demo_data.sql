@@ -3,8 +3,8 @@
 -- =====================================================================
 -- À lancer APRÈS demo_reset.sql, backend arrêté :
 --     $env:PGCLIENTENCODING = "UTF8"
---     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db -f docs\demo_reset.sql
---     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db -f docs\demo_data.sql
+--     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db_isolation -f docs\demo_reset.sql
+--     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db_isolation -f docs\demo_data.sql
 --
 -- Les données sont créées COMME SI l'admin les avait saisies dans l'application :
 --   - historique du contenu (Created / Updated) avec les mêmes "photos" que les services Java ;
@@ -16,8 +16,8 @@
 -- Les actions de l'admin sont datées d'avril au 14 novembre 2026. Le statut des sessions
 -- (terminée, en cours, planifiée) est calculé selon le jour où le script est lancé.
 --
--- Formateurs créés : EXTERNES uniquement. Les formateurs INTERNES (importés depuis Salesforce
--- par l'application) sont affectés s'ils existent (idéal : au moins 10 ; s'il y en a moins,
+-- Formateurs créés : EXTERNES uniquement. Les formateurs INTERNES (s'il y en a déjà dans la base)
+-- sont affectés s'ils existent (idéal : au moins 10 ; s'il y en a moins,
 -- certains sont réutilisés ; s'il n'y en a aucun, ces affectations sont ignorées).
 -- Tout est dans une transaction : en cas d'erreur, rien n'est enregistré.
 -- =====================================================================
@@ -75,8 +75,7 @@ END $$ LANGUAGE plpgsql;
 
 CREATE FUNCTION pg_temp.snap_trainer(tid bigint) RETURNS text[] AS $$
     SELECT ARRAY['firstName', first_name, 'lastName', last_name, 'email', email, 'phone', phone,
-                 'countryId', country_id::text, 'companyId', company_id::text, 'specialty', specialty,
-                 'salesforceEmployeeId', salesforce_employee_id]
+                 'countryId', country_id::text, 'companyId', company_id::text, 'specialty', specialty]
     FROM trainer WHERE id = tid;
 $$ LANGUAGE sql;
 
@@ -434,7 +433,7 @@ END $$ LANGUAGE plpgsql;
 -- =====================================================================
 DO $$
 DECLARE
-    -- formateurs internes existants (importés depuis Salesforce)
+    -- formateurs internes existants (déjà dans la base)
     i0 bigint := pg_temp.internal_any(0);
     i1 bigint := pg_temp.internal_any(1);
     i2 bigint := pg_temp.internal_any(2);
@@ -1164,12 +1163,12 @@ BEGIN
 
     RAISE NOTICE 'Données créées : % entreprises, % formateurs externes, % formations, % parcours, % sessions.',
         (SELECT COUNT(*) FROM company),
-        (SELECT COUNT(*) FROM trainer WHERE salesforce_employee_id IS NULL),
+        (SELECT COUNT(*) FROM v_trainer_list WHERE trainer_type_code = 'EXTERNAL'),
         (SELECT COUNT(*) FROM training),
         (SELECT COUNT(*) FROM learning_path),
         (SELECT COUNT(*) FROM training_session);
     IF nb_internal = 0 THEN
-        RAISE NOTICE 'Aucun formateur interne actif : leurs affectations ont été ignorées (importe-les depuis Salesforce, puis relance reset + data).';
+        RAISE NOTICE 'Aucun formateur interne actif : leurs affectations ont été ignorées (cette version ne crée que des formateurs externes).';
     ELSIF nb_internal < 10 THEN
         RAISE NOTICE 'Seulement % formateurs internes actifs : certains sont affectés à plusieurs formations (10 conseillés).', nb_internal;
     END IF;

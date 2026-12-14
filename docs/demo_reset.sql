@@ -6,9 +6,9 @@
 --   - la structure (tables, vues, migrations Flyway) ;
 --   - les données de référence (pays, types, catégories, statuts, compétences, salles…) ;
 --   - les administrateurs (table admin, leur historique des statuts et leur historique de création) ;
---   - les formateurs INTERNES importés depuis Salesforce (avec leur historique).
+--   - les formateurs INTERNES (avec leur historique).
 -- Rejouable autant de fois que voulu, backend arrêté :
---     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db -f docs\demo_reset.sql
+--     psql -v ON_ERROR_STOP=1 -U postgres -d lms_db_isolation -f docs\demo_reset.sql
 -- =====================================================================
 
 BEGIN;
@@ -23,9 +23,8 @@ DELETE FROM learning_path;
 --    sessions et leurs formateurs, historiques des statuts : en cascade)
 DELETE FROM training;
 
--- 4. Formateurs externes et anciens internes de test (sans Id Salesforce)
---    Les internes importés depuis Salesforce sont gardés.
-DELETE FROM trainer WHERE salesforce_employee_id IS NULL;
+-- 4. Formateurs externes (les internes sont gardés)
+DELETE FROM trainer WHERE trainer_type_id = (SELECT id FROM trainer_type WHERE code = 'EXTERNAL');
 
 -- 5. Entreprises (identifiants fiscaux, historique des statuts : en cascade)
 DELETE FROM company;
@@ -65,9 +64,9 @@ FROM (VALUES
 
 COMMIT;
 
--- Vérification : il ne reste que les formateurs internes (Salesforce)
+-- Vérification : il ne reste que les formateurs internes
 SELECT 'companies' AS element, COUNT(*) FROM company
-UNION ALL SELECT 'trainers (internes Salesforce)', COUNT(*) FROM trainer
+UNION ALL SELECT 'trainers (internes)', COUNT(*) FROM trainer
 UNION ALL SELECT 'trainings', COUNT(*) FROM training
 UNION ALL SELECT 'learning paths', COUNT(*) FROM learning_path
 UNION ALL SELECT 'sessions', COUNT(*) FROM training_session;
