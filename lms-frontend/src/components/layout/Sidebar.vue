@@ -69,25 +69,26 @@ watch(() => route.path, (path) => {
       isCollapsed ? 'lg:w-20' : 'lg:w-64',
       isMobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
     ]"
-    class="fixed lg:static inset-y-0 left-0 bg-ink text-white flex flex-col justify-between shadow-xl z-40 transition-all duration-300 ease-in-out select-none border-r border-white/10"
+    class="fixed lg:static inset-y-0 left-0 bg-ink text-white flex flex-col justify-between z-40 transition-colors duration-300 ease-in-out select-none border-r border-white/10"
   >
     <div class="overflow-y-auto">
       <!-- Header / Logo -->
-      <div class="h-16 flex items-center justify-between px-4 bg-ink-dark border-b border-white/10 sticky top-0 z-10">
+      <!-- Même hauteur que l'en-tête des pages : 4.5rem de contenu + 1px de bordure -->
+      <div class="h-[calc(4.5rem+1px)] flex items-center justify-between px-4 bg-ink-dark border-b border-white/10 sticky top-0 z-10">
         <div class="flex items-center gap-3 overflow-hidden">
           <div class="w-9 h-9 rounded-lg bg-gold flex items-center flex-shrink-0 justify-center font-bold text-ink text-lg shadow-xs">
             S
           </div>
           <div v-show="!isCollapsed || isMobileMenuOpen" class="transition-opacity duration-200">
             <h1 class="font-bold text-base leading-tight text-white tracking-wide">Spoon LMS</h1>
-            <p class="text-[10px] text-gold font-semibold uppercase tracking-widest">Enterprise LMS</p>
+            <p class="text-xs text-gold font-semibold">Back-office</p>
           </div>
         </div>
 
         <button
           @click="$emit('toggle-collapse')"
           class="hidden lg:flex items-center justify-center w-7 h-7 rounded-md bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer"
-          :title="isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'"
+          :title="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
         >
           <svg class="w-4 h-4 transition-transform duration-300" :class="{ 'rotate-180': isCollapsed }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
@@ -103,7 +104,7 @@ watch(() => route.path, (path) => {
           to="/dashboard"
           @click="$emit('close-mobile-menu')"
           :class="route.path === '/dashboard' ? 'text-gold font-bold bg-white/5' : 'text-white/70 hover:text-white'"
-          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-colors group cursor-pointer"
         >
           <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/dashboard' ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
@@ -116,7 +117,7 @@ watch(() => route.path, (path) => {
           to="/activity-log"
           @click="$emit('close-mobile-menu')"
           :class="route.path === '/activity-log' ? 'text-gold font-bold bg-white/5' : 'text-white/70 hover:text-white'"
-          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-colors group cursor-pointer"
         >
           <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/activity-log' ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
@@ -129,7 +130,7 @@ watch(() => route.path, (path) => {
           to="/administrators"
           @click="$emit('close-mobile-menu')"
           :class="route.path === '/administrators' ? 'text-gold font-bold bg-white/5' : 'text-white/70 hover:text-white'"
-          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-all group cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-lg hover:bg-white/5 transition-colors group cursor-pointer"
         >
           <svg class="w-5 h-5 flex-shrink-0" :class="route.path === '/administrators' ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -141,10 +142,11 @@ watch(() => route.path, (path) => {
         <div class="space-y-1">
           <button
             @click="isCompanySubmenuOpen = !isCompanySubmenuOpen"
-            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
+            :class="isCompanySubmenuOpen ? 'text-white bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <svg class="w-5 h-5 flex-shrink-0 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 flex-shrink-0" :class="isCompanySubmenuOpen ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/>
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Companies">Companies</span>
@@ -168,7 +170,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Company List
+              Company list
             </RouterLink>
             <RouterLink
               to="/companies/new"
@@ -177,7 +179,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Add Company
+              Add company
             </RouterLink>
           </div>
         </div>
@@ -186,10 +188,11 @@ watch(() => route.path, (path) => {
         <div class="space-y-1">
           <button
             @click="isTrainerSubmenuOpen = !isTrainerSubmenuOpen"
-            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
+            :class="isTrainerSubmenuOpen ? 'text-white bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <svg class="w-5 h-5 flex-shrink-0 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 flex-shrink-0" :class="isTrainerSubmenuOpen ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Trainers">Trainers</span>
@@ -213,7 +216,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Trainer List
+              Trainer list
             </RouterLink>
             <RouterLink
               to="/trainers/new"
@@ -222,7 +225,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Register New
+              Add trainer
             </RouterLink>
           </div>
         </div>
@@ -231,10 +234,11 @@ watch(() => route.path, (path) => {
         <div class="space-y-1">
           <button
             @click="isFormationSubmenuOpen = !isFormationSubmenuOpen"
-            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
+            :class="isFormationSubmenuOpen ? 'text-white bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <svg class="w-5 h-5 flex-shrink-0 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 flex-shrink-0" :class="isFormationSubmenuOpen ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Trainings">Trainings</span>
@@ -267,7 +271,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Create Training
+              Add training
             </RouterLink>
           </div>
         </div>
@@ -276,10 +280,11 @@ watch(() => route.path, (path) => {
         <div class="space-y-1">
           <button
             @click="isSessionSubmenuOpen = !isSessionSubmenuOpen"
-            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
+            :class="isSessionSubmenuOpen ? 'text-white bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <svg class="w-5 h-5 flex-shrink-0 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 flex-shrink-0" :class="isSessionSubmenuOpen ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
               </svg>
               <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Sessions">Sessions</span>
@@ -303,7 +308,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Session List
+              Session list
             </RouterLink>
             <RouterLink
               to="/sessions/new"
@@ -312,7 +317,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Create Session
+              Add session
             </RouterLink>
           </div>
         </div>
@@ -321,13 +326,14 @@ watch(() => route.path, (path) => {
         <div class="space-y-1">
           <button
             @click="isLearningPathSubmenuOpen = !isLearningPathSubmenuOpen"
-            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white bg-white/5 rounded-lg transition-all cursor-pointer hover:bg-white/10"
+            :class="isLearningPathSubmenuOpen ? 'text-white bg-white/5' : 'text-white/70 hover:text-white hover:bg-white/5'"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <svg class="w-5 h-5 flex-shrink-0 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 flex-shrink-0" :class="isLearningPathSubmenuOpen ? 'text-gold' : 'text-white/50 group-hover:text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
               </svg>
-              <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Learning Paths">Learning Paths</span>
+              <span v-show="!isCollapsed || isMobileMenuOpen" class="truncate" title="Learning Paths">Learning paths</span>
             </div>
             <svg
               v-show="!isCollapsed || isMobileMenuOpen"
@@ -348,7 +354,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Learning Path List
+              Learning path list
             </RouterLink>
             <RouterLink
               to="/learning-paths/new"
@@ -357,7 +363,7 @@ watch(() => route.path, (path) => {
               class="w-full text-left py-2 px-2.5 rounded-md text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-              Create Learning Path
+              Add learning path
             </RouterLink>
           </div>
         </div>
@@ -374,7 +380,7 @@ watch(() => route.path, (path) => {
           </div>
           <div v-show="!isCollapsed || isMobileMenuOpen" class="min-w-0 truncate">
             <p class="text-xs font-semibold text-white truncate" :title="adminName">{{ adminName }}</p>
-            <p class="text-[10px] text-white/50 truncate">Spoon Consulting</p>
+            <p class="text-[11px] text-white/50 truncate">Spoon Consulting</p>
           </div>
         </div>
 

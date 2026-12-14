@@ -90,7 +90,7 @@ const fillDemoSession = () => {
   form.value.startDate = '2027-01-05'
   form.value.endDate = '2027-01-05'   // 1 jour : même date de début et de fin
   form.value.deliveryModeId = deliveryModes.value.find(m => m.code === 'FACE_TO_FACE')?.id ?? null
-  form.value.maxParticipants = 25
+  form.value.maxParticipants = 10
   form.value.countryId = madagascar ? madagascar.id : null
   form.value.roomId = room ? room.id : null
 }
@@ -143,7 +143,7 @@ const selectFormation = async (trainingId) => {
       .filter(t => training.trainerIds.includes(t.id) && t.active)
       .map(t => t.id)
     formationSearchQuery.value = ''
-    if (!isEditMode.value) fillDemoSession()   // PRÉSENTATION : garde 25 places (sinon celles de la formation)
+    if (!isEditMode.value) fillDemoSession()   // PRÉSENTATION : garde 10 places (sinon celles de la formation)
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   }
@@ -235,7 +235,7 @@ const handleSubmit = async () => {
       return
     }
     const id = await createSession(buildRequest())
-    successMessage.value = `Session created as PLANNED (id ${id}) — ${batchLabel.value}.`
+    showToast(`Session created as PLANNED (id ${id}) — ${batchLabel.value}.`)
     form.value = emptyForm()
     selectedFormation.value = null
   } catch (error) {
@@ -251,26 +251,30 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-              {{ isEditMode ? 'Edit Session' : 'Create New Session' }}
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+              {{ isEditMode ? 'Edit session' : 'Add session' }}
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Schedule a batch for a published training and optionally assign trainers
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            A session of a published training
           </p>
         </div>
       </div>
 
-      <RouterLink to="/sessions" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
+      <RouterLink to="/sessions" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Sessions
+        Back to sessions
       </RouterLink>
       </div>
     </header>
@@ -279,30 +283,27 @@ const handleSubmit = async () => {
     <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Messages -->
-      <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
-        {{ successMessage }}
-      </div>
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         <p>{{ errorMessage }}</p>
         <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
-          <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
+          <template v-for="(message, field) in fieldErrors" :key="field"><li v-if="!['startDate', 'endDate', 'deliveryModeId', 'maxParticipants', 'meetingLink', 'countryId', 'roomId'].includes(field)">{{ message }}</li></template>
         </ul>
       </div>
 
       <!-- ÉTAPE 1 : FORMATION -->
-      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+      <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Training</h2>
+          <h2 class="text-sm font-semibold text-primary-dark">1. Training</h2>
           <p class="text-xs text-ink/50 mt-1">Only published trainings can have scheduled sessions</p>
         </div>
 
         <div v-if="!selectedFormation">
-          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Search Training *</label>
+          <label class="block text-xs font-semibold text-primary-dark mb-1">Search training <span class="text-coral">*</span></label>
           <input
             v-model="formationSearchQuery"
             type="text"
             placeholder="Type a training title to search..."
-            class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
+            class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
           />
 
           <div v-if="formationSearchQuery.trim()" class="mt-2 border border-mist rounded-lg divide-y divide-mist max-h-56 overflow-y-auto">
@@ -317,7 +318,7 @@ const handleSubmit = async () => {
               class="w-full text-left p-3 text-xs hover:bg-cream transition-colors cursor-pointer"
             >
               <p class="font-semibold text-primary-dark">{{ f.title }}</p>
-              <p class="text-[10px] text-ink/50 mt-0.5">{{ f.categoryLabel }} · {{ f.deliveryModeLabel }}</p>
+              <p class="text-[11px] text-ink/50 mt-0.5">{{ f.categoryLabel }} · {{ f.deliveryModeLabel }}</p>
             </button>
           </div>
 
@@ -329,7 +330,7 @@ const handleSubmit = async () => {
         <div v-else class="flex items-center justify-between bg-cream border border-mist rounded-lg p-3">
           <div>
             <p class="text-xs font-bold text-primary-dark">{{ selectedFormation.title }}</p>
-            <p class="text-[10px] text-ink/50">{{ selectedFormationCategory }}</p>
+            <p class="text-[11px] text-ink/50">{{ selectedFormationCategory }}</p>
           </div>
           <button v-if="!isEditMode" type="button" @click="clearFormation" class="text-xs font-bold text-primary hover:underline cursor-pointer">
             Change
@@ -338,9 +339,9 @@ const handleSubmit = async () => {
       </div>
 
       <!-- ÉTAPE 2 : DÉTAILS DE LA SESSION -->
-      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+      <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Session Details</h2>
+          <h2 class="text-sm font-semibold text-primary-dark">2. Session details</h2>
           <p class="text-xs text-ink/50 mt-1">Batch name is generated automatically from the start date</p>
         </div>
 
@@ -350,60 +351,67 @@ const handleSubmit = async () => {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Start Date *</label>
-            <input v-model="form.startDate" type="date" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Start date <span class="text-coral">*</span></label>
+            <input v-model="form.startDate" type="date" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.startDate" class="text-[11px] text-coral mt-1">{{ fieldErrors.startDate }}</p>
           </div>
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">End Date *</label>
-            <input v-model="form.endDate" type="date" :min="form.startDate" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">End date <span class="text-coral">*</span></label>
+            <input v-model="form.endDate" type="date" :min="form.startDate" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.endDate" class="text-[11px] text-coral mt-1">{{ fieldErrors.endDate }}</p>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Mode *</label>
-            <select v-model="form.deliveryModeId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Mode <span class="text-coral">*</span></label>
+            <select v-model="form.deliveryModeId" class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
               <option :value="null">-- Select --</option>
               <option v-for="m in deliveryModes" :key="m.id" :value="m.id">{{ m.label }}</option>
             </select>
+            <p v-if="fieldErrors.deliveryModeId" class="text-[11px] text-coral mt-1">{{ fieldErrors.deliveryModeId }}</p>
           </div>
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Max Participants</label>
-            <input v-model="form.maxParticipants" type="number" min="1" placeholder="e.g. 20" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Max participants</label>
+            <input v-model="form.maxParticipants" type="number" min="1" placeholder="e.g. 20" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.maxParticipants" class="text-[11px] text-coral mt-1">{{ fieldErrors.maxParticipants }}</p>
           </div>
         </div>
 
         <!-- Lien : virtuel ou hybride -->
         <div v-if="needsLink">
-          <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Meeting Link *</label>
-          <input v-model="form.meetingLink" type="url" placeholder="https://..." class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          <label class="block text-xs font-semibold text-primary-dark mb-1">Meeting link <span class="text-coral">*</span></label>
+          <input v-model="form.meetingLink" type="url" placeholder="https://..." class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+          <p v-if="fieldErrors.meetingLink" class="text-[11px] text-coral mt-1">{{ fieldErrors.meetingLink }}</p>
         </div>
 
         <!-- Lieu : présentiel ou hybride -->
         <div v-if="needsVenue" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-mist">
           <div class="pt-4">
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Country *</label>
-            <select v-model="form.countryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Country <span class="text-coral">*</span></label>
+            <select v-model="form.countryId" class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
               <option :value="null">-- Select a country --</option>
               <option v-for="c in venueCountries" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
+            <p v-if="fieldErrors.countryId" class="text-[11px] text-coral mt-1">{{ fieldErrors.countryId }}</p>
           </div>
           <div class="pt-4">
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Room *</label>
-            <select v-model="form.roomId" :disabled="!form.countryId" class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-cream">
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Room <span class="text-coral">*</span></label>
+            <select v-model="form.roomId" :disabled="!form.countryId" class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-cream">
               <option :value="null">-- Select a room --</option>
               <option v-for="room in roomOptions" :key="room.id" :value="room.id">
                 {{ room.name }}{{ room.capacity ? ` (${room.capacity} ${room.capacity === 1 ? 'seat' : 'seats'})` : '' }}
               </option>
             </select>
+            <p v-if="fieldErrors.roomId" class="text-[11px] text-coral mt-1">{{ fieldErrors.roomId }}</p>
           </div>
         </div>
       </div>
 
       <!-- ÉTAPE 3 : FORMATEURS -->
-      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+      <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">3. Assign Trainer(s)</h2>
+          <h2 class="text-sm font-semibold text-primary-dark">3. Assign trainer(s)</h2>
           <p class="text-xs text-ink/50 mt-1">Optional — can also be assigned later from the session list</p>
         </div>
 
@@ -429,10 +437,10 @@ const handleSubmit = async () => {
               :key="trainer.id"
               type="button"
               @click="addTrainer(trainer.id)"
-              class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+              class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <span>+</span> {{ trainer.firstName }} {{ trainer.lastName }}
-              <span class="text-[10px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
+              <span class="text-[11px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
             </button>
 
             <button
@@ -440,7 +448,7 @@ const handleSubmit = async () => {
               type="button"
               @click="isOthersSearchOpen = !isOthersSearchOpen"
               :class="isOthersSearchOpen ? 'bg-primary-dark text-white' : 'bg-white text-primary-dark border border-mist hover:bg-cream'"
-              class="text-xs font-bold px-2.5 py-1.5 rounded-lg transition-all cursor-pointer"
+              class="text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               {{ isOthersSearchOpen ? '← Close' : 'Others' }}
             </button>
@@ -451,7 +459,7 @@ const handleSubmit = async () => {
               v-model="othersSearchQuery"
               type="text"
               placeholder="Search a trainer by name or specialty..."
-              class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+              class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
             />
             <div v-if="filteredOtherTrainers.length === 0" class="text-xs text-ink/40 italic">
               No trainer matches your search.
@@ -462,10 +470,10 @@ const handleSubmit = async () => {
                 :key="trainer.id"
                 type="button"
                 @click="addTrainer(trainer.id)"
-                class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                class="bg-cream hover:bg-mist text-primary-dark border border-mist text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <span>+</span> {{ trainer.firstName }} {{ trainer.lastName }}
-                <span class="text-[10px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
+                <span class="text-[11px] text-ink/40">({{ trainer.trainerTypeLabel }})</span>
               </button>
             </div>
           </div>
@@ -482,7 +490,7 @@ const handleSubmit = async () => {
           @click="handleSubmit"
           :disabled="!canSubmit || saving"
           :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
-          class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
+          class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-colors"
         >
           {{ saving ? 'Saving...' : 'Save' }}        </button>
       </div>

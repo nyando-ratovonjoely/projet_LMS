@@ -53,9 +53,10 @@ const goTo = (p) => {
         type="button"
         @click="goTo(page - 1)"
         :disabled="page === 1"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-mist bg-white text-ink/70 hover:bg-cream transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        title="Previous page" aria-label="Previous page"
+        class="p-1.5 text-ink/60 hover:text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
       >
-        Previous
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
       </button>
 
       <template v-for="(item, index) in pageItems" :key="index">
@@ -75,9 +76,10 @@ const goTo = (p) => {
         type="button"
         @click="goTo(page + 1)"
         :disabled="page === pageCount"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-mist bg-white text-ink/70 hover:bg-cream transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        title="Next page" aria-label="Next page"
+        class="p-1.5 text-ink/60 hover:text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
       >
-        Next
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
   </div>

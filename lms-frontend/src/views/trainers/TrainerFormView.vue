@@ -209,60 +209,63 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            {{ !isEditMode ? 'Register New Instructor' : (isInternalTrainer ? 'Edit Internal Instructor' : 'Edit External Instructor') }}
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            {{ !isEditMode ? 'Add trainer' : (isInternalTrainer ? 'Edit internal trainer' : 'Edit external trainer') }}
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            {{ !isEditMode ? 'Add internal employee faculty or onboard external consultant experts' : (isInternalTrainer ? 'Update this internal instructor\'s specialty' : 'Update this external instructor\'s profile') }}
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            {{ !isEditMode ? 'Internal (Salesforce) or external trainer' : (isInternalTrainer ? 'Only the specialty can be changed' : 'Trainer details') }}
           </p>
         </div>
       </div>
 
       <RouterLink
         to="/trainers"
-        class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer"
+        class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Directory
+        Back to trainers
       </RouterLink>
       </div>
     </header>
 
     <!-- Form Content -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-6">
+      <form @submit.prevent="handleSubmit" class="space-y-4">
 
         <!-- ÉTAPE 1 : type de formateur (création seulement) -->
-        <div v-if="!isEditMode" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+        <div v-if="!isEditMode" class="bg-white px-6 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8 rounded-lg border border-mist shadow-xs space-y-4">
           <div>
-            <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Select Classification</h2>
-            <p class="text-xs text-ink/50 mt-1">Choose instructor affiliation to configure system attributes</p>
+            <h2 class="text-sm font-semibold text-primary-dark">1. Select classification</h2>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <label
               :class="trainerType === 'INTERNAL' ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-mist bg-white'"
-              class="relative border rounded-xl p-5 flex items-start gap-4 cursor-pointer transition-all"
+              class="relative border rounded-lg p-5 flex items-start gap-4 cursor-pointer transition-colors"
             >
               <input type="radio" value="INTERNAL" v-model="trainerType" class="mt-1 text-primary focus:ring-primary"/>
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-sm text-primary-dark">Internal Staff</span>
-                  <span class="bg-primary/10 text-primary px-2 py-0.5 rounded text-[10px] font-bold">Spoon Employee</span>
+                  <span class="font-bold text-sm text-primary-dark">Internal</span>
+                  <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-md text-[11px] font-bold">Spoon employee</span>
                 </div>
                 <p class="text-xs text-ink/60 mt-1 leading-relaxed">Select an active internal Spoon Consulting employee from company directory.</p>
               </div>
@@ -270,25 +273,24 @@ const handleSubmit = async () => {
 
             <label
               :class="trainerType === 'EXTERNAL' ? 'border-gold bg-gold/5 ring-2 ring-gold/20' : 'border-mist bg-white'"
-              class="relative border rounded-xl p-5 flex items-start gap-4 cursor-pointer transition-all"
+              class="relative border rounded-lg p-5 flex items-start gap-4 cursor-pointer transition-colors"
             >
               <input type="radio" value="EXTERNAL" v-model="trainerType" class="mt-1 text-gold focus:ring-gold"/>
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-sm text-primary-dark">External Vendor</span>
-                  <span class="bg-gold/20 text-gold-dark px-2 py-0.5 rounded text-[10px] font-bold">Consultant</span>
+                  <span class="font-bold text-sm text-primary-dark">External</span>
+                  <span class="bg-gold/20 text-gold-dark px-2 py-0.5 rounded-md text-[11px] font-bold">Consultant</span>
                 </div>
-                <p class="text-xs text-ink/60 mt-1 leading-relaxed">Onboard a third-party instructor, freelance expert or partner provider.</p>
+                <p class="text-xs text-ink/60 mt-1 leading-relaxed">Trainer from a partner company.</p>
               </div>
             </label>
           </div>
         </div>
 
         <!-- ÉTAPE 2 : profil du formateur interne (annuaire Spoon) -->
-        <div v-if="trainerType === 'INTERNAL' && !isEditMode" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-6">
+        <div v-if="trainerType === 'INTERNAL' && !isEditMode" class="bg-white px-6 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8 rounded-lg border border-mist shadow-xs space-y-6">
           <div>
-            <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Profile Information (Internal Employee)</h2>
-            <p class="text-xs text-ink/50 mt-1">Select an active Spoon Consulting employee from Salesforce</p>
+            <h2 class="text-sm font-semibold text-primary-dark">2. Profile information (Internal employee)</h2>
           </div>
 
           <!-- Chargement / erreur Salesforce / aucun candidat -->
@@ -303,12 +305,12 @@ const handleSubmit = async () => {
 
           <!-- Liste des employés : un clic sélectionne l'employé -->
           <div v-else-if="candidatesLoaded" class="space-y-3">
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider">Select Employee *</label>
+            <label class="block text-xs font-semibold text-primary-dark">Select employee <span class="text-coral">*</span></label>
             <input
               v-model="employeeSearch"
               type="text"
               placeholder="Search by name, email, department or title..."
-              class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
+              class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"
             />
             <div class="border border-mist rounded-lg divide-y divide-mist max-h-72 overflow-y-auto">
               <button
@@ -324,12 +326,7 @@ const handleSubmit = async () => {
                     {{ emp.firstName }} {{ emp.lastName }}
                     <span class="text-ink/40 font-medium">· {{ emp.employeeNumber }}</span>
                   </p>
-                  <p class="text-[11px] text-ink/60 truncate" :title="`${emp.title || '—'} · ${emp.department || '—'}`">{{ emp.title || '—' }} · {{ emp.department || '—' }}</p>
-                  <p class="text-[10px] text-ink/50 truncate" :title="emp.email || 'No email'">{{ emp.email || 'No email' }}</p>
                 </div>
-                <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-[10px] font-bold flex-shrink-0">
-                  {{ emp.country || '—' }}
-                </span>
               </button>
               <p v-if="filteredCandidates.length === 0" class="px-4 py-3 text-xs text-ink/40">No employee matches your search.</p>
             </div>
@@ -338,12 +335,12 @@ const handleSubmit = async () => {
           <!-- Employé choisi : lecture seule (données Salesforce) -->
           <div v-if="selectedEmployee" class="bg-cream border border-mist rounded-lg p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <p class="text-xs font-bold text-primary-dark uppercase tracking-wider">Selected Employee</p>
-              <span class="bg-primary/10 text-primary px-2 py-0.5 rounded text-[10px] font-bold">Managed in Salesforce</span>
+              <p class="text-xs font-semibold text-primary-dark">Selected employee</p>
+              <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-md text-[11px] font-bold">Managed in Salesforce</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <p><span class="text-ink/40">Name:</span> <span class="font-semibold text-ink">{{ selectedEmployee.firstName }} {{ selectedEmployee.lastName }}</span></p>
-              <p><span class="text-ink/40">Employee No.:</span> <span class="font-semibold text-ink">{{ selectedEmployee.employeeNumber }}</span></p>
+              <p><span class="text-ink/40">Employee no.:</span> <span class="font-semibold text-ink">{{ selectedEmployee.employeeNumber }}</span></p>
               <p><span class="text-ink/40">Email:</span> <span class="font-semibold text-ink">{{ selectedEmployee.email || '—' }}</span></p>
               <p><span class="text-ink/40">Phone:</span> <span class="font-semibold text-ink">{{ selectedEmployee.phone || '—' }}</span></p>
               <p><span class="text-ink/40">Country:</span> <span class="font-semibold text-ink">{{ selectedEmployee.country || '—' }}</span></p>
@@ -352,21 +349,21 @@ const handleSubmit = async () => {
           </div>
 
           <div v-if="selectedEmployee">
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Core Specialty Domain *</label>
-            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Core specialty domain <span class="text-coral">*</span></label>
+            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
             <p v-if="fieldErrors.specialty" class="text-[11px] text-coral mt-1">{{ fieldErrors.specialty }}</p>
             <p v-if="fieldErrors.salesforceEmployeeId" class="text-[11px] text-coral mt-1">{{ fieldErrors.salesforceEmployeeId }}</p>
           </div>
         </div>
 
         <!-- MODIFICATION d'un formateur interne : seule la spécialité appartient au LMS -->
-        <div v-else-if="isEditMode && isInternalTrainer && internalTrainer" class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-6">
+        <div v-else-if="isEditMode && isInternalTrainer && internalTrainer" class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-6">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">Profile Information (Internal Employee)</h2>
+              <h2 class="text-sm font-semibold text-primary-dark">Profile information (Internal employee)</h2>
               <p class="text-xs text-ink/50 mt-1">Personal information comes from Salesforce and cannot be changed here</p>
             </div>
-            <span class="bg-primary/10 text-primary px-2 py-0.5 rounded text-[10px] font-bold flex-shrink-0">Managed in Salesforce</span>
+            <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-md text-[11px] font-bold flex-shrink-0">Managed in Salesforce</span>
           </div>
 
           <div class="bg-cream border border-mist rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -378,82 +375,87 @@ const handleSubmit = async () => {
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Core Specialty Domain *</label>
-            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Core specialty domain <span class="text-coral">*</span></label>
+            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
             <p v-if="fieldErrors.specialty" class="text-[11px] text-coral mt-1">{{ fieldErrors.specialty }}</p>
           </div>
         </div>
 
         <!-- ÉTAPE 2 : profil du formateur externe -->
-        <div v-else class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-6">
+        <div v-else class="bg-white px-6 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8 rounded-lg border border-mist shadow-xs space-y-6">
           <div>
-            <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">
+            <h2 class="text-sm font-semibold text-primary-dark">
               {{ isEditMode ? 'Profile Information (External Partner)' : '2. Profile Information (External Partner)' }}
             </h2>
-            <p class="text-xs text-ink/50 mt-1">Provide instructor contact and professional expertise details</p>
+            <p v-if="isEditMode" class="text-xs text-ink/50 mt-1">Contact details and specialty</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">First Name *</label>
-              <input v-model="form.firstName" required type="text" placeholder="e.g. John" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">First name <span class="text-coral">*</span></label>
+              <input v-model="form.firstName" required type="text" placeholder="e.g. John" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
               <p v-if="fieldErrors.firstName" class="text-[11px] text-coral mt-1">{{ fieldErrors.firstName }}</p>
             </div>
             <div>
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Last Name *</label>
-              <input v-model="form.lastName" required type="text" placeholder="e.g. Smith" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Last name <span class="text-coral">*</span></label>
+              <input v-model="form.lastName" required type="text" placeholder="e.g. Smith" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
               <p v-if="fieldErrors.lastName" class="text-[11px] text-coral mt-1">{{ fieldErrors.lastName }}</p>
             </div>
           </div>
 
+          <!-- Pays et téléphone côte à côte -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Pays : venant de la base -->
             <div>
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Instructor Location / Country *</label>
-              <select v-model="form.countryId" required class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Country <span class="text-coral">*</span></label>
+              <select v-model="form.countryId" required class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
                 <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.name }} ({{ c.phoneCode }})</option>
               </select>
               <p v-if="fieldErrors.countryId" class="text-[11px] text-coral mt-1">{{ fieldErrors.countryId }}</p>
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Instructor Personal Email *</label>
-              <input v-model="form.email" required type="email" placeholder="e.g. j.smith@external-firm.com" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
-              <p v-if="fieldErrors.email" class="text-[11px] text-coral mt-1">{{ fieldErrors.email }}</p>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Phone</label>
+              <div class="flex gap-2">
+                <span class="inline-flex items-center px-3.5 rounded-lg border border-mist bg-cream text-xs font-bold text-primary-dark min-w-[70px] justify-center">
+                  {{ currentPhoneCode }}
+                </span>
+                <input v-model="form.phoneNumber" type="tel" placeholder="e.g. 34 12 345 67" class="flex-1 border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              </div>
             </div>
           </div>
 
+          <!-- Email seul -->
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Instructor Direct Phone Number</label>
-            <div class="flex gap-2">
-              <span class="inline-flex items-center px-3.5 rounded-lg border border-mist bg-cream text-xs font-bold text-primary-dark min-w-[70px] justify-center">
-                {{ currentPhoneCode }}
-              </span>
-              <input v-model="form.phoneNumber" type="tel" placeholder="e.g. 34 12 345 67" class="flex-1 border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
-            </div>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Email <span class="text-coral">*</span></label>
+            <input v-model="form.email" required type="email" placeholder="e.g. j.smith@external-firm.com" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.email" class="text-[11px] text-coral mt-1">{{ fieldErrors.email }}</p>
           </div>
 
-          <!-- Entreprise : entreprises actives venant de la base -->
-          <div class="pt-4 border-t border-mist space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider">Affiliated Company *</label>
-              <RouterLink to="/companies/new" class="text-xs font-bold text-primary hover:underline">
-                + Register New Company
-              </RouterLink>
+          <!-- Entreprise et spécialité côte à côte -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Entreprise : entreprises actives venant de la base -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-semibold text-primary-dark">Company <span class="text-coral">*</span></label>
+                <RouterLink to="/companies/new" class="text-xs font-bold text-primary hover:underline">
+                  + Add company
+                </RouterLink>
+              </div>
+              <select v-model="form.companyId" required class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option :value="null">-- Select company from directory --</option>
+                <option v-for="comp in companyOptions" :key="comp.id" :value="comp.id">
+                  {{ comp.name }} ({{ comp.countryName }}){{ comp.active ? '' : ' - inactive' }}
+                </option>
+              </select>
+              <p v-if="fieldErrors.companyId" class="text-[11px] text-coral mt-1">{{ fieldErrors.companyId }}</p>
             </div>
-            <select v-model="form.companyId" required class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-              <option :value="null">-- Select Company from Directory --</option>
-              <option v-for="comp in companyOptions" :key="comp.id" :value="comp.id">
-                {{ comp.name }} ({{ comp.countryName }}){{ comp.active ? '' : ' - inactive' }}
-              </option>
-            </select>
-            <p v-if="fieldErrors.companyId" class="text-[11px] text-coral mt-1">{{ fieldErrors.companyId }}</p>
-          </div>
 
-          <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Core Specialty Domain *</label>
-            <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
-            <p v-if="fieldErrors.specialty" class="text-[11px] text-coral mt-1">{{ fieldErrors.specialty }}</p>
+            <div>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Core specialty domain <span class="text-coral">*</span></label>
+              <input v-model="form.specialty" required type="text" placeholder="e.g. Salesforce Marketing Cloud, Java Microservices" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <p v-if="fieldErrors.specialty" class="text-[11px] text-coral mt-1">{{ fieldErrors.specialty }}</p>
+            </div>
           </div>
         </div>
 
@@ -465,7 +467,7 @@ const handleSubmit = async () => {
           <button
             type="submit"
             :disabled="saving || (trainerType === 'INTERNAL' && !isEditMode && !selectedEmployee)"
-            class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ saving ? 'Saving...' : 'Save' }}
           </button>

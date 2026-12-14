@@ -213,19 +213,23 @@ watch(() => filteredTrainers.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
-        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none">
+        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink/70 hover:bg-cream focus:outline-none">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            Trainer Directory
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            Trainers
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            Configure, monitor, and assign internal faculty and external consulting instructors
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            Internal and external trainers
           </p>
         </div>
       </div>
@@ -237,7 +241,7 @@ watch(() => filteredTrainers.value.length, (length) => {
           @click="syncWithSalesforce"
           :disabled="syncing"
           title="Update internal trainers from Salesforce (deactivates those who left)"
-          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           <span class="hidden sm:inline">{{ syncing ? 'Syncing...' : 'Sync with Salesforce' }}</span>
@@ -249,7 +253,7 @@ watch(() => filteredTrainers.value.length, (length) => {
           @click="exportToExcel"
           :disabled="exporting || filteredTrainers.length === 0"
           :title="exportTitle"
-          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           <span class="hidden sm:inline">{{ exporting ? 'Exporting...' : 'Export to Excel' }}</span>
@@ -257,45 +261,37 @@ watch(() => filteredTrainers.value.length, (length) => {
 
         <RouterLink
           to="/trainers/new"
-          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
         >
           <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-          <span class="hidden sm:inline">Add New Trainer</span>
+          <span class="hidden sm:inline">Add trainer</span>
         </RouterLink>
       </div>
       </div>
     </header>
 
     <!-- Main Body -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Filtered Total</p>
-          <p class="text-2xl font-extrabold text-primary-dark mt-1">{{ filteredTrainers.length }}</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs">
+          <p class="text-xs font-semibold text-ink/50">Internal</p>
+          <p class="text-2xl font-semibold text-ink mt-1">{{ internalCount }}</p>
         </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Internal Staff</p>
-          <p class="text-2xl font-extrabold text-primary mt-1">{{ internalCount }}</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">External Vendors</p>
-          <p class="text-2xl font-extrabold text-gold mt-1">{{ externalCount }}</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-mist shadow-xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/50">Jurisdiction</p>
-          <p class="text-2xl font-extrabold text-coral mt-1">{{ selectedCountryCode }}</p>
+        <div class="bg-white p-5 rounded-lg border border-mist shadow-xs">
+          <p class="text-xs font-semibold text-ink/50">External</p>
+          <p class="text-2xl font-semibold text-ink mt-1">{{ externalCount }}</p>
         </div>
       </div>
 
       <!-- Filter & Search Toolbar -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="-mt-2 bg-white p-4 rounded-lg shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-1">
 
           <div class="relative flex-1">
@@ -306,28 +302,28 @@ watch(() => filteredTrainers.value.length, (length) => {
               v-model="searchQuery"
               type="text"
               placeholder="Search by name, email, company or specialty..."
-              class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-ink/40"
+              class="w-full pl-10 pr-4 py-2 border border-mist rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors placeholder:text-ink/40"
             />
           </div>
 
           <!-- Types de formateur : venant de la base -->
-          <select v-model="selectedTypeCode" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="ALL">All Trainer Types</option>
+          <select v-model="selectedTypeCode" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="ALL">All trainer types</option>
             <option v-for="type in trainerTypes" :key="type.id" :value="type.code">{{ type.label }}</option>
           </select>
 
           <!-- Pays : venant de la base -->
-          <select v-model="selectedCountryCode" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-            <option value="ALL">All Countries</option>
+          <select v-model="selectedCountryCode" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="ALL">All countries</option>
             <option v-for="country in countries" :key="country.id" :value="country.abbreviation">
               {{ country.name }} ({{ country.abbreviation }})
             </option>
           </select>
 
-          <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active Only</option>
-            <option value="INACTIVE">Inactive Only</option>
+          <select v-model="selectedStatus" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
+            <option value="ALL">All statuses</option>
+            <option value="ACTIVE">Active only</option>
+            <option value="INACTIVE">Inactive only</option>
           </select>
 
           <button
@@ -341,16 +337,15 @@ watch(() => filteredTrainers.value.length, (length) => {
       </div>
 
       <!-- Data Table -->
-      <div class="bg-white rounded-xl shadow-xs border border-mist overflow-hidden">
+      <div class="bg-white rounded-lg shadow-xs border border-mist overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[700px]">
             <thead class="bg-cream border-b border-mist text-xs font-bold text-primary-dark uppercase tracking-wider">
               <tr>
                 <th class="py-4 px-6">Trainer</th>
-                <th class="py-4 px-6">Jurisdiction</th>
-                <th class="py-4 px-6">Affiliated Company</th>
+                <th class="py-4 px-6">Country</th>
+                <th class="py-4 px-6">Company</th>
                 <th class="py-4 px-6">Specialty</th>
-                <th class="py-4 px-6">Status</th>
                 <th class="py-4 px-6 text-right">Actions</th>
               </tr>
             </thead>
@@ -365,8 +360,13 @@ watch(() => filteredTrainers.value.length, (length) => {
                 <!-- Formateur -->
                 <td class="py-4 px-6">
                   <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-xs flex-shrink-0">
-                      {{ trainer.firstName.charAt(0) }}{{ trainer.lastName.charAt(0) }}
+                    <!-- Avatar + pastille de statut (verte : actif, corail : inactif) -->
+                    <div class="relative flex-shrink-0" :title="trainer.active ? 'Active' : 'Inactive'">
+                      <div class="w-9 h-9 rounded-full bg-primary-dark/10 text-primary-dark font-bold flex items-center justify-center text-xs">
+                        {{ trainer.firstName.charAt(0) }}{{ trainer.lastName.charAt(0) }}
+                      </div>
+                      <span :class="trainer.active ? 'bg-primary' : 'bg-coral'" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white"></span>
+                      <span class="sr-only">{{ trainer.active ? 'Active' : 'Inactive' }}</span>
                     </div>
                     <div class="min-w-0">
                       <RouterLink
@@ -378,14 +378,14 @@ watch(() => filteredTrainers.value.length, (length) => {
                         {{ trainer.firstName }} {{ trainer.lastName }}
                       </RouterLink>
                       <p class="text-xs text-ink/50 truncate" :title="trainer.email">{{ trainer.email }}</p>
-                      <p v-if="trainer.phone" class="text-[10px] text-ink/70 font-medium flex items-center gap-1"><svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ trainer.phone }}</p>
+                      <p v-if="trainer.phone" class="text-[11px] text-ink/70 font-medium flex items-center gap-1"><svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ trainer.phone }}</p>
                     </div>
                   </div>
                 </td>
 
                 <!-- Pays -->
                 <td class="py-4 px-6">
-                  <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded text-xs font-bold">
+                  <span class="bg-cream text-primary-dark border border-mist px-2 py-0.5 rounded-md text-xs font-bold">
                     {{ trainer.countryCode }}
                   </span>
                 </td>
@@ -398,7 +398,7 @@ watch(() => filteredTrainers.value.length, (length) => {
                   </div>
                   <div v-else>
                     <p class="text-xs font-bold text-primary-dark">{{ trainer.companyName || '—' }}</p>
-                    <p v-if="trainer.companyEmail" class="text-[10px] text-ink/50">{{ trainer.companyEmail }}</p>
+                    <p v-if="trainer.companyEmail" class="text-[11px] text-ink/50">{{ trainer.companyEmail }}</p>
                   </div>
                 </td>
 
@@ -406,16 +406,6 @@ watch(() => filteredTrainers.value.length, (length) => {
                 <td class="py-4 px-6">
                   <span class="bg-cream text-primary-dark border border-mist px-2.5 py-1 rounded-md text-xs font-medium inline-block">
                     {{ trainer.specialty }}
-                  </span>
-                </td>
-
-                <!-- Statut -->
-                <td class="py-4 px-6">
-                  <span class="inline-flex items-center gap-2 text-xs font-semibold">
-                    <span :class="trainer.active ? 'bg-primary' : 'bg-coral'" class="w-2 h-2 rounded-full"></span>
-                    <span :class="trainer.active ? 'text-primary' : 'text-coral'">
-                      {{ trainer.active ? 'Active' : 'Inactive' }}
-                    </span>
                   </span>
                 </td>
 
@@ -453,7 +443,7 @@ watch(() => filteredTrainers.value.length, (length) => {
           Loading...
         </div>
         <div v-else-if="filteredTrainers.length === 0" class="p-12 text-center text-ink/40 text-sm">
-          No instructors match your filtering criteria.
+          No trainer matches your filters.
         </div>
       </div>
 
@@ -464,10 +454,10 @@ watch(() => filteredTrainers.value.length, (length) => {
       <div v-if="syncResult"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
            @click.self="syncResult = null">
-        <div class="bg-cream rounded-xl w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+        <div class="bg-cream rounded-lg w-full max-w-md max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
             <h2 class="text-sm font-bold text-primary-dark">Salesforce sync</h2>
-            <button @click="syncResult = null" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+            <button @click="syncResult = null" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
           <div class="p-6 space-y-4">
             <!-- Les nombres -->
@@ -481,7 +471,7 @@ watch(() => filteredTrainers.value.length, (length) => {
 
             <!-- À traiter : bloqués par une session proche, ou en erreur -->
             <div v-if="syncResult.toHandle.length">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-coral mb-1">To handle ({{ syncResult.toHandle.length }})</p>
+              <p class="text-xs font-semibold text-coral mb-1">To handle ({{ syncResult.toHandle.length }})</p>
               <ul class="bg-white border border-mist rounded-lg divide-y divide-mist">
                 <li v-for="item in syncResult.toHandle" :key="item.trainerId" class="px-3 py-2 text-xs">
                   <RouterLink :to="`/trainers/${item.trainerId}`" class="font-semibold text-primary-dark hover:underline">{{ item.name }}</RouterLink>
@@ -505,12 +495,12 @@ watch(() => filteredTrainers.value.length, (length) => {
       <div v-if="historyTrainer"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
            @click.self="closeHistory">
-        <div class="bg-cream rounded-xl w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+        <div class="bg-cream rounded-lg w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
             <h2 class="text-sm font-bold text-primary-dark">
               History — {{ historyTrainer.firstName }} {{ historyTrainer.lastName }}
             </h2>
-            <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+            <button @click="closeHistory" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
           <div class="p-4 space-y-4">
             <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->

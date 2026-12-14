@@ -141,19 +141,23 @@ watch(() => filteredAdmins.value.length, (length) => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
-        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-cream focus:outline-none">
+        <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink/70 hover:bg-cream focus:outline-none">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
             Administrators
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            People who can sign in to the LMS back-office with their Salesforce account
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            People who can sign in with Salesforce
           </p>
         </div>
       </div>
@@ -162,7 +166,7 @@ watch(() => filteredAdmins.value.length, (length) => {
         <button
           type="button"
           @click="openAddDialog"
-          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+          class="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
         >
           <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
           <span class="hidden sm:inline">Add administrator</span>
@@ -172,15 +176,15 @@ watch(() => filteredAdmins.value.length, (length) => {
     </header>
 
     <!-- Main Body -->
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8 space-y-4">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
       <!-- Filter & Search Toolbar -->
-      <div class="bg-white p-4 rounded-xl shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="bg-white p-4 rounded-lg shadow-xs border border-mist flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-1">
 
           <div class="relative flex-1">
@@ -191,14 +195,14 @@ watch(() => filteredAdmins.value.length, (length) => {
               v-model="searchQuery"
               type="text"
               placeholder="Search by name or email..."
-              class="w-full pl-10 pr-4 py-2 border border-mist rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-ink/40"
+              class="w-full pl-10 pr-4 py-2 border border-mist rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors placeholder:text-ink/40"
             />
           </div>
 
-          <select v-model="selectedStatus" class="border border-mist rounded-lg px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active Only</option>
-            <option value="INACTIVE">Inactive Only</option>
+          <select v-model="selectedStatus" class="border border-mist rounded-md px-3 py-2 text-xs text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer font-semibold">
+            <option value="ALL">All statuses</option>
+            <option value="ACTIVE">Active only</option>
+            <option value="INACTIVE">Inactive only</option>
           </select>
 
           <button
@@ -212,7 +216,7 @@ watch(() => filteredAdmins.value.length, (length) => {
       </div>
 
       <!-- Data Table -->
-      <div class="bg-white rounded-xl shadow-xs border border-mist overflow-hidden">
+      <div class="bg-white rounded-lg shadow-xs border border-mist overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[700px]">
             <thead class="bg-cream border-b border-mist text-xs font-bold text-primary-dark uppercase tracking-wider">
@@ -220,7 +224,7 @@ watch(() => filteredAdmins.value.length, (length) => {
                 <th class="py-4 px-6">Administrator</th>
                 <th class="py-4 px-6">Email</th>
                 <th class="py-4 px-6">Status</th>
-                <th class="py-4 px-6">Added On</th>
+                <th class="py-4 px-6">Added on</th>
                 <th class="py-4 px-6 text-right">Actions</th>
               </tr>
             </thead>
@@ -236,7 +240,7 @@ watch(() => filteredAdmins.value.length, (length) => {
                       <p class="font-semibold text-primary-dark truncate" :title="`${admin.firstName} ${admin.lastName}`">
                         {{ admin.firstName }} {{ admin.lastName }}
                       </p>
-                      <p v-if="isCurrentAdmin(admin)" class="text-[10px] text-ink/50 font-medium">You</p>
+                      <p v-if="isCurrentAdmin(admin)" class="text-[11px] text-ink/50 font-medium">You</p>
                     </div>
                   </div>
                 </td>
@@ -297,16 +301,16 @@ watch(() => filteredAdmins.value.length, (length) => {
       <div v-if="showAddDialog"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
            @click.self="closeAddDialog">
-        <div class="bg-cream rounded-xl w-full max-w-md shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+        <div class="bg-cream rounded-lg w-full max-w-md shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
             <h2 class="text-sm font-bold text-primary-dark">Add administrator</h2>
-            <button @click="closeAddDialog" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+            <button @click="closeAddDialog" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
           <form @submit.prevent="addAdmin" class="p-6 space-y-3">
             <div>
-              <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Salesforce Email *</label>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Salesforce email <span class="text-coral">*</span></label>
               <input v-model="newEmail" required type="email" placeholder="e.g. firstname.lastname@spoonconsulting.com"
-                class="w-full border border-mist rounded-lg p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none"/>
+                class="w-full border border-mist rounded-md p-3 text-xs text-ink bg-white focus:ring-2 focus:ring-primary focus:outline-none"/>
               <p v-if="addError" class="text-[11px] text-coral mt-1">{{ addError }}</p>
               <p class="text-[11px] text-ink/50 mt-1">The first name and the last name are taken from the email.</p>
             </div>
@@ -328,12 +332,12 @@ watch(() => filteredAdmins.value.length, (length) => {
       <div v-if="historyAdmin"
            class="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
            @click.self="closeHistory">
-        <div class="bg-cream rounded-xl w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-xl">
+        <div class="bg-cream rounded-lg w-full max-w-4xl max-h-[85vh] overflow-y-auto shadow-lg">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-mist bg-white rounded-t-lg">
             <h2 class="text-sm font-bold text-primary-dark">
               History — {{ historyAdmin.firstName }} {{ historyAdmin.lastName }}
             </h2>
-            <button @click="closeHistory" class="text-ink/50 hover:text-ink text-lg cursor-pointer">✕</button>
+            <button @click="closeHistory" class="text-ink/50 hover:text-ink cursor-pointer p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
           <div class="p-4 space-y-4">
             <!-- Changements de statut (désactivation / réactivation), au-dessus du tableau du contenu -->

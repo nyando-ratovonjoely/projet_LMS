@@ -152,29 +152,33 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4m-4 6h.01M9 16h.01M9 12h.01"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            {{ isEditMode ? 'Edit Company' : 'Register New Company' }}
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            {{ isEditMode ? 'Edit company' : 'Add company' }}
           </h1>
-          <p class="hidden sm:block text-xs font-normal text-ink/60">
-            {{ isEditMode ? 'Update this partner company\'s details' : 'Add a new partner company affiliated with your training providers' }}
+          <p class="hidden sm:block text-xs font-normal text-ink/50">
+            {{ isEditMode ? 'Company details' : 'A partner company of external trainers' }}
           </p>
         </div>
       </div>
 
       <RouterLink
         to="/companies"
-        class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer"
+        class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Companies
+        Back to companies
       </RouterLink>
       </div>
     </header>
@@ -183,60 +187,66 @@ const handleSubmit = async () => {
     <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Message d'erreur -->
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         {{ errorMessage }}
       </div>
 
       <form @submit.prevent="handleSubmit" class="space-y-6">
-        <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
-          <div>
-            <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Company Name *</label>
-            <input v-model="form.name" required type="text" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-            <p v-if="fieldErrors.name" class="text-[11px] text-coral mt-1">{{ fieldErrors.name }}</p>
+        <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
+          <!-- Nom et email côte à côte -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Company name <span class="text-coral">*</span></label>
+              <input v-model="form.name" required type="text" class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <p v-if="fieldErrors.name" class="text-[11px] text-coral mt-1">{{ fieldErrors.name }}</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Contact email <span class="text-coral">*</span></label>
+              <input v-model="form.email" required type="email" class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <p v-if="fieldErrors.email" class="text-[11px] text-coral mt-1">{{ fieldErrors.email }}</p>
+            </div>
           </div>
 
-          <div>
-            <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Contact Email *</label>
-            <input v-model="form.email" required type="email" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-            <p v-if="fieldErrors.email" class="text-[11px] text-coral mt-1">{{ fieldErrors.email }}</p>
-          </div>
+          <!-- Pays et téléphone côte à côte -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Country <span class="text-coral">*</span></label>
+              <select v-model="form.countryId" required class="w-full border border-mist rounded-md p-2.5 text-xs bg-white focus:ring-2 focus:ring-primary focus:outline-none">
+                <option v-for="country in countries" :key="country.id" :value="country.id">{{ country.name }}</option>
+              </select>
+            </div>
 
-          <div>
-            <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Country *</label>
-            <select v-model="form.countryId" required class="w-full border border-mist rounded-lg p-2.5 text-xs bg-white focus:ring-2 focus:ring-primary focus:outline-none">
-              <option v-for="country in countries" :key="country.id" :value="country.id">{{ country.name }}</option>
-            </select>
+            <div>
+              <label class="block text-xs font-semibold text-primary-dark mb-1">Phone</label>
+              <div class="flex gap-1.5">
+                <span class="inline-flex items-center px-2 rounded-lg border border-mist bg-cream text-xs font-bold text-ink">
+                  {{ currentPhoneCode }}
+                </span>
+                <input v-model="form.phoneNumber" type="tel" placeholder="e.g. 5712 3456" class="flex-1 border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+              </div>
+            </div>
           </div>
 
           <!-- Identifiants fiscaux : générés selon le pays choisi (ex : NIF + STAT pour Madagascar) -->
           <div v-if="currentTaxIdTypes.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div v-for="type in currentTaxIdTypes" :key="type.id">
-              <label class="block text-[10px] font-bold text-ink/60 uppercase mb-1">{{ type.code }}</label>
-              <input v-model="form.taxValues[type.id]" type="text" :placeholder="type.label" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+              <label class="block text-xs font-semibold text-ink/60 mb-1">{{ type.code }}</label>
+              <input v-model="form.taxValues[type.id]" type="text" :placeholder="type.label" class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
               <!-- Erreur du backend sur ce champ (ex : identifiant déjà utilisé par une autre entreprise) -->
               <p v-if="fieldErrors['taxId_' + type.id]" class="text-[11px] text-coral mt-1">{{ fieldErrors['taxId_' + type.id] }}</p>
             </div>
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Phone</label>
-            <div class="flex gap-1.5">
-              <span class="inline-flex items-center px-2 rounded-lg border border-mist bg-cream text-xs font-bold text-ink">
-                {{ currentPhoneCode }}
-              </span>
-              <input v-model="form.phoneNumber" type="tel" placeholder="e.g. 5712 3456" class="flex-1 border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-            </div>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Address</label>
+            <input v-model="form.address" type="text" class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Address</label>
-            <input v-model="form.address" type="text" class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-bold text-primary-dark uppercase mb-1">Company Brief</label>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Company brief</label>
             <textarea v-model="form.brief" rows="3" placeholder="Short free-text description of the company's activity..."
-              class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none resize-none"/>
+              class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none resize-none"/>
           </div>
         </div>
 
@@ -251,7 +261,7 @@ const handleSubmit = async () => {
           <button
             type="submit"
             :disabled="saving"
-            class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             {{ saving ? 'Saving...' : 'Save' }}
           </button>

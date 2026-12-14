@@ -217,7 +217,7 @@ const handleSubmit = async () => {
       return
     }
     const id = await createLearningPath(buildRequest())
-    successMessage.value = `Learning path created as DRAFT (id ${id}).`
+    showToast(`Learning path created as DRAFT (id ${id}).`)
     form.value = emptyForm()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
@@ -232,29 +232,33 @@ const handleSubmit = async () => {
 <template>
   <MainLayout v-slot="{ openMobileMenu }">
     <!-- Top Bar -->
-    <header class="bg-white border-b border-mist sticky top-0 z-10 shadow-xs">
-      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[7rem] py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header class="bg-gradient-to-r from-white via-white to-cream border-b border-mist sticky top-0 z-10 shadow-xs">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div class="flex items-center gap-4">
         <button @click="openMobileMenu" class="lg:hidden p-2 rounded-lg text-ink hover:bg-cream">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
+        <!-- Icône de la section (même icône que dans le menu) -->
+        <div class="hidden sm:flex text-primary flex-shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        </div>
         <div class="space-y-0.5">
-          <h1 class="text-base sm:text-lg font-bold text-primary-dark uppercase tracking-wider leading-tight">
-            {{ isEditMode ? 'Edit Learning Path' : 'Create Learning Path' }}
+          <h1 class="text-xl font-bold tracking-tight text-ink leading-tight">
+            {{ isEditMode ? 'Edit learning path' : 'Add learning path' }}
           </h1>
-          <p v-if="pathInfo" class="hidden sm:block text-xs font-normal text-ink/60">
+          <p v-if="pathInfo" class="hidden sm:block text-xs font-normal text-ink/50">
             {{ statusCode }} · Created {{ formatDate(pathInfo.createdAt) }} · Last updated {{ formatDate(pathInfo.updatedAt) }}
           </p>
-          <p v-else class="hidden sm:block text-xs font-normal text-ink/60">
+          <p v-else class="hidden sm:block text-xs font-normal text-ink/50">
             Organize published trainings into ordered sections, each with an ordered sequence
           </p>
         </div>
       </div>
 
-      <RouterLink to="/learning-paths" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-all cursor-pointer">
+      <RouterLink to="/learning-paths" class="text-ink/70 hover:text-primary-dark px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 border border-mist hover:bg-cream transition-colors cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Learning Paths
+        Back to learning paths
       </RouterLink>
       </div>
     </header>
@@ -263,13 +267,10 @@ const handleSubmit = async () => {
     <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- Messages -->
-      <div v-if="successMessage" class="bg-primary/10 border border-primary/30 text-primary text-xs font-semibold rounded-lg p-4">
-        {{ successMessage }}
-      </div>
-      <div v-if="errorMessage" class="bg-coral/10 border border-coral/30 text-coral text-xs font-semibold rounded-lg p-4">
+      <div v-if="errorMessage" class="sticky top-[calc(4.5rem+1px)] z-[5] bg-white border border-coral/40 border-l-4 border-l-coral text-coral shadow-sm text-xs font-semibold rounded-lg p-4">
         <p>{{ errorMessage }}</p>
         <ul v-if="Object.keys(fieldErrors).length > 0" class="mt-2 list-disc pl-5 font-normal space-y-0.5">
-          <li v-for="(message, field) in fieldErrors" :key="field">{{ message }}</li>
+          <template v-for="(message, field) in fieldErrors" :key="field"><li v-if="!['name', 'description'].includes(field)">{{ message }}</li></template>
         </ul>
       </div>
 
@@ -279,38 +280,40 @@ const handleSubmit = async () => {
       </div>
 
       <!-- ÉTAPE 1 : INFORMATIONS -->
-      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+      <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">1. Path Information</h2>
+          <h2 class="text-sm font-semibold text-primary-dark">1. Path information</h2>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Path Name *</label>
-            <input v-model="form.name" type="text" placeholder="e.g. Salesforce Consultant Onboarding" class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Path name <span class="text-coral">*</span></label>
+            <input v-model="form.name" type="text" placeholder="e.g. Salesforce Consultant Onboarding" class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.name" class="text-[11px] text-coral mt-1">{{ fieldErrors.name }}</p>
           </div>
           <div>
-            <label class="block text-xs font-bold text-primary-dark uppercase tracking-wider mb-1">Description</label>
-            <input v-model="form.description" type="text" placeholder="Short description of this path..." class="w-full border border-mist rounded-lg p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <label class="block text-xs font-semibold text-primary-dark mb-1">Description</label>
+            <input v-model="form.description" type="text" placeholder="Short description of this path..." class="w-full border border-mist rounded-md p-3 text-xs text-ink focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <p v-if="fieldErrors.description" class="text-[11px] text-coral mt-1">{{ fieldErrors.description }}</p>
           </div>
         </div>
       </div>
 
       <!-- ÉTAPE 2 : CONSTRUIRE LE PARCOURS -->
-      <div class="bg-white p-6 sm:p-8 rounded-xl border border-mist shadow-xs space-y-4">
+      <div class="bg-white p-6 sm:p-8 rounded-lg border border-mist shadow-xs space-y-4">
         <div>
-          <h2 class="text-sm font-bold text-primary-dark uppercase tracking-wider">2. Build the Path</h2>
+          <h2 class="text-sm font-semibold text-primary-dark">2. Build the path</h2>
           <p class="text-xs text-ink/50 mt-1">Drag a training from the right into a section on the left, or click it to add it to the last section.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           <!-- GAUCHE : SECTIONS ET ORDRE -->
-          <div class="border border-mist rounded-xl overflow-hidden">
+          <div class="border border-mist rounded-lg overflow-hidden">
             <div class="px-4 py-3 bg-cream border-b border-mist">
-              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">
-                Path Sections ({{ form.sections.length }} · {{ totalFormationsInPath }} {{ totalFormationsInPath === 1 ? 'training' : 'trainings' }})
+              <p class="text-xs font-semibold text-primary-dark">
+                Path sections ({{ form.sections.length }} · {{ totalFormationsInPath }} {{ totalFormationsInPath === 1 ? 'training' : 'trainings' }})
               </p>
-              <p class="text-[10px] text-ink/50 mt-0.5">Drag section headers to reorder sections</p>
+              <p class="text-[11px] text-ink/50 mt-0.5">Drag section headers to reorder sections</p>
             </div>
 
             <div class="max-h-[28rem] overflow-y-auto">
@@ -325,14 +328,14 @@ const handleSubmit = async () => {
                   class="flex items-center gap-2 px-4 py-3 bg-cream/60 cursor-grab active:cursor-grabbing"
                 >
                   <span class="text-ink/30">⠿</span>
-                  <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">{{ si + 1 }}</span>
+                  <span class="w-6 h-6 rounded-md bg-primary-dark text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">{{ si + 1 }}</span>
                   <input
                     v-model="section.title"
                     type="text"
                     placeholder="Section title..."
                     class="flex-1 min-w-0 bg-transparent border-0 border-b border-dashed border-ink/30 focus:border-primary focus:outline-none text-xs font-semibold text-primary-dark py-0.5"
                   />
-                  <span class="text-[10px] font-bold text-ink/40 flex-shrink-0">{{ section.trainingIds.length }}</span>
+                  <span class="text-[11px] font-bold text-ink/40 flex-shrink-0">{{ section.trainingIds.length }}</span>
                   <button type="button" @click="removeSection(si)" class="p-1 text-coral cursor-pointer flex-shrink-0">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                   </button>
@@ -346,7 +349,7 @@ const handleSubmit = async () => {
                 >
                   <div
                     v-if="section.trainingIds.length === 0"
-                    class="min-h-[3rem] flex items-center justify-center border-2 border-dashed border-primary/30 bg-primary/5 rounded-lg text-[10px] text-ink/40 italic px-2 text-center"
+                    class="min-h-[3rem] flex items-center justify-center border-2 border-dashed border-primary/30 bg-primary/5 rounded-lg text-[11px] text-ink/40 italic px-2 text-center"
                   >
                     Drag a training from the right, or click one.
                   </div>
@@ -360,13 +363,13 @@ const handleSubmit = async () => {
                     @drop.stop="handleDropIntoSection(si, fi)"
                     class="bg-cream border border-mist rounded-lg p-2.5 flex items-center gap-2 cursor-grab active:cursor-grabbing"
                   >
-                    <span class="w-6 h-6 rounded-md bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                    <span class="w-6 h-6 rounded-md bg-primary text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
                       {{ si + 1 }}.{{ fi + 1 }}
                     </span>
                     <span class="text-ink/30">⠿</span>
                     <div class="flex-1 min-w-0">
                       <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
-                      <p class="text-[10px] text-ink/50">
+                      <p class="text-[11px] text-ink/50">
                         {{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}
                         <!-- Formation qui n'est plus publiée : à retirer pour pouvoir enregistrer -->
                         <span v-if="f.statusCode !== 'PUBLISHED'" class="text-coral font-semibold">· {{ f.statusCode }} (remove it to save)</span>
@@ -382,16 +385,16 @@ const handleSubmit = async () => {
 
             <div class="p-3 border-t border-mist">
               <button type="button" @click="addSection"
-                class="flex items-center gap-2 text-xs font-bold text-primary-dark border border-dashed border-primary-dark/30 hover:border-primary-dark hover:bg-cream rounded-lg px-4 py-2.5 transition-all cursor-pointer w-full justify-center">
-                + Add Section
+                class="flex items-center gap-2 text-xs font-bold text-primary-dark border border-dashed border-primary-dark/30 hover:border-primary-dark hover:bg-cream rounded-lg px-4 py-2.5 transition-colors cursor-pointer w-full justify-center">
+                + Add section
               </button>
             </div>
           </div>
 
           <!-- DROITE : FORMATIONS PUBLIÉES DISPONIBLES -->
-          <div class="border border-mist rounded-xl overflow-hidden flex flex-col">
+          <div class="border border-mist rounded-lg overflow-hidden flex flex-col">
             <div class="px-4 py-3 bg-cream border-b border-mist">
-              <p class="text-[10px] font-bold text-primary-dark uppercase tracking-wider">Available Trainings (Published)</p>
+              <p class="text-xs font-semibold text-primary-dark">Available trainings (Published)</p>
             </div>
 
             <div class="p-3 border-b border-mist">
@@ -399,7 +402,7 @@ const handleSubmit = async () => {
                 v-model="searchQuery"
                 type="text"
                 placeholder="Search training title..."
-                class="w-full border border-mist rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+                class="w-full border border-mist rounded-md p-2.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
 
@@ -418,7 +421,7 @@ const handleSubmit = async () => {
                 <span class="text-ink/30">⠿</span>
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-primary-dark truncate" :title="f.title">{{ f.title }}</p>
-                  <p class="text-[10px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}</p>
+                  <p class="text-[11px] text-ink/50">{{ f.categoryLabel }} · {{ f.numberOfDays }} {{ f.numberOfDays === 1 ? 'day' : 'days' }}</p>
                 </div>
               </div>
             </div>
@@ -437,7 +440,7 @@ const handleSubmit = async () => {
           @click="handleSubmit"
           :disabled="!canSubmit || saving"
           :class="canSubmit && !saving ? 'bg-primary hover:bg-primary-dark cursor-pointer' : 'bg-primary/40 cursor-not-allowed'"
-          class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-all"
+          class="text-white px-8 py-3 rounded-lg text-xs font-bold shadow-xs transition-colors"
         >
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
