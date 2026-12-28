@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
@@ -32,6 +33,7 @@ public class SecurityConfig {
                                                    ClientRegistrationRepository clientRegistrationRepository,
                                                    AdminLoginSuccessHandler adminLoginSuccessHandler,
                                                    AdminRepository adminRepository,
+                                                   Environment environment,
                                                    @Value("${lms.frontend-url}") String frontendUrl) throws Exception {
         http
                 // CORS : on réutilise les règles de CorsConfig (frontend sur le port 5173)
@@ -42,7 +44,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         // Adresses de la connexion Salesforce et page d'erreur : libres
-                        .requestMatchers("/oauth2/**", "/login/**", "/error").permitAll()
+                        // (+ connexion de démonstration, seulement dans le profil "offline")
+                        .requestMatchers(publicPaths(environment)).permitAll()
                         // Tout le reste (y compris /api/files/**) : admin connecté ET actif obligatoire,
                         // vérifié à chaque requête (un admin désactivé pendant sa session est refusé tout de suite)
                         .anyRequest().access(activeAdmin(adminRepository)))
@@ -65,6 +68,14 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()));
         return http.build();
+    }
+
+    // Adresses ouvertes sans connexion ; la connexion de démonstration n'est ouverte que dans le profil "offline"
+    private String[] publicPaths(Environment environment) {
+        if (environment.matchesProfiles("offline")) {
+            return new String[]{"/oauth2/**", "/login/**", "/error", "/api/auth/demo-login"};
+        }
+        return new String[]{"/oauth2/**", "/login/**", "/error"};
     }
 
     // Règle de chaque requête : l'utilisateur connecté avec Salesforce est un admin ACTIF

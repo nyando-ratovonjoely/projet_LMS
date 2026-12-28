@@ -315,9 +315,17 @@ END $$ LANGUAGE plpgsql;
 
 -- ---------- Outils supplémentaires ----------
 
+-- Décalage des dates : semaines entières entre le mardi 17 novembre 2026 (« aujourd'hui » du scénario)
+-- et le jour où le script est lancé (chaque session garde son jour de la semaine)
+CREATE FUNCTION pg_temp.shift() RETURNS int AS $$
+    SELECT GREATEST(0, (CURRENT_DATE - DATE '2026-11-17') / 7 * 7);
+$$ LANGUAGE sql;
+
 -- Date et heure d'une action : d('2026-05-04') = 4 mai 2026 à 09:00, d('2026-05-04 14:30') = à 14:30
+-- (+ le décalage pg_temp.shift())
 CREATE FUNCTION pg_temp.d(txt text) RETURNS timestamptz AS $$
-    SELECT CASE WHEN length(txt) = 10 THEN (txt || ' 09:00')::timestamptz ELSE txt::timestamptz END;
+    SELECT CASE WHEN length(txt) = 10 THEN (txt || ' 09:00')::timestamptz ELSE txt::timestamptz END
+           + pg_temp.shift() * interval '1 day';
 $$ LANGUAGE sql;
 
 -- Formateur interne actif n°n (0, 1, 2…) ; s'il y en a moins, on recommence au premier ; NULL s'il n'y en a aucun
@@ -388,7 +396,7 @@ DECLARE sid bigint; tr bigint;
 BEGIN
     INSERT INTO training_session (training_id, start_date, end_date, delivery_mode_id, max_participants,
                                   meeting_link, country_id, room_id, created_at, updated_at)
-    VALUES (tid, sd, ed, pg_temp.ref('delivery_mode', mode), maxp,
+    VALUES (tid, sd + pg_temp.shift(), ed + pg_temp.shift(), pg_temp.ref('delivery_mode', mode), maxp,
             link, CASE WHEN abbr IS NULL THEN NULL ELSE pg_temp.country(abbr) END,
             CASE WHEN room_name IS NULL THEN NULL ELSE pg_temp.room(room_name) END, at, at)
     RETURNING id INTO sid;
@@ -1068,7 +1076,7 @@ BEGIN
     PERFORM pg_temp.st_session(s, 'CANCELLED', pg_temp.d('2026-10-05 10:00'), 'Not enough participants registered');
     PERFORM pg_temp.st_session(s, 'PLANNED', pg_temp.d('2026-10-07 14:00'), NULL);
     PERFORM pg_temp.upd_session(s, pg_temp.d('2026-10-07 14:05'),
-        'UPDATE training_session SET start_date = DATE ''2026-10-22'', end_date = DATE ''2026-10-22'' WHERE id = $1');
+        'UPDATE training_session SET start_date = DATE ''2026-10-22'' + pg_temp.shift(), end_date = DATE ''2026-10-22'' + pg_temp.shift() WHERE id = $1');
     PERFORM pg_temp.auto(s);
     s := pg_temp.add_session(t_req, '2026-10-27', '2026-10-27', 'FACE_TO_FACE', 18, NULL, 'MG', 'Antananarivo Training Room',
         ARRAY[i6], pg_temp.d('2026-09-28'));
@@ -1102,7 +1110,7 @@ BEGIN
     s := pg_temp.add_session(t_expc, '2026-11-19', '2026-11-20', 'VIRTUAL', 20, 'https://teams.microsoft.com/l/meetup-join/spoon-experience-cloud-nov',
         NULL, NULL, ARRAY[i7], pg_temp.d('2026-10-22'));
     PERFORM pg_temp.upd_session(s, pg_temp.d('2026-11-02'),
-        'UPDATE training_session SET start_date = DATE ''2026-11-23'', end_date = DATE ''2026-11-24'' WHERE id = $1');
+        'UPDATE training_session SET start_date = DATE ''2026-11-23'' + pg_temp.shift(), end_date = DATE ''2026-11-24'' + pg_temp.shift() WHERE id = $1');
     PERFORM pg_temp.auto(s);
     s := pg_temp.add_session(t_ai, '2026-11-25', '2026-11-25', 'VIRTUAL', 30, 'https://zoom.us/j/7712349999', NULL, NULL,
         ARRAY[x_arvind], pg_temp.d('2026-10-26'));
@@ -1126,7 +1134,7 @@ BEGIN
     s := pg_temp.add_session(t_admin, '2026-12-02', '2026-12-03', 'FACE_TO_FACE', 20, NULL, 'MG', 'Antananarivo Training Room',
         ARRAY[i1], pg_temp.d('2026-11-03'));
     PERFORM pg_temp.upd_session(s, pg_temp.d('2026-11-04'),
-        'UPDATE training_session SET start_date = DATE ''2026-12-07'', end_date = DATE ''2026-12-08'' WHERE id = $1');
+        'UPDATE training_session SET start_date = DATE ''2026-12-07'' + pg_temp.shift(), end_date = DATE ''2026-12-08'' + pg_temp.shift() WHERE id = $1');
     PERFORM pg_temp.auto(s);
     s := pg_temp.add_session(t_mkt, '2026-12-09', '2026-12-09', 'VIRTUAL', 25, 'https://zoom.us/j/7745600888', NULL, NULL,
         ARRAY[i8], pg_temp.d('2026-11-05'));

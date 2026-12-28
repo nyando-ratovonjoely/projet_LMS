@@ -5,6 +5,7 @@ import com.spoonconsulting.lms.exception.BusinessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -22,7 +23,9 @@ import java.util.List;
 // Lecture des employés dans Salesforce, avec l'API REST :
 // 1. un jeton d'accès (OAuth 2.0, flux Client Credentials)
 // 2. une requête SOQL sur l'objet User
+// Pas utilisé dans le profil "offline" (remplacé par FakeSalesforceClient)
 @Component
+@Profile("!offline")
 public class SalesforceApiClient implements SalesforceClient {
 
     private static final Logger log = LoggerFactory.getLogger(SalesforceApiClient.class);

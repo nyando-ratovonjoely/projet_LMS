@@ -1,0 +1,29 @@
+# Profil "offline" : présentation de l'application SANS Internet (soutenance).
+# Activé par spring.profiles.active=offline ; sans ce profil, ce fichier n'est pas lu.
+# Ses valeurs passent avant celles de application.yaml, config/secrets.yaml et config/mail.yaml.
+spring:
+  datasource:
+    # Base séparée : la base habituelle (lms_db) n'est jamais touchée
+    url: jdbc:postgresql://localhost:5432/lms_db_demo
+server:
+  # Backend joignable seulement depuis cet ordinateur (pas depuis le réseau)
+  address: 127.0.0.1
+lms:
+  ai:
+    provider: fake               # fausse IA (FakeQuizAiClient) : LMS_GEMINI_API_KEY n'est pas utilisée
+  mail:
+    enabled: false               # aucun email envoyé
+  salesforce:
+    # Valeurs factices : Spring exige un client-id pour démarrer la connexion OAuth (aucun appel à Salesforce) ;
+    # les employés viennent de FakeSalesforceClient
+    domain: https://offline.invalid
+    client-id: offline-demo
+    client-secret: offline-demo
+    sync:
+      enabled: false             # pas de synchronisation de nuit (le bouton "Sync" marche toujours)
+  security:
+    # Admin de démonstration, créé au démarrage s'il n'existe pas ; c'est lui que connecte "Sign in (demo)"
+    initial-admin:
+      email: nyando.ratovonjoely@spoonconsulting.com
+      first-name: NyAndo
+      last-name: Ratovonjoely

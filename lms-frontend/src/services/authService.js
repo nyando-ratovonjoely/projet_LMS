@@ -42,3 +42,11 @@ export function loginUrl() {
   const backendUrl = import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
   return `${backendUrl}/oauth2/authorization/salesforce`
 }
+
+// Mode offline (soutenance) : connexion de démonstration à la place de Salesforce
+export const demoLoginEnabled = import.meta.env.VITE_DEMO_LOGIN === 'true'
+
+// Adresse du backend pour la connexion de démonstration, ex : "http://localhost:8080/api/auth/demo-login"
+export function demoLoginUrl() {
+  return `${import.meta.env.VITE_API_URL}/auth/demo-login`
+}
